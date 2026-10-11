@@ -54,7 +54,6 @@ import {
   Stethoscope,
   Users,
   UserCircle,
-  ShieldCheck,
 } from "lucide-react";
 import { useTheme } from "./ThemeContext";
 import { useLocale } from "./i18n";
@@ -62,7 +61,6 @@ import { useAuth } from "./AuthContext";
 import { clearAllDataAndReload } from "../lib/clearAllData";
 import { BrushCleaningIcon } from "./PatientGreeting";
 import { NurseInterface } from "./nurse/NurseInterface";
-import { SignInHelper } from "./SignInHelper";
 import type { Locale } from "./i18n";
 import imgMosque from "../../assets/b51acb5e2ec4a2c930572c53103b020b12e76ee2.webp";
 import { getPrayerStatus, getCountdown, formatPrayerTime, PRAYER_NAMES } from "../utils/prayerUtils";
@@ -1523,7 +1521,6 @@ export function SettingsPanel({
   const [showRestoreConfirm, setShowRestoreConfirm] = useState(false);
   const [showLangDialog, setShowLangDialog] = useState(false);
   const [showCareTeamDialog, setShowCareTeamDialog] = useState(false);
-  const [showSignIn, setShowSignIn] = useState(false);
   const [showAccountDialog, setShowAccountDialog] = useState(false);
   const [showPinDialog, setShowPinDialog] = useState(false);
   const preview = useSettingsPreview();
@@ -2185,7 +2182,6 @@ export function SettingsPanel({
         />
       )}
 
-      {showSignIn && <SignInHelper onClose={() => setShowSignIn(false)} />}
 
       {activeCareRole && (
         <NurseInterface 
