@@ -5,7 +5,7 @@ import { DemoControls } from "./DemoControls";
 import { useCanvasSize } from "../lib/canvasSize";
 
 interface InternalPageHeaderProps {
-  title: string;
+  title: React.ReactNode;
   subtitle?: string;
   icon: React.ReactNode;
   onClose: () => void;

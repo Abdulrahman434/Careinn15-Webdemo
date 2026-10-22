@@ -616,7 +616,21 @@ export function IptvChannels({ onClose }: { onClose: () => void }) {
       `}</style>
 
       <InternalPageHeader
-        title={`${t("hub.media")} - ${t("tv.liveTv")}`}
+        title={
+          <span style={{ display: "inline-flex", alignItems: "center", gap: SPACE[2] }}>
+            {`${t("hub.media")} - ${t("tv.liveTv")}`}
+            <span
+              aria-hidden
+              style={{
+                width: "10px",
+                height: "10px",
+                borderRadius: "50%",
+                backgroundColor: theme.error,
+                animation: "tvLivePulse 1.4s ease-in-out infinite",
+              }}
+            />
+          </span>
+        }
         subtitle={preview ? t("tv.preview") : loading ? t("tv.loading") : t("tv.channelCount", shown.length)}
         icon={<Tv size={24} strokeWidth={2} />}
         onClose={onClose}
