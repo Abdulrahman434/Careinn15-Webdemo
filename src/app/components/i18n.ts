@@ -1902,7 +1902,6 @@ const translations: Record<string, TranslationEntry> = {
   "onboarding.header.subtitle": { en: "Let's personalize your screen for your stay", ar: "لنخصّص شاشتك طوال فترة إقامتك", ur: "آئیے آپ کے قیام کے لیے اسکرین کو ذاتی بنائیں" },
   "onboarding.progress": { en: "Step {0} of {1}", ar: "الخطوة {0} من {1}", ur: "مرحلہ {0} از {1}" },
   "onboarding.next": { en: "Next", ar: "التالي", ur: "اگلا" },
-  "onboarding.skipAll": { en: "Skip all", ar: "تخطي الكل", ur: "سب چھوڑ دیں" },
 
   "onboarding.welcome.title": { en: "Welcome", ar: "أهلاً بك", ur: "خوش آمدید" },
   "onboarding.welcome.hello": { en: "Hello {0}", ar: "مرحباً {0}", ur: "ہیلو {0}" },
