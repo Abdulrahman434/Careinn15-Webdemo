@@ -3,105 +3,41 @@ import { useTheme, SHADOW, buildTheme } from "./ThemeContext";
 import { useLocale, type Locale } from "./i18n";
 import { toast } from "sonner";
 import {
-  Hand, Globe, UserRound, Shield, BellRing, SlidersHorizontal,
-  Moon, Sun, DatabaseZap, Volume2, VolumeX, Bluetooth, MonitorPause,
-  FileCheck2, Check, ChevronLeft, Home,
+  Hand, Globe, Shield, SlidersHorizontal, Check, ChevronLeft,
 } from "lucide-react";
-import { useNurseStore } from "./NurseDataStore";
 import { markOnboardingComplete } from "../lib/onboardingStore";
 import { isAccountSet } from "../lib/accountAuth";
+import { usePatientInfo } from "../lib/usePatientInfo";
 import { MyPreferencesDialog } from "./MyAccountDialog";
-import { BluetoothDialog } from "./SettingsPanel";
-import { bluetooth as bluetoothBridge, isAndroidApp } from "../utils/androidBridge";
 
-import imgDataStorage from "../../assets/data storage.webp";
-import imgDarkLightMode from "../../assets/Dark and light mode.webp";
 import imgLockAppPages from "../../assets/lock app pages..webp";
-import imgPrayerTimesPage from "../../assets/prayer times page.webp";
-import imgWelcomeImage from "../../assets/Welcome Image.webp";
 import imgLanguage from "../../assets/language.webp";
-import imgNotificationSet from "../../assets/notificationset.webp";
-/* Transparent line cut-out of the mosque icon — used as a CSS mask, so it
-   needs real transparency (the full-colour app icon renders as a square). */
-import imgMosque from "../../assets/onboarding-prayer-mosque.webp";
 
 const STEP_BACKGROUNDS: Record<string, string> = {
   language: imgLanguage,
-  displayName: imgWelcomeImage,
   pin: imgLockAppPages,
-  prayer: imgPrayerTimesPage,
-  theme: imgDarkLightMode,
-  dataClear: imgDataStorage,
-  notifications: imgNotificationSet,
 };
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * First-run onboarding — "Setup your Preferences"
  *
- * Full-screen page (not a popup). Its visual language mirrors the other
- * internal pages (Patient Services / Meal Ordering): a brand-gradient canvas,
- * a white page header with a home button + language switcher, and a large
- * rounded white content card that presents one question at a time with clear,
- * tappable answer cards.
+ * Full-screen page (not a popup) on the brand-gradient canvas: a page header
+ * and a large rounded white card that presents one question at a time.
  *
- * Data-driven step machine: STEP_SEQUENCE is the single source of truth for
- * order and branching. Steps marked extendedOnly appear only on the
- * "Yes, continue setup" branch; both branches end on the shared Consent step.
+ * Deliberately short: a personal welcome, then the two things the screen
+ * needs from the patient — language and PIN. Everything else keeps its
+ * default and lives in My Preferences. Finishing the PIN step (set or
+ * skipped) completes onboarding; the first-visit tour then starts as usual.
  * ═══════════════════════════════════════════════════════════════════════════ */
 
-type StepId =
-  | "welcome" | "language" | "displayName" | "pin" | "prayer" | "decision"
-  | "theme" | "dataClear" | "notifications" | "bluetooth" | "screensaver"
-  | "consent";
+type StepId = "welcome" | "language" | "pin";
 
-interface StepDef {
-  id: StepId;
-  /** Only shown on the "Yes, continue setup" branch. */
-  extendedOnly?: boolean;
-}
-
-const STEP_SEQUENCE: StepDef[] = [
-  { id: "welcome" },
-  { id: "language" },
-  { id: "displayName" },
-  { id: "pin" },
-  { id: "prayer" },
-  { id: "decision" },
-  { id: "theme", extendedOnly: true },
-  { id: "dataClear", extendedOnly: true },
-  { id: "notifications", extendedOnly: true },
-  { id: "bluetooth", extendedOnly: true },
-  { id: "screensaver", extendedOnly: true },
-  { id: "consent" },
-];
-
-/* Fakeeh runs a deliberately short intro: welcome, language, PIN, consent.
- * Everything else keeps the full setup flow. The five preferences the trimmed
- * steps used to set (display name, prayer alarm, theme, data-clear policy,
- * screensaver timeout) fall back to their defaults for that brand. */
-const SHORT_SEQUENCE: StepDef[] = [
-  { id: "welcome" },
-  { id: "language" },
-  { id: "pin" },
-  { id: "consent" },
-];
-
-const sequenceFor = (hospitalId: string): StepDef[] =>
-  hospitalId === "dsfh" ? SHORT_SEQUENCE : STEP_SEQUENCE;
+const STEP_SEQUENCE: StepId[] = ["welcome", "language", "pin"];
 
 const STEP_ICONS: Record<StepId, any> = {
   welcome: Hand,
   language: Globe,
-  displayName: UserRound,
   pin: Shield,
-  prayer: imgMosque,
-  decision: SlidersHorizontal,
-  theme: Moon,
-  dataClear: DatabaseZap,
-  notifications: Volume2,
-  bluetooth: Bluetooth,
-  screensaver: MonitorPause,
-  consent: FileCheck2,
 };
 
 const readLS = (k: string): string | null => {
@@ -111,21 +47,15 @@ const readLS = (k: string): string | null => {
 export function OnboardingWizard({
   admitRef,
   onComplete,
-  onStartTour,
-  onStartSlideshow,
   hidden = false,
 }: {
   admitRef: string | null;
   onComplete: () => void;
-  onStartTour: () => void;
-  onStartSlideshow: () => void;
-  /** Keeps the wizard mounted (state intact) but invisible — used while
-   *  the welcome tour plays on top of it. */
+  /** Keeps the wizard mounted (state intact) but invisible. */
   hidden?: boolean;
 }) {
   const {
-    theme: activeTheme, allConfigs, activeConfigId, locale, darkMode,
-    setLocale, setDarkMode, setPrayerAlarm,
+    theme: activeTheme, allConfigs, activeConfigId, locale, setLocale,
   } = useTheme();
   const { t: tr, isRTL, dir } = useLocale();
 
@@ -142,112 +72,35 @@ export function OnboardingWizard({
   }, [allConfigs, activeConfigId, activeTheme, locale]);
 
   const fontFamily = t.fontFamily;
-  const nurseStore = useNurseStore();
+  const { displayName } = usePatientInfo();
+  const firstName = displayName.trim().split(/\s+/)[0] || "";
 
   const [stepId, setStepId] = useState<StepId>("welcome");
-  const [extended, setExtended] = useState(() => readLS("careinn-data-clear-policy") != null);
 
-  /* per-step answers — pre-filled from storage so re-opening shows current choices */
+  /* pre-filled from storage so re-opening shows the current choice */
   const [selLocale, setSelLocale] = useState<Locale>(() => (readLS("careinn-locale") as Locale) || locale || "en");
-  const [useFileName, setUseFileName] = useState(() => readLS("careinn-display-name-mode") === "auto");
-  const [nameEn, setNameEn] = useState(() => readLS("careinn-display-name") || "");
-  const [nameAr, setNameAr] = useState(() => readLS("careinn-display-name-ar") || "");
-  const [selDark, setSelDark] = useState(() => {
-    const v = readLS("careinn-theme-mode");
-    return v ? v === "dark" : darkMode;
-  });
-  const [selPolicy, setSelPolicy] = useState<"daily" | "24h-idle" | "discharge" | null>(
-    () => (readLS("careinn-data-clear-policy") as any) || null
-  );
-  const [selSound, setSelSound] = useState<"sound" | "silent" | null>(
-    () => (readLS("careinn-notification-sound") as any) || null
-  );
-  const [selSaver, setSelSaver] = useState<"30s" | "1m" | "5m" | "10m" | null>(
-    () => (readLS("careinn-screensaver-timeout") as any) || null
-  );
-  const [tourSeen, setTourSeen] = useState(() => !!readLS("careinn-consent-tour-seen"));
-  const [termsAgreed, setTermsAgreed] = useState(() => !!readLS("careinn-consent-terms-agreed"));
 
-  /* reused native flows rendered on top of the wizard */
-  const [overlay, setOverlay] = useState<"pin" | "bluetooth" | null>(null);
-  const [btDevice, setBtDevice] = useState<string | null>(null);
+  /* the PIN setup flow (MyPreferencesDialog) rendered on top of the wizard */
+  const [overlay, setOverlay] = useState<"pin" | null>(null);
 
-  const sequence = useMemo(() => sequenceFor(activeConfigId), [activeConfigId]);
-  const shortFlow = activeConfigId === "dsfh";
-  // Without the slideshow checkbox, consent rests on the terms alone.
-  const consentReady = shortFlow ? termsAgreed : (tourSeen && termsAgreed);
-  const visibleSteps = useMemo(
-    () => sequence.filter(s => !s.extendedOnly || extended),
-    [sequence, extended]
-  );
-  const stepIndex = visibleSteps.findIndex(s => s.id === stepId);
+  const stepIndex = STEP_SEQUENCE.indexOf(stepId);
 
-  const goNext = (fromSteps?: StepDef[]) => {
-    const steps = fromSteps ?? visibleSteps;
-    const i = steps.findIndex(s => s.id === stepId);
-    if (i >= 0 && i < steps.length - 1) setStepId(steps[i + 1].id);
+  const goNext = () => {
+    if (stepIndex < STEP_SEQUENCE.length - 1) setStepId(STEP_SEQUENCE[stepIndex + 1]);
   };
   const goBack = () => {
-    if (stepIndex > 0) setStepId(visibleSteps[stepIndex - 1].id);
+    if (stepIndex > 0) setStepId(STEP_SEQUENCE[stepIndex - 1]);
   };
-
-  /* ── answer handlers (write storage + apply via existing setters) ── */
 
   const applyLocale = (l: Locale) => {
     setSelLocale(l);
     setLocale(l); // existing ThemeContext setter — persists under active-locale
     localStorage.setItem("careinn-locale", l);
   };
-  const toggleLanguage = () => applyLocale(locale === "en" ? "ar" : "en");
 
-  const saveDisplayName = (mode: "auto" | "custom" | "skipped") => {
-    localStorage.setItem("careinn-display-name-mode", mode);
-    if (mode === "custom") {
-      localStorage.setItem("careinn-display-name", nameEn.trim());
-      localStorage.setItem("careinn-display-name-ar", nameAr.trim());
-    } else {
-      localStorage.removeItem("careinn-display-name");
-      localStorage.removeItem("careinn-display-name-ar");
-    }
-    window.dispatchEvent(new CustomEvent("display-name-changed"));
-    goNext();
-  };
-
-  const savePrayer = (on: boolean) => {
-    setPrayerAlarm(on); // existing "Alarm me" toggle — persists under prayer-alarm
-    localStorage.setItem("careinn-prayer-alarm", on ? "true" : "false");
-    goNext();
-  };
-
-  const applyTheme = (dark: boolean) => {
-    setSelDark(dark);
-    setDarkMode(dark); // applies immediately via ThemeContext
-    localStorage.setItem("careinn-theme-mode", dark ? "dark" : "light");
-  };
-
-  const savePolicy = (p: "daily" | "24h-idle" | "discharge") => {
-    setSelPolicy(p);
-    localStorage.setItem("careinn-data-clear-policy", p);
-    if (p === "daily") {
-      // anchor the daily cycle now so it doesn't fire on the next tick
-      localStorage.setItem("careinn-last-scheduled-clear", String(Date.now()));
-    }
-  };
-
-  const saveSaver = (v: "30s" | "1m" | "5m" | "10m") => {
-    setSelSaver(v);
-    localStorage.setItem("careinn-screensaver-timeout", v);
-    // picked up by the existing idle timer in App.tsx
-    window.dispatchEvent(new CustomEvent("screensaver-timeout-changed"));
-  };
-
-  const finish = (withTour: boolean) => {
-    const now = String(Date.now());
+  const finish = () => {
     markOnboardingComplete(admitRef);
-    localStorage.setItem("careinn-consent-tour-seen", now);
-    localStorage.setItem("careinn-consent-terms-agreed", now);
     onComplete();
-    if (withTour) onStartTour();
   };
 
   /* ═══════════════════ shared UI bits ═══════════════════ */
@@ -352,51 +205,6 @@ export function OnboardingWizard({
     </button>
   );
 
-  const ConsentCheckbox = ({
-    checked, onToggle, before, link, after, onLinkClick,
-  }: {
-    checked: boolean;
-    onToggle: () => void;
-    before: string;
-    link: string;
-    after: string;
-    onLinkClick?: () => void;
-  }) => (
-    <button
-      onClick={onToggle}
-      className="ob-card flex items-center gap-4 w-full cursor-pointer"
-      style={{
-        padding: "18px 20px",
-        borderRadius: t.radiusLg,
-        backgroundColor: checked ? t.primarySubtle : t.surface,
-        border: checked ? `2px solid ${t.primary}` : `2px solid ${t.borderSubtle}`,
-        textAlign: isRTL ? "right" : "left",
-      }}
-    >
-      <div
-        className="flex items-center justify-center shrink-0"
-        style={{
-          width: "28px", height: "28px",
-          borderRadius: "9px",
-          border: checked ? "none" : `2px solid ${t.borderDefault}`,
-          backgroundColor: checked ? t.primary : "transparent",
-        }}
-      >
-        {checked && <Check size={18} color="#FFFFFF" strokeWidth={3} />}
-      </div>
-      <span style={{ fontFamily, fontSize: "16px", color: t.textBody, flex: 1 }}>
-        {before}
-        <span
-          onClick={(e) => { e.stopPropagation(); onLinkClick?.(); }}
-          style={{ color: t.primary, fontWeight: 700, textDecoration: "underline", cursor: "pointer" }}
-        >
-          {link}
-        </span>
-        {after}
-      </span>
-    </button>
-  );
-
   /* ═══════════════════ step content ═══════════════════ */
 
   const renderStep = () => {
@@ -405,7 +213,7 @@ export function OnboardingWizard({
         return (
           <>
             <p style={{ fontFamily, fontSize: "18px", color: t.textBody, textAlign: "center", lineHeight: 1.65, margin: "0 0 8px" }}>
-              {tr("onboarding.welcome.body")}
+              {tr("onboarding.welcome.body", t.hospitalName)}
             </p>
             <div style={{ height: "8px" }} />
             <PrimaryButton label={tr("onboarding.welcome.start")} onClick={() => goNext()} />
@@ -438,61 +246,6 @@ export function OnboardingWizard({
           </>
         );
 
-      case "displayName": {
-        const filePatient = nurseStore.patient;
-        const fileName = isRTL && filePatient.nameAr ? filePatient.nameAr : filePatient.name;
-        return (
-          <>
-            <div className="flex flex-col gap-4 w-full" style={{ marginBottom: "8px" }}>
-              <div className="grid grid-cols-2 gap-4 w-full">
-                <OptionCard
-                  selected={useFileName}
-                  onClick={() => setUseFileName(true)}
-                  icon={<UserRound size={22} style={{ color: t.primary }} />}
-                  label={tr("onboarding.displayName.useFile")}
-                  sublabel={fileName || undefined}
-                />
-                <OptionCard
-                  selected={!useFileName}
-                  onClick={() => setUseFileName(false)}
-                  icon={<UserRound size={22} style={{ color: t.primary }} />}
-                  label={tr("onboarding.displayName.custom")}
-                />
-              </div>
-              {!useFileName && (
-                <div className="flex flex-col gap-3 w-full">
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={nameEn}
-                    onChange={(e) => setNameEn(e.target.value)}
-                    placeholder={tr("onboarding.displayName.nameEn")}
-                    style={{
-                      width: "100%", padding: "16px", borderRadius: t.radiusMd,
-                      border: `1.5px solid ${t.borderDefault}`, backgroundColor: t.surfaceElevated,
-                      color: t.textBody, fontFamily, fontSize: "16px", outline: "none",
-                    }}
-                  />
-                  <input
-                    type="text"
-                    dir="rtl"
-                    value={nameAr}
-                    onChange={(e) => setNameAr(e.target.value)}
-                    placeholder={tr("onboarding.displayName.nameAr")}
-                    style={{
-                      width: "100%", padding: "16px", borderRadius: t.radiusMd,
-                      border: `1.5px solid ${t.borderDefault}`, backgroundColor: t.surfaceElevated,
-                      color: t.textBody, fontFamily, fontSize: "16px", outline: "none",
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-            <PrimaryButton label={tr("onboarding.next")} onClick={() => saveDisplayName(useFileName ? "auto" : "custom")} />
-          </>
-        );
-      }
-
       case "pin":
         return (
           <>
@@ -502,177 +255,17 @@ export function OnboardingWizard({
               </p>
             )}
             <div className="flex items-center gap-3 w-full">
-              <div className="flex-1"><GhostButton label={tr("onboarding.skip")} onClick={() => { toast(tr("onboarding.pin.skipToast")); goNext(); }} /></div>
+              <div className="flex-1"><GhostButton label={tr("onboarding.skip")} onClick={() => { toast(tr("onboarding.pin.skipToast")); finish(); }} /></div>
               <div className="flex-1"><PrimaryButton label={tr("onboarding.yes")} onClick={() => setOverlay("pin")} /></div>
-            </div>
-          </>
-        );
-
-      case "prayer":
-        return (
-          <div className="flex items-center gap-3 w-full">
-            <div className="flex-1"><GhostButton label={tr("onboarding.no")} onClick={() => savePrayer(false)} /></div>
-            <div className="flex-1"><PrimaryButton label={tr("onboarding.yes")} onClick={() => savePrayer(true)} /></div>
-          </div>
-        );
-
-      case "decision":
-        return (
-          <div className="flex items-center gap-3 w-full">
-            <div className="flex-1"><GhostButton label={tr("onboarding.decision.no")} onClick={() => { setExtended(false); goNext(sequence.filter(s => !s.extendedOnly)); }} /></div>
-            <div className="flex-1"><PrimaryButton label={tr("onboarding.yes")} onClick={() => { setExtended(true); goNext(sequence); }} /></div>
-          </div>
-        );
-
-      case "theme":
-        return (
-          <>
-            <div className="grid grid-cols-2 gap-4 w-full" style={{ marginBottom: "8px" }}>
-              <OptionCard
-                selected={!selDark}
-                onClick={() => applyTheme(false)}
-                icon={<Sun size={22} style={{ color: t.primary }} />}
-                label={tr("onboarding.theme.light")}
-              />
-              <OptionCard
-                selected={selDark}
-                onClick={() => applyTheme(true)}
-                icon={<Moon size={22} style={{ color: t.primary }} />}
-                label={tr("onboarding.theme.dark")}
-              />
-            </div>
-            <PrimaryButton label={tr("onboarding.next")} onClick={() => goNext()} />
-          </>
-        );
-
-      case "dataClear":
-        return (
-          <>
-            <div className="grid grid-cols-3 gap-4 w-full" style={{ marginBottom: "8px" }}>
-              <OptionCard selected={selPolicy === "daily"} onClick={() => savePolicy("daily")} icon={<DatabaseZap size={22} style={{ color: t.primary }} />} label={tr("onboarding.dataClear.daily")} />
-              <OptionCard selected={selPolicy === "24h-idle"} onClick={() => savePolicy("24h-idle")} icon={<DatabaseZap size={22} style={{ color: t.primary }} />} label={tr("onboarding.dataClear.idle")} />
-              <OptionCard selected={selPolicy === "discharge"} onClick={() => savePolicy("discharge")} icon={<DatabaseZap size={22} style={{ color: t.primary }} />} label={tr("onboarding.dataClear.discharge")} />
-            </div>
-            <p style={{ fontFamily, fontSize: "14px", color: t.textMuted, textAlign: "center", margin: "0 0 4px" }}>
-              {tr("onboarding.dataClear.note")}
-            </p>
-            <PrimaryButton label={tr("onboarding.next")} disabled={!selPolicy} onClick={() => goNext()} />
-          </>
-        );
-
-      case "notifications":
-        return (
-          <>
-            <div className="grid grid-cols-2 gap-4 w-full" style={{ marginBottom: "8px" }}>
-              <OptionCard
-                selected={selSound === "sound"}
-                onClick={() => { setSelSound("sound"); localStorage.setItem("careinn-notification-sound", "sound"); }}
-                icon={<Volume2 size={22} style={{ color: t.primary }} />}
-                label={tr("onboarding.notifications.sound")}
-              />
-              <OptionCard
-                selected={selSound === "silent"}
-                onClick={() => { setSelSound("silent"); localStorage.setItem("careinn-notification-sound", "silent"); }}
-                icon={<VolumeX size={22} style={{ color: t.primary }} />}
-                label={tr("onboarding.notifications.silent")}
-              />
-            </div>
-            <PrimaryButton label={tr("onboarding.next")} disabled={!selSound} onClick={() => goNext()} />
-          </>
-        );
-
-      case "bluetooth":
-        return (
-          <div className="flex items-center gap-3 w-full">
-            <div className="flex-1"><GhostButton label={tr("onboarding.no")} onClick={() => goNext()} /></div>
-            <div className="flex-1"><PrimaryButton label={tr("onboarding.yes")} onClick={() => setOverlay("bluetooth")} /></div>
-          </div>
-        );
-
-      case "screensaver":
-        return (
-          <>
-            <div className="grid grid-cols-4 gap-4 w-full" style={{ marginBottom: "8px" }}>
-              <OptionCard selected={selSaver === "30s"} onClick={() => saveSaver("30s")} label={tr("onboarding.screensaver.30s")} />
-              <OptionCard selected={selSaver === "1m"} onClick={() => saveSaver("1m")} label={tr("onboarding.screensaver.1m")} />
-              <OptionCard selected={selSaver === "5m"} onClick={() => saveSaver("5m")} label={tr("onboarding.screensaver.5m")} />
-              <OptionCard selected={selSaver === "10m"} onClick={() => saveSaver("10m")} label={tr("onboarding.screensaver.10m")} />
-            </div>
-            <PrimaryButton label={tr("onboarding.next")} disabled={!selSaver} onClick={() => goNext()} />
-          </>
-        );
-
-      case "consent":
-        return (
-          <>
-            <div className="flex flex-col gap-3 w-full" style={{ marginBottom: "8px" }}>
-              {/* Fakeeh drops the welcome-slideshow acknowledgement; other
-                  brands still gate on it. */}
-              {!shortFlow && (
-                <ConsentCheckbox
-                  checked={tourSeen}
-                  onToggle={() => setTourSeen(!tourSeen)}
-                  before={tr("onboarding.consent.tour.before")}
-                  link={tr("onboarding.consent.tour.link")}
-                  after={tr("onboarding.consent.tour.after")}
-                  onLinkClick={onStartSlideshow}
-                />
-              )}
-              <ConsentCheckbox
-                checked={termsAgreed}
-                onToggle={() => setTermsAgreed(!termsAgreed)}
-                before={tr("onboarding.consent.terms.before")}
-                link={tr("onboarding.consent.terms.link")}
-                after={tr("onboarding.consent.terms.after")}
-              />
-            </div>
-            <div className="flex items-center gap-3 w-full">
-              <div className="flex-1"><GhostButton label={tr("onboarding.consent.startWithTour")} onClick={() => consentReady && finish(true)} /></div>
-              <div className="flex-1"><PrimaryButton label={tr("onboarding.consent.startNow")} disabled={!consentReady} onClick={() => finish(false)} /></div>
             </div>
           </>
         );
     }
   };
 
-  const skipConfig = useMemo(() => {
-    switch (stepId) {
-      case "displayName":
-        return {
-          label: tr("onboarding.skip"),
-          onClick: () => saveDisplayName("skipped"),
-        };
-      case "screensaver":
-        return {
-          label: tr("onboarding.skip"),
-          onClick: () => goNext(),
-        };
-      default:
-        return null;
-    }
-  }, [stepId, tr]);
-
   const Icon = STEP_ICONS[stepId];
-  const stepIndexInFull = sequence.findIndex(s => s.id === stepId);
-  const totalSteps = sequence.length;
-  const progress = totalSteps > 1 ? (stepIndexInFull + 1) / totalSteps : 1;
-
-  const HeaderButton = ({ onClick, children, ariaLabel }: { onClick: () => void; children: React.ReactNode; ariaLabel: string }) => (
-    <button
-      onClick={onClick}
-      aria-label={ariaLabel}
-      className="flex items-center justify-center transition-transform cursor-pointer active:scale-95"
-      style={{
-        width: "52px", height: "52px",
-        borderRadius: "14px",
-        backgroundColor: "rgba(255,255,255,0.12)",
-        border: "1px solid rgba(255,255,255,0.16)",
-        outline: "none",
-      }}
-    >
-      {children}
-    </button>
-  );
+  const totalSteps = STEP_SEQUENCE.length;
+  const progress = (stepIndex + 1) / totalSteps;
 
   return (
     <div
@@ -686,10 +279,8 @@ export function OnboardingWizard({
     >
       <style>{`
         .ob-card { transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
-        .ob-card:hover { border-color: ${t.primary}; box-shadow: ${SHADOW.md}; transform: translateY(-2px); }
         .ob-card:active { transform: scale(0.99); }
         .ob-primary { transition: transform .12s ease, filter .18s ease; }
-        .ob-primary:hover:not(:disabled) { filter: brightness(1.05); }
         .ob-primary:active:not(:disabled) { transform: scale(0.985); }
         .ob-scroll::-webkit-scrollbar { width: 10px; }
         .ob-scroll::-webkit-scrollbar-track { background: transparent; }
@@ -705,7 +296,7 @@ export function OnboardingWizard({
         /* ── Small screens (phones, small tablets in portrait) ── */
         @media (max-width: 640px) {
           .ob-header { gap: 10px !important; padding: 14px 14px 10px !important; }
-          .ob-header-divider, .ob-header-icon, .ob-subtitle { display: none !important; }
+          .ob-header-icon, .ob-subtitle { display: none !important; }
           .ob-title { font-size: 20px !important; line-height: 24px !important; }
           .ob-content { padding: 0 10px 10px !important; }
           .ob-progress { gap: 10px !important; padding: 14px 14px 0 !important; }
@@ -714,7 +305,6 @@ export function OnboardingWizard({
           .ob-step-icon { width: 60px !important; height: 60px !important; margin-bottom: 14px !important; }
           .ob-step-title { font-size: 21px !important; line-height: 27px !important; margin-bottom: 16px !important; }
           .ob-hero { display: none !important; }
-          .ob-skip { left: 16px !important; right: auto !important; bottom: 16px !important; }
           .ob-root .grid-cols-2 { grid-template-columns: 1fr !important; }
           .ob-root .grid-cols-3, .ob-root .grid-cols-4 { grid-template-columns: repeat(2, 1fr) !important; }
           .ob-root .grid { gap: 10px !important; }
@@ -726,7 +316,7 @@ export function OnboardingWizard({
           .ob-content, .ob-scroll { flex: none !important; min-height: 0 !important; overflow: visible !important; }
           .ob-body { flex: none !important; padding-top: 18px !important; padding-bottom: 72px !important; }
           .ob-header { gap: 10px !important; padding: 12px 16px 10px !important; }
-          .ob-header-divider, .ob-header-icon, .ob-subtitle, .ob-hero { display: none !important; }
+          .ob-header-icon, .ob-subtitle, .ob-hero { display: none !important; }
           .ob-title { font-size: 20px !important; line-height: 24px !important; }
           .ob-step-icon { width: 56px !important; height: 56px !important; margin-bottom: 12px !important; }
           .ob-step-title { font-size: 22px !important; line-height: 28px !important; margin-bottom: 16px !important; }
@@ -743,17 +333,6 @@ export function OnboardingWizard({
 
       {/* ─── Page header (white on brand gradient) ─── */}
       <div className="ob-header shrink-0 flex items-center gap-5 px-10 pt-8 pb-5 relative z-10">
-        <HeaderButton
-          onClick={() => {
-            if (stepId !== "consent") {
-              setStepId("consent");
-            }
-          }}
-          ariaLabel={tr("general.close")}
-        >
-          <Home size={22} style={{ color: "#fff" }} />
-        </HeaderButton>
-        <div className="ob-header-divider" style={{ width: "1.5px", height: "32px", backgroundColor: "rgba(255,255,255,0.18)", borderRadius: "1px" }} />
         <div className="flex items-center gap-4 flex-1 min-w-0">
           <div className="ob-header-icon flex items-center justify-center shrink-0" style={{ width: "52px", height: "52px", borderRadius: "14px", backgroundColor: "rgba(255,255,255,0.12)" }}>
             <SlidersHorizontal size={24} style={{ color: "#fff" }} />
@@ -767,24 +346,22 @@ export function OnboardingWizard({
             </p>
           </div>
         </div>
-        {stepId !== "consent" && (
-          <button
-            onClick={() => setStepId("consent")}
-            className="shrink-0 cursor-pointer active:scale-95 transition-transform"
-            style={{
-              backgroundColor: "rgba(255,255,255,0.15)",
-              border: "1px solid rgba(255,255,255,0.16)",
-              borderRadius: "14px",
-              padding: "10px 18px",
-              color: "#fff",
-              outline: "none",
-            }}
-          >
-            <span style={{ fontFamily, fontSize: "15px", fontWeight: 600, color: "#fff" }}>
-              {tr("onboarding.skipAll")}
-            </span>
-          </button>
-        )}
+        <button
+          onClick={finish}
+          className="shrink-0 cursor-pointer active:scale-95 transition-transform"
+          style={{
+            backgroundColor: "rgba(255,255,255,0.15)",
+            border: "1px solid rgba(255,255,255,0.16)",
+            borderRadius: "14px",
+            padding: "10px 18px",
+            color: "#fff",
+            outline: "none",
+          }}
+        >
+          <span style={{ fontFamily, fontSize: "15px", fontWeight: 600, color: "#fff" }}>
+            {tr("onboarding.skipAll")}
+          </span>
+        </button>
       </div>
 
       {/* ─── Content — large white rounded card ─── */}
@@ -863,7 +440,7 @@ export function OnboardingWizard({
               </div>
             </div>
             <span className="ob-progress-label shrink-0" style={{ fontFamily, fontSize: "14px", fontWeight: 700, color: t.textMuted, minWidth: "72px", textAlign: isRTL ? "left" : "right" }}>
-              {tr("onboarding.progress", stepIndexInFull + 1, totalSteps)}
+              {tr("onboarding.progress", stepIndex + 1, totalSteps)}
             </span>
           </div>
 
@@ -914,39 +491,13 @@ export function OnboardingWizard({
                 className="ob-step-title"
                 style={{ fontFamily, fontSize: "28px", fontWeight: 800, color: t.textHeading, textAlign: "center", lineHeight: "34px", marginBottom: "24px" }}
               >
-                {tr(`onboarding.${stepId}.title`)}
+                {stepId === "welcome" && firstName
+                  ? tr("onboarding.welcome.hello", firstName)
+                  : tr(`onboarding.${stepId}.title`)}
               </h3>
               <div className="w-full flex flex-col gap-4">{renderStep()}</div>
             </div>
 
-            {skipConfig && (
-              <div
-                className="ob-skip"
-                style={{
-                  position: "absolute",
-                  bottom: "24px",
-                  left: "40px",
-                }}
-              >
-                <button
-                  onClick={skipConfig.onClick}
-                  className="flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
-                  style={{
-                    height: "44px",
-                    padding: "0 22px",
-                    backgroundColor: "transparent",
-                    borderRadius: t.radiusMd,
-                    border: `1.5px solid ${t.borderDefault}`,
-                    color: t.textMuted,
-                    fontFamily,
-                    fontWeight: 700,
-                    fontSize: "15px",
-                  }}
-                >
-                  {skipConfig.label}
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -958,23 +509,11 @@ export function OnboardingWizard({
           mode="pin-setup"
           onClose={() => {
             setOverlay(null);
-            if (isAccountSet()) goNext();
+            if (isAccountSet()) finish();
           }}
         />
       )}
 
-      {/* Reused Bluetooth pairing flow (existing SettingsPanel dialog) */}
-      {overlay === "bluetooth" && (
-        <BluetoothDialog
-          onClose={() => { setOverlay(null); goNext(); }}
-          connectedIds={btDevice ? [btDevice] : []}
-          onConnect={(id) => setBtDevice(id)}
-          onDisconnect={(id) => {
-            if (isAndroidApp()) bluetoothBridge.disconnect(id);
-            setBtDevice(null);
-          }}
-        />
-      )}
     </div>
   );
 }

@@ -1511,8 +1511,7 @@ function BedsideScreen() {
   };
 
   // Auto-show tour on first visit once patient is admitted.
-  // Suppressed while the onboarding wizard is open — its Consent step
-  // offers the tour explicitly.
+  // Waits for the onboarding wizard, then starts right after it.
   useEffect(() => {
     if (patientAdmitted && !tourDismissed && !showTour && !showOnboarding) {
       // Small delay so the main UI renders first
@@ -2756,15 +2755,7 @@ function BedsideScreen() {
         <OnboardingWizard
           admitRef={currentAdmitRef}
           hidden={showTour || showWelcomeSlideshow}
-          onComplete={() => {
-            /* The Consent step already offered the tour, so the first-visit
-               auto-tour must not start it again after "Start now". */
-            setShowOnboarding(false);
-            setTourDismissed(true);
-            try { localStorage.setItem("hbs-tour-seen", "1"); } catch { }
-          }}
-          onStartTour={() => setShowTour(true)}
-          onStartSlideshow={() => setShowWelcomeSlideshow(true)}
+          onComplete={() => setShowOnboarding(false)}
         />
       )}
 
