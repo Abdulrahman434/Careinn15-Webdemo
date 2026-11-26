@@ -9,6 +9,7 @@ import { markOnboardingComplete } from "../lib/onboardingStore";
 import { isAccountSet } from "../lib/accountAuth";
 import { usePatientInfo } from "../lib/usePatientInfo";
 import { MyPreferencesDialog } from "./MyAccountDialog";
+import { LOCALE_CODE, LOCALE_NAME } from "./DemoControls";
 
 import imgLockAppPages from "../../assets/lock app pages..webp";
 import imgLanguage from "../../assets/language.webp";
@@ -88,7 +89,10 @@ export function OnboardingWizard({
 
   const [tourSeen, setTourSeen] = useState(() => !!readLS("careinn-consent-tour-seen"));
   const [termsAgreed, setTermsAgreed] = useState(() => !!readLS("careinn-consent-terms-agreed"));
-  const consentReady = tourSeen && termsAgreed;
+  /* The welcome slideshow acknowledgement is CareInn's alone; every other
+     hospital's consent rests on the Terms & Conditions. */
+  const showSlideshowConsent = activeConfigId === "careinn";
+  const consentReady = termsAgreed && (!showSlideshowConsent || tourSeen);
 
   /* the PIN setup flow (MyPreferencesDialog) rendered on top of the wizard */
   const [overlay, setOverlay] = useState<"pin" | null>(null);
@@ -324,14 +328,16 @@ export function OnboardingWizard({
         return (
           <>
             <div className="flex flex-col gap-3 w-full" style={{ marginBottom: "8px" }}>
-              <ConsentCheckbox
-                checked={tourSeen}
-                onToggle={() => setTourSeen(!tourSeen)}
-                before={tr("onboarding.consent.tour.before")}
-                link={tr("onboarding.consent.tour.link")}
-                after={tr("onboarding.consent.tour.after")}
-                onLinkClick={onStartSlideshow}
-              />
+              {showSlideshowConsent && (
+                <ConsentCheckbox
+                  checked={tourSeen}
+                  onToggle={() => setTourSeen(!tourSeen)}
+                  before={tr("onboarding.consent.tour.before")}
+                  link={tr("onboarding.consent.tour.link")}
+                  after={tr("onboarding.consent.tour.after")}
+                  onLinkClick={onStartSlideshow}
+                />
+              )}
               <ConsentCheckbox
                 checked={termsAgreed}
                 onToggle={() => setTermsAgreed(!termsAgreed)}
@@ -352,6 +358,19 @@ export function OnboardingWizard({
   const Icon = STEP_ICONS[stepId];
   const totalSteps = STEP_SEQUENCE.length;
   const progress = (stepIndex + 1) / totalSteps;
+
+  const nextLocale: Locale = locale === "en" ? "ar" : "en";
+  const headerPillStyle: React.CSSProperties = {
+    backgroundColor: "rgba(255,255,255,0.15)",
+    border: "1px solid rgba(255,255,255,0.16)",
+    borderRadius: "14px",
+    height: "46px",
+    padding: "0 18px",
+    display: "flex",
+    alignItems: "center",
+    color: "#fff",
+    outline: "none",
+  };
 
   return (
     <div
@@ -432,24 +451,34 @@ export function OnboardingWizard({
             </p>
           </div>
         </div>
-        {stepId !== "consent" && (
+        <div className="flex items-center gap-3 shrink-0">
+          {/* Two-language toggle, same as the home top bar: shows the code of
+              the language a tap switches to, so a patient who can't read the
+              welcome can flip it before the Language step. */}
           <button
-            onClick={() => setStepId("consent")}
-            className="shrink-0 cursor-pointer active:scale-95 transition-transform"
-            style={{
-              backgroundColor: "rgba(255,255,255,0.15)",
-              border: "1px solid rgba(255,255,255,0.16)",
-              borderRadius: "14px",
-              padding: "10px 18px",
-              color: "#fff",
-              outline: "none",
-            }}
+            onClick={() => applyLocale(nextLocale)}
+            aria-label={`Switch to ${LOCALE_NAME[nextLocale]}`}
+            className="shrink-0 flex items-center gap-2 cursor-pointer active:scale-95 transition-transform"
+            dir="ltr"
+            style={headerPillStyle}
           >
+            <Globe size={18} style={{ color: "#fff", flexShrink: 0 }} />
             <span style={{ fontFamily, fontSize: "15px", fontWeight: 600, color: "#fff" }}>
-              {tr("onboarding.skipAll")}
+              {LOCALE_CODE[nextLocale]}
             </span>
           </button>
-        )}
+          {stepId !== "consent" && (
+            <button
+              onClick={() => setStepId("consent")}
+              className="shrink-0 cursor-pointer active:scale-95 transition-transform"
+              style={headerPillStyle}
+            >
+              <span style={{ fontFamily, fontSize: "15px", fontWeight: 600, color: "#fff" }}>
+                {tr("onboarding.skipAll")}
+              </span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ─── Content — large white rounded card ─── */}
