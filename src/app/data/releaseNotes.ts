@@ -35,6 +35,18 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.20.0",
+    date: "2026-11-26",
+    changes: [
+      { type: "improved", area: "Setup", text: "The setup screen now greets the patient by first name and welcomes them to the hospital by name." },
+      { type: "improved", area: "Setup", text: "Setup is down to four steps: welcome, language, PIN and terms. The other preferences keep their defaults and stay in My Preferences." },
+      { type: "new", area: "Setup", text: "A language switch at the top of setup lets the patient read it in English or Arabic from the first screen." },
+      { type: "improved", area: "Setup", text: "Setting a PIN is now required, with the title \"Set a PIN for next log-ins\"." },
+      { type: "improved", area: "Setup", text: "Agreeing to the Terms & Conditions is what opens the screen; both start buttons stay grey until it is ticked. The welcome slideshow box shows for CareInn only and is optional." },
+      { type: "improved", area: "Setup", text: "Removed the Home and Skip all buttons from setup, since the PIN and terms can't be skipped." },
+    ],
+  },
+  {
     version: "1.19.0",
     date: "2026-11-17",
     changes: [
