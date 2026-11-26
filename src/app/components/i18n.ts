@@ -1902,9 +1902,7 @@ const translations: Record<string, TranslationEntry> = {
   "onboarding.header.subtitle": { en: "Let's personalize your screen for your stay", ar: "لنخصّص شاشتك طوال فترة إقامتك", ur: "آئیے آپ کے قیام کے لیے اسکرین کو ذاتی بنائیں" },
   "onboarding.progress": { en: "Step {0} of {1}", ar: "الخطوة {0} من {1}", ur: "مرحلہ {0} از {1}" },
   "onboarding.next": { en: "Next", ar: "التالي", ur: "اگلا" },
-  "onboarding.skip": { en: "Skip", ar: "تخطي", ur: "چھوڑیں" },
   "onboarding.skipAll": { en: "Skip all", ar: "تخطي الكل", ur: "سب چھوڑ دیں" },
-  "onboarding.yes": { en: "Yes", ar: "نعم", ur: "ہاں" },
 
   "onboarding.welcome.title": { en: "Welcome", ar: "أهلاً بك", ur: "خوش آمدید" },
   "onboarding.welcome.hello": { en: "Hello {0}", ar: "مرحباً {0}", ur: "ہیلو {0}" },
@@ -1913,9 +1911,9 @@ const translations: Record<string, TranslationEntry> = {
 
   "onboarding.language.title": { en: "Which language do you prefer?", ar: "ما اللغة التي تفضلها؟", ur: "آپ کون سی زبان پسند کرتے ہیں؟" },
 
-  "onboarding.pin.title": { en: "Would you like to set a PIN for your safety?", ar: "هل ترغب في تعيين رمز PIN لحمايتك؟", ur: "کیا آپ اپنی حفاظت کے لیے PIN سیٹ کرنا چاہیں گے؟" },
+  "onboarding.pin.title": { en: "Set a PIN for next log-ins", ar: "عيّن رمز PIN لتسجيلات الدخول القادمة", ur: "اگلی بار لاگ اِن کے لیے PIN سیٹ کریں" },
+  "onboarding.pin.set": { en: "Set PIN", ar: "تعيين رمز PIN", ur: "PIN سیٹ کریں" },
   "onboarding.pin.alreadySet": { en: "A PIN is already set on this screen.", ar: "تم تعيين رمز PIN بالفعل على هذه الشاشة.", ur: "اس اسکرین پر پہلے سے PIN سیٹ ہے۔" },
-  "onboarding.pin.skipToast": { en: "You can set this anytime from My Preferences.", ar: "يمكنك تعيينه في أي وقت من تفضيلاتي.", ur: "آپ اسے کسی بھی وقت میری ترجیحات سے سیٹ کر سکتے ہیں۔" },
 
   "onboarding.consent.title": { en: "One last step", ar: "خطوة أخيرة", ur: "آخری مرحلہ" },
   "onboarding.consent.tour.before": { en: "I've watched the ", ar: "لقد شاهدت ", ur: "میں نے " },
