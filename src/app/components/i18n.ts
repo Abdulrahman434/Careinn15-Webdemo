@@ -1917,6 +1917,16 @@ const translations: Record<string, TranslationEntry> = {
   "onboarding.pin.alreadySet": { en: "A PIN is already set on this screen.", ar: "تم تعيين رمز PIN بالفعل على هذه الشاشة.", ur: "اس اسکرین پر پہلے سے PIN سیٹ ہے۔" },
   "onboarding.pin.skipToast": { en: "You can set this anytime from My Preferences.", ar: "يمكنك تعيينه في أي وقت من تفضيلاتي.", ur: "آپ اسے کسی بھی وقت میری ترجیحات سے سیٹ کر سکتے ہیں۔" },
 
+  "onboarding.consent.title": { en: "One last step", ar: "خطوة أخيرة", ur: "آخری مرحلہ" },
+  "onboarding.consent.tour.before": { en: "I've watched the ", ar: "لقد شاهدت ", ur: "میں نے " },
+  "onboarding.consent.tour.link": { en: "welcome slideshow", ar: "عرض الشرائح الترحيبي", ur: "خوش آمدید سلائیڈ شو" },
+  "onboarding.consent.tour.after": { en: "", ar: "", ur: " دیکھ لیا ہے" },
+  "onboarding.consent.terms.before": { en: "I agree to the ", ar: "أوافق على ", ur: "میں " },
+  "onboarding.consent.terms.link": { en: "Terms & Conditions", ar: "الشروط والأحكام", ur: "شرائط و ضوابط" },
+  "onboarding.consent.terms.after": { en: "", ar: "", ur: " سے متفق ہوں" },
+  "onboarding.consent.startWithTour": { en: "Start with a tour", ar: "ابدأ مع الجولة", ur: "ٹور کے ساتھ شروع کریں" },
+  "onboarding.consent.startNow": { en: "Start now", ar: "ابدأ الآن", ur: "ابھی شروع کریں" },
+
   /* ─── My Preferences: Setup your Preferences ─── */
   "prefs.setup":            { en: "Setup your Preferences", ar: "إعداد تفضيلاتك", ur: "اپنی ترجیحات ترتیب دیں" },
   "prefs.setup.incomplete": { en: "Finish setting up your screen", ar: "أكمل إعداد شاشتك", ur: "اپنی اسکرین کی ترتیب مکمل کریں" },

@@ -3,7 +3,7 @@ import { useTheme, SHADOW, buildTheme } from "./ThemeContext";
 import { useLocale, type Locale } from "./i18n";
 import { toast } from "sonner";
 import {
-  Hand, Globe, Shield, SlidersHorizontal, Check, ChevronLeft,
+  Hand, Globe, Shield, SlidersHorizontal, FileCheck2, Check, ChevronLeft,
 } from "lucide-react";
 import { markOnboardingComplete } from "../lib/onboardingStore";
 import { isAccountSet } from "../lib/accountAuth";
@@ -25,19 +25,20 @@ const STEP_BACKGROUNDS: Record<string, string> = {
  * and a large rounded white card that presents one question at a time.
  *
  * Deliberately short: a personal welcome, then the two things the screen
- * needs from the patient — language and PIN. Everything else keeps its
- * default and lives in My Preferences. Finishing the PIN step (set or
- * skipped) completes onboarding; the first-visit tour then starts as usual.
+ * needs from the patient — language and PIN — then the Consent step, which
+ * the patient must pass (Terms & Conditions + welcome slideshow) before the
+ * screen opens. Everything else keeps its default and lives in My Preferences.
  * ═══════════════════════════════════════════════════════════════════════════ */
 
-type StepId = "welcome" | "language" | "pin";
+type StepId = "welcome" | "language" | "pin" | "consent";
 
-const STEP_SEQUENCE: StepId[] = ["welcome", "language", "pin"];
+const STEP_SEQUENCE: StepId[] = ["welcome", "language", "pin", "consent"];
 
 const STEP_ICONS: Record<StepId, any> = {
   welcome: Hand,
   language: Globe,
   pin: Shield,
+  consent: FileCheck2,
 };
 
 const readLS = (k: string): string | null => {
@@ -47,11 +48,16 @@ const readLS = (k: string): string | null => {
 export function OnboardingWizard({
   admitRef,
   onComplete,
+  onStartTour,
+  onStartSlideshow,
   hidden = false,
 }: {
   admitRef: string | null;
   onComplete: () => void;
-  /** Keeps the wizard mounted (state intact) but invisible. */
+  onStartTour: () => void;
+  onStartSlideshow: () => void;
+  /** Keeps the wizard mounted (state intact) but invisible — used while
+   *  the welcome tour or slideshow plays on top of it. */
   hidden?: boolean;
 }) {
   const {
@@ -80,6 +86,10 @@ export function OnboardingWizard({
   /* pre-filled from storage so re-opening shows the current choice */
   const [selLocale, setSelLocale] = useState<Locale>(() => (readLS("careinn-locale") as Locale) || locale || "en");
 
+  const [tourSeen, setTourSeen] = useState(() => !!readLS("careinn-consent-tour-seen"));
+  const [termsAgreed, setTermsAgreed] = useState(() => !!readLS("careinn-consent-terms-agreed"));
+  const consentReady = tourSeen && termsAgreed;
+
   /* the PIN setup flow (MyPreferencesDialog) rendered on top of the wizard */
   const [overlay, setOverlay] = useState<"pin" | null>(null);
 
@@ -98,9 +108,13 @@ export function OnboardingWizard({
     localStorage.setItem("careinn-locale", l);
   };
 
-  const finish = () => {
+  const finish = (withTour: boolean) => {
+    const now = String(Date.now());
     markOnboardingComplete(admitRef);
+    localStorage.setItem("careinn-consent-tour-seen", now);
+    localStorage.setItem("careinn-consent-terms-agreed", now);
     onComplete();
+    if (withTour) onStartTour();
   };
 
   /* ═══════════════════ shared UI bits ═══════════════════ */
@@ -205,6 +219,51 @@ export function OnboardingWizard({
     </button>
   );
 
+  const ConsentCheckbox = ({
+    checked, onToggle, before, link, after, onLinkClick,
+  }: {
+    checked: boolean;
+    onToggle: () => void;
+    before: string;
+    link: string;
+    after: string;
+    onLinkClick?: () => void;
+  }) => (
+    <button
+      onClick={onToggle}
+      className="ob-card flex items-center gap-4 w-full cursor-pointer"
+      style={{
+        padding: "18px 20px",
+        borderRadius: t.radiusLg,
+        backgroundColor: checked ? t.primarySubtle : t.surface,
+        border: checked ? `2px solid ${t.primary}` : `2px solid ${t.borderSubtle}`,
+        textAlign: isRTL ? "right" : "left",
+      }}
+    >
+      <div
+        className="flex items-center justify-center shrink-0"
+        style={{
+          width: "28px", height: "28px",
+          borderRadius: "9px",
+          border: checked ? "none" : `2px solid ${t.borderDefault}`,
+          backgroundColor: checked ? t.primary : "transparent",
+        }}
+      >
+        {checked && <Check size={18} color="#FFFFFF" strokeWidth={3} />}
+      </div>
+      <span style={{ fontFamily, fontSize: "16px", color: t.textBody, flex: 1 }}>
+        {before}
+        <span
+          onClick={(e) => { e.stopPropagation(); onLinkClick?.(); }}
+          style={{ color: t.primary, fontWeight: 700, textDecoration: "underline", cursor: "pointer" }}
+        >
+          {link}
+        </span>
+        {after}
+      </span>
+    </button>
+  );
+
   /* ═══════════════════ step content ═══════════════════ */
 
   const renderStep = () => {
@@ -255,8 +314,35 @@ export function OnboardingWizard({
               </p>
             )}
             <div className="flex items-center gap-3 w-full">
-              <div className="flex-1"><GhostButton label={tr("onboarding.skip")} onClick={() => { toast(tr("onboarding.pin.skipToast")); finish(); }} /></div>
+              <div className="flex-1"><GhostButton label={tr("onboarding.skip")} onClick={() => { toast(tr("onboarding.pin.skipToast")); goNext(); }} /></div>
               <div className="flex-1"><PrimaryButton label={tr("onboarding.yes")} onClick={() => setOverlay("pin")} /></div>
+            </div>
+          </>
+        );
+
+      case "consent":
+        return (
+          <>
+            <div className="flex flex-col gap-3 w-full" style={{ marginBottom: "8px" }}>
+              <ConsentCheckbox
+                checked={tourSeen}
+                onToggle={() => setTourSeen(!tourSeen)}
+                before={tr("onboarding.consent.tour.before")}
+                link={tr("onboarding.consent.tour.link")}
+                after={tr("onboarding.consent.tour.after")}
+                onLinkClick={onStartSlideshow}
+              />
+              <ConsentCheckbox
+                checked={termsAgreed}
+                onToggle={() => setTermsAgreed(!termsAgreed)}
+                before={tr("onboarding.consent.terms.before")}
+                link={tr("onboarding.consent.terms.link")}
+                after={tr("onboarding.consent.terms.after")}
+              />
+            </div>
+            <div className="flex items-center gap-3 w-full">
+              <div className="flex-1"><GhostButton label={tr("onboarding.consent.startWithTour")} onClick={() => consentReady && finish(true)} /></div>
+              <div className="flex-1"><PrimaryButton label={tr("onboarding.consent.startNow")} disabled={!consentReady} onClick={() => finish(false)} /></div>
             </div>
           </>
         );
@@ -346,22 +432,24 @@ export function OnboardingWizard({
             </p>
           </div>
         </div>
-        <button
-          onClick={finish}
-          className="shrink-0 cursor-pointer active:scale-95 transition-transform"
-          style={{
-            backgroundColor: "rgba(255,255,255,0.15)",
-            border: "1px solid rgba(255,255,255,0.16)",
-            borderRadius: "14px",
-            padding: "10px 18px",
-            color: "#fff",
-            outline: "none",
-          }}
-        >
-          <span style={{ fontFamily, fontSize: "15px", fontWeight: 600, color: "#fff" }}>
-            {tr("onboarding.skipAll")}
-          </span>
-        </button>
+        {stepId !== "consent" && (
+          <button
+            onClick={() => setStepId("consent")}
+            className="shrink-0 cursor-pointer active:scale-95 transition-transform"
+            style={{
+              backgroundColor: "rgba(255,255,255,0.15)",
+              border: "1px solid rgba(255,255,255,0.16)",
+              borderRadius: "14px",
+              padding: "10px 18px",
+              color: "#fff",
+              outline: "none",
+            }}
+          >
+            <span style={{ fontFamily, fontSize: "15px", fontWeight: 600, color: "#fff" }}>
+              {tr("onboarding.skipAll")}
+            </span>
+          </button>
+        )}
       </div>
 
       {/* ─── Content — large white rounded card ─── */}
@@ -509,7 +597,7 @@ export function OnboardingWizard({
           mode="pin-setup"
           onClose={() => {
             setOverlay(null);
-            if (isAccountSet()) finish();
+            if (isAccountSet()) goNext();
           }}
         />
       )}
