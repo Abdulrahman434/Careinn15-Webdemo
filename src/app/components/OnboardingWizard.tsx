@@ -205,6 +205,14 @@ export function OnboardingWizard({
     </button>
   );
 
+  /* A question step's lone button takes one slot of the two-button row the
+     Terms step uses (half the column, less half the 12px gap), centred —
+     so every button on a question step is the same width. Welcome's
+     Get started is not a question answer and keeps the full column. */
+  const SingleAction = ({ children }: { children: React.ReactNode }) => (
+    <div style={{ width: "calc(50% - 6px)", alignSelf: "center" }}>{children}</div>
+  );
+
   const GhostButton = ({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) => (
     <button
       onClick={onClick}
@@ -306,10 +314,12 @@ export function OnboardingWizard({
                 sublabel="Arabic"
               />
             </div>
-            <PrimaryButton
-              label={tr("onboarding.next")}
-              onClick={() => { applyLocale(selLocale); goNext(); }}
-            />
+            <SingleAction>
+              <PrimaryButton
+                label={tr("onboarding.next")}
+                onClick={() => { applyLocale(selLocale); goNext(); }}
+              />
+            </SingleAction>
           </>
         );
 
@@ -321,10 +331,10 @@ export function OnboardingWizard({
                 <p style={{ fontFamily, fontSize: "15px", color: t.textMuted, textAlign: "center", margin: "0 0 8px" }}>
                   {tr("onboarding.pin.alreadySet")}
                 </p>
-                <PrimaryButton label={tr("onboarding.next")} onClick={() => goNext()} />
+                <SingleAction><PrimaryButton label={tr("onboarding.next")} onClick={() => goNext()} /></SingleAction>
               </>
             ) : (
-              <PrimaryButton label={tr("onboarding.pin.set")} onClick={() => setOverlay("pin")} />
+              <SingleAction><PrimaryButton label={tr("onboarding.pin.set")} onClick={() => setOverlay("pin")} /></SingleAction>
             )}
           </>
         );
