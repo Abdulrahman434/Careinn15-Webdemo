@@ -92,10 +92,8 @@ export function OnboardingWizard({
      Terms & Conditions box is what opens the screen, for every hospital. */
   const showSlideshowConsent = activeConfigId === "careinn";
   const consentReady = termsAgreed;
-  /* The PIN is required: Skip all may jump past the preference steps but
-     never past the PIN, so it lands on the PIN step until one is set. */
+  /* The PIN is required: the PIN step only moves on once one is set. */
   const pinSet = isAccountSet();
-  const skipTarget: StepId = pinSet ? "consent" : "pin";
 
   /* the PIN setup flow (MyPreferencesDialog) rendered on top of the wizard */
   const [overlay, setOverlay] = useState<"pin" | null>(null);
@@ -458,34 +456,22 @@ export function OnboardingWizard({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
-          {/* Two-language toggle, same as the home top bar: shows the code of
-              the language a tap switches to, so a patient who can't read the
-              welcome can flip it before the Language step. */}
-          <button
-            onClick={() => applyLocale(nextLocale)}
-            aria-label={`Switch to ${LOCALE_NAME[nextLocale]}`}
-            className="shrink-0 flex items-center gap-2 cursor-pointer active:scale-95 transition-transform"
-            dir="ltr"
-            style={headerPillStyle}
-          >
-            <Globe size={18} style={{ color: "#fff", flexShrink: 0 }} />
-            <span style={{ fontFamily, fontSize: "15px", fontWeight: 600, color: "#fff" }}>
-              {LOCALE_CODE[nextLocale]}
-            </span>
-          </button>
-          {stepId !== "consent" && stepId !== skipTarget && (
-            <button
-              onClick={() => setStepId(skipTarget)}
-              className="shrink-0 cursor-pointer active:scale-95 transition-transform"
-              style={headerPillStyle}
-            >
-              <span style={{ fontFamily, fontSize: "15px", fontWeight: 600, color: "#fff" }}>
-                {tr("onboarding.skipAll")}
-              </span>
-            </button>
-          )}
-        </div>
+        {/* Two-language toggle, same as the home top bar: shows the code of
+            the language a tap switches to, so a patient who can't read the
+            welcome can flip it before the Language step. No "Skip all": the
+            PIN and Consent steps are required, so it could only skip two taps. */}
+        <button
+          onClick={() => applyLocale(nextLocale)}
+          aria-label={`Switch to ${LOCALE_NAME[nextLocale]}`}
+          className="shrink-0 flex items-center gap-2 cursor-pointer active:scale-95 transition-transform"
+          dir="ltr"
+          style={headerPillStyle}
+        >
+          <Globe size={18} style={{ color: "#fff", flexShrink: 0 }} />
+          <span style={{ fontFamily, fontSize: "15px", fontWeight: 600, color: "#fff" }}>
+            {LOCALE_CODE[nextLocale]}
+          </span>
+        </button>
       </div>
 
       {/* ─── Content — large white rounded card ─── */}
