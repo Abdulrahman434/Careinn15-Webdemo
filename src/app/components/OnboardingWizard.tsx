@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useTheme, SHADOW, buildTheme } from "./ThemeContext";
 import { useLocale, type Locale } from "./i18n";
-import { toast } from "sonner";
 import {
   Hand, Globe, Shield, SlidersHorizontal, FileCheck2, Check, ChevronLeft,
 } from "lucide-react";
@@ -89,10 +88,14 @@ export function OnboardingWizard({
 
   const [tourSeen, setTourSeen] = useState(() => !!readLS("careinn-consent-tour-seen"));
   const [termsAgreed, setTermsAgreed] = useState(() => !!readLS("careinn-consent-terms-agreed"));
-  /* The welcome slideshow acknowledgement is CareInn's alone; every other
-     hospital's consent rests on the Terms & Conditions. */
+  /* The welcome slideshow box is CareInn's alone, and optional there. The
+     Terms & Conditions box is what opens the screen, for every hospital. */
   const showSlideshowConsent = activeConfigId === "careinn";
-  const consentReady = termsAgreed && (!showSlideshowConsent || tourSeen);
+  const consentReady = termsAgreed;
+  /* The PIN is required: Skip all may jump past the preference steps but
+     never past the PIN, so it lands on the PIN step until one is set. */
+  const pinSet = isAccountSet();
+  const skipTarget: StepId = pinSet ? "consent" : "pin";
 
   /* the PIN setup flow (MyPreferencesDialog) rendered on top of the wizard */
   const [overlay, setOverlay] = useState<"pin" | null>(null);
@@ -204,10 +207,11 @@ export function OnboardingWizard({
     </button>
   );
 
-  const GhostButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  const GhostButton = ({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) => (
     <button
       onClick={onClick}
-      className="flex items-center justify-center w-full cursor-pointer active:scale-[0.98] transition-transform"
+      disabled={disabled}
+      className="flex items-center justify-center w-full active:scale-[0.98] transition-transform"
       style={{
         height: "58px",
         backgroundColor: "transparent",
@@ -217,6 +221,8 @@ export function OnboardingWizard({
         fontFamily,
         fontWeight: 600,
         fontSize: "17px",
+        opacity: disabled ? 0.4 : 1,
+        cursor: disabled ? "default" : "pointer",
       }}
     >
       {label}
@@ -312,15 +318,16 @@ export function OnboardingWizard({
       case "pin":
         return (
           <>
-            {isAccountSet() && (
-              <p style={{ fontFamily, fontSize: "15px", color: t.textMuted, textAlign: "center", margin: "0 0 8px" }}>
-                {tr("onboarding.pin.alreadySet")}
-              </p>
+            {pinSet ? (
+              <>
+                <p style={{ fontFamily, fontSize: "15px", color: t.textMuted, textAlign: "center", margin: "0 0 8px" }}>
+                  {tr("onboarding.pin.alreadySet")}
+                </p>
+                <PrimaryButton label={tr("onboarding.next")} onClick={() => goNext()} />
+              </>
+            ) : (
+              <PrimaryButton label={tr("onboarding.pin.set")} onClick={() => setOverlay("pin")} />
             )}
-            <div className="flex items-center gap-3 w-full">
-              <div className="flex-1"><GhostButton label={tr("onboarding.skip")} onClick={() => { toast(tr("onboarding.pin.skipToast")); goNext(); }} /></div>
-              <div className="flex-1"><PrimaryButton label={tr("onboarding.yes")} onClick={() => setOverlay("pin")} /></div>
-            </div>
           </>
         );
 
@@ -347,7 +354,7 @@ export function OnboardingWizard({
               />
             </div>
             <div className="flex items-center gap-3 w-full">
-              <div className="flex-1"><GhostButton label={tr("onboarding.consent.startWithTour")} onClick={() => consentReady && finish(true)} /></div>
+              <div className="flex-1"><GhostButton label={tr("onboarding.consent.startWithTour")} disabled={!consentReady} onClick={() => finish(true)} /></div>
               <div className="flex-1"><PrimaryButton label={tr("onboarding.consent.startNow")} disabled={!consentReady} onClick={() => finish(false)} /></div>
             </div>
           </>
@@ -467,9 +474,9 @@ export function OnboardingWizard({
               {LOCALE_CODE[nextLocale]}
             </span>
           </button>
-          {stepId !== "consent" && (
+          {stepId !== "consent" && stepId !== skipTarget && (
             <button
-              onClick={() => setStepId("consent")}
+              onClick={() => setStepId(skipTarget)}
               className="shrink-0 cursor-pointer active:scale-95 transition-transform"
               style={headerPillStyle}
             >
