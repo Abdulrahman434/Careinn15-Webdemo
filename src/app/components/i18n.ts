@@ -1905,60 +1905,17 @@ const translations: Record<string, TranslationEntry> = {
   "onboarding.skip": { en: "Skip", ar: "تخطي", ur: "چھوڑیں" },
   "onboarding.skipAll": { en: "Skip all", ar: "تخطي الكل", ur: "سب چھوڑ دیں" },
   "onboarding.yes": { en: "Yes", ar: "نعم", ur: "ہاں" },
-  "onboarding.no": { en: "No", ar: "لا", ur: "نہیں" },
 
-  "onboarding.welcome.title": { en: "Welcome — we're glad you're here", ar: "مرحباً — يسعدنا وجودك هنا", ur: "خوش آمدید — آپ کی موجودگی ہمارے لیے خوشی کی بات ہے" },
-  "onboarding.welcome.body": { en: "This is your personal screen for the stay: entertainment, hospital services, and a way to stay connected, all in one place. Let's take a minute to set it up just for you.", ar: "هذه شاشتك الشخصية طوال فترة إقامتك: ترفيه وخدمات المستشفى ووسيلة للبقاء على تواصل، كل ذلك في مكان واحد. لنستغرق دقيقة لإعدادها خصيصاً لك.", ur: "یہ آپ کے قیام کے لیے آپ کی ذاتی اسکرین ہے: تفریح، ہسپتال کی خدمات، اور رابطے میں رہنے کا ذریعہ، سب ایک جگہ۔ آئیے ایک منٹ میں اسے صرف آپ کے لیے ترتیب دیں۔" },
+  "onboarding.welcome.title": { en: "Welcome", ar: "أهلاً بك", ur: "خوش آمدید" },
+  "onboarding.welcome.hello": { en: "Hello {0}", ar: "مرحباً {0}", ur: "ہیلو {0}" },
+  "onboarding.welcome.body": { en: "Welcome to {0}. This is your personal screen for your stay: entertainment, hospital services and a way to stay connected, all in one place. Two quick questions and it's ready for you.", ar: "أهلاً بك في {0}. هذه شاشتك الشخصية طوال فترة إقامتك: ترفيه وخدمات المستشفى ووسيلة للبقاء على تواصل، كل ذلك في مكان واحد. سؤالان سريعان وتصبح جاهزة لك.", ur: "{0} میں خوش آمدید۔ یہ آپ کے قیام کے لیے آپ کی ذاتی اسکرین ہے: تفریح، ہسپتال کی خدمات، اور رابطے میں رہنے کا ذریعہ، سب ایک جگہ۔ بس دو مختصر سوال اور یہ آپ کے لیے تیار ہے۔" },
   "onboarding.welcome.start": { en: "Get started", ar: "ابدأ", ur: "شروع کریں" },
 
   "onboarding.language.title": { en: "Which language do you prefer?", ar: "ما اللغة التي تفضلها؟", ur: "آپ کون سی زبان پسند کرتے ہیں؟" },
 
-  "onboarding.displayName.title": { en: "How would you like us to call you?", ar: "كيف تحب أن نناديك؟", ur: "آپ چاہتے ہیں ہم آپ کو کیسے پکاریں؟" },
-  "onboarding.displayName.useFile": { en: "Use my file name", ar: "استخدم اسمي في الملف الطبي", ur: "میری فائل کا نام استعمال کریں" },
-  "onboarding.displayName.custom": { en: "Enter a name myself", ar: "أُدخل اسماً بنفسي", ur: "خود ایک نام درج کریں" },
-  "onboarding.displayName.nameEn": { en: "Name (English)", ar: "الاسم (بالإنجليزية)", ur: "نام (انگریزی)" },
-  "onboarding.displayName.nameAr": { en: "Name (Arabic)", ar: "الاسم (بالعربية)", ur: "نام (عربی)" },
-
   "onboarding.pin.title": { en: "Would you like to set a PIN for your safety?", ar: "هل ترغب في تعيين رمز PIN لحمايتك؟", ur: "کیا آپ اپنی حفاظت کے لیے PIN سیٹ کرنا چاہیں گے؟" },
   "onboarding.pin.alreadySet": { en: "A PIN is already set on this screen.", ar: "تم تعيين رمز PIN بالفعل على هذه الشاشة.", ur: "اس اسکرین پر پہلے سے PIN سیٹ ہے۔" },
   "onboarding.pin.skipToast": { en: "You can set this anytime from My Preferences.", ar: "يمكنك تعيينه في أي وقت من تفضيلاتي.", ur: "آپ اسے کسی بھی وقت میری ترجیحات سے سیٹ کر سکتے ہیں۔" },
-
-  "onboarding.prayer.title": { en: "Would you like us to remind you at prayer times?", ar: "هل ترغب أن نذكّرك بأوقات الصلاة؟", ur: "کیا آپ چاہیں گے کہ ہم آپ کو نماز کے اوقات پر یاد دلائیں؟" },
-
-  "onboarding.decision.title": { en: "Would you like to continue setting up your preferences?", ar: "هل ترغب في متابعة إعداد تفضيلاتك؟", ur: "کیا آپ اپنی ترجیحات کی ترتیب جاری رکھنا چاہیں گے؟" },
-  "onboarding.decision.no": { en: "No, start immediately", ar: "أود البدء مباشرة", ur: "نہیں، ابھی شروع کریں" },
-
-  "onboarding.theme.title": { en: "Dark or light mode?", ar: "الوضع الداكن أم الفاتح؟", ur: "ڈارک یا لائٹ موڈ؟" },
-  "onboarding.theme.light": { en: "Light mode", ar: "الوضع الفاتح", ur: "لائٹ موڈ" },
-  "onboarding.theme.dark": { en: "Dark mode", ar: "الوضع الداكن", ur: "ڈارک موڈ" },
-
-  "onboarding.dataClear.title": { en: "How to manage your data", ar: "كيفية إدارة بياناتك", ur: "اپنے ڈیٹا کا انتظام کیسے کریں" },
-  "onboarding.dataClear.daily": { en: "Reset my app data daily.", ar: "إعادة تعيين بياناتي تلقائياً يومياً.", ur: "روزانہ میرا ایپ ڈیٹا صاف کریں۔" },
-  "onboarding.dataClear.idle": { en: "After 24 hours of inactivity.", ar: "بعد ٢٤ ساعة من عدم النشاط.", ur: "24 گھنٹے غیر فعالیت کے بعد۔" },
-  "onboarding.dataClear.discharge": { en: "Only when I am discharged.", ar: "فقط عند خروجي من المستشفى.", ur: "صرف تب جب میں ہسپتال سے فارغ ہو جاؤں۔" },
-  "onboarding.dataClear.note": { en: "You can change this anytime from Settings, or clear your data manually right now.", ar: "يمكنك تغيير هذا في أي وقت من الإعدادات، أو مسح بياناتك يدوياً الآن.", ur: "آپ اسے کسی بھی وقت سیٹنگز سے بدل سکتے ہیں، یا ابھی اپنا ڈیٹا خود صاف کر سکتے ہیں۔" },
-
-  "onboarding.notifications.title": { en: "How would you like to receive notifications?", ar: "كيف تحب أن تصلك الإشعارات؟", ur: "آپ اطلاعات کیسے وصول کرنا چاہیں گے?" },
-  "onboarding.notifications.sound": { en: "Sound", ar: "مع صوت", ur: "آواز کے ساتھ" },
-  "onboarding.notifications.silent": { en: "Silent", ar: "صامت", ur: "خاموش" },
-
-  "onboarding.bluetooth.title": { en: "Would you like to connect a Bluetooth device now?", ar: "هل ترغب في توصيل جهاز بلوتوث الآن؟", ur: "کیا آپ ابھی بلوٹوتھ ڈیوائس منسلک کرنا چاہیں گے؟" },
-
-  "onboarding.screensaver.title": { en: "How long before the screen dims to a screensaver?", ar: "بعد كم من الوقت تنتقل الشاشة إلى شاشة التوقف؟", ur: "اسکرین کتنی دیر بعد اسکرین سیور پر جائے؟" },
-  "onboarding.screensaver.30s": { en: "30 seconds", ar: "٣٠ ثانية", ur: "30 سیکنڈ" },
-  "onboarding.screensaver.1m": { en: "1 minute", ar: "دقيقة واحدة", ur: "1 منٹ" },
-  "onboarding.screensaver.5m": { en: "5 minutes", ar: "٥ دقائق", ur: "5 منٹ" },
-  "onboarding.screensaver.10m": { en: "10 minutes", ar: "١٠ دقائق", ur: "10 منٹ" },
-
-  "onboarding.consent.title": { en: "One last step", ar: "خطوة أخيرة", ur: "آخری مرحلہ" },
-  "onboarding.consent.tour.before": { en: "I've watched the ", ar: "لقد شاهدت ", ur: "میں نے " },
-  "onboarding.consent.tour.link": { en: "welcome slideshow", ar: "عرض الشرائح الترحيبي", ur: "خوش آمدید سلائیڈ شو" },
-  "onboarding.consent.tour.after": { en: "", ar: "", ur: " دیکھ لیا ہے" },
-  "onboarding.consent.terms.before": { en: "I agree to the ", ar: "أوافق على ", ur: "میں " },
-  "onboarding.consent.terms.link": { en: "Terms & Conditions", ar: "الشروط والأحكام", ur: "شرائط و ضوابط" },
-  "onboarding.consent.terms.after": { en: "", ar: "", ur: " سے متفق ہوں" },
-  "onboarding.consent.startWithTour": { en: "Start with a tour", ar: "ابدأ مع الجولة", ur: "ٹور کے ساتھ شروع کریں" },
-  "onboarding.consent.startNow": { en: "Start now", ar: "ابدأ الآن", ur: "ابھی شروع کریں" },
 
   /* ─── My Preferences: Setup your Preferences ─── */
   "prefs.setup":            { en: "Setup your Preferences", ar: "إعداد تفضيلاتك", ur: "اپنی ترجیحات ترتیب دیں" },
