@@ -35,6 +35,19 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.21.0",
+    date: "2026-12-02",
+    changes: [
+      { type: "new", area: "Feedback", text: "Every hospital now has the Quick Survey, opening with a welcome screen and ending with a new thank-you screen." },
+      { type: "new", area: "Feedback", text: "Burjeel's Quick Survey asks about the bedside screen experience." },
+      { type: "improved", area: "Feedback", text: "Picking an answer moves to the next question automatically, so every question gets answered." },
+      { type: "new", area: "Feedback", text: "A Clear button next to the microphone empties the comments box in one tap." },
+      { type: "fixed", area: "Feedback", text: "Speaking into the comments box no longer repeats words, and the 'can't hear you' warning stays hidden while words arrive." },
+      { type: "fixed", area: "Feedback", text: "Survey answers, icons and buttons are easy to read in dark mode for every hospital, and the progress dots follow Arabic." },
+      { type: "improved", area: "Onboarding", text: "The Language and PIN buttons are the same width as the Terms button." },
+    ],
+  },
+  {
     version: "1.20.0",
     date: "2026-11-26",
     changes: [
