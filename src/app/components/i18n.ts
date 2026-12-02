@@ -1283,6 +1283,16 @@ const translations: Record<string, TranslationEntry> = {
   "survey.q5": { en: "The medical staff communicated clearly about my treatment and medications.", ar: "تواصل الطاقم الطبي بوضوح حول علاجي وأدويتي.", ur: "طبی عملے نے میرے علاج اور ادویات کے بارے میں واضح طور پر بات کی۔" },
   "survey.q6": { en: "How satisfied were you with the pain management during your stay?", ar: "ما مدى رضاك عن إدارة الألم أثناء إقامتك؟", ur: "آپ قیام کے دوران درد پر قابو پانے کے انتظامات سے کتنے مطمئن تھے؟" },
   "survey.q7": { en: "Overall, how was your experience with us?", ar: "بشكل عام، كيف كانت تجربتك معنا؟", ur: "مجموعی طور پر، ہمارے ساتھ آپ کا تجربہ کیسا رہا؟" },
+  /* Burjeel: same survey, questions about the bedside screen itself */
+  "survey.screen.q1": { en: "How satisfied are you with this bedside screen overall?", ar: "ما مدى رضاك عن شاشة السرير هذه بشكل عام؟", ur: "آپ مجموعی طور پر اس بیڈ سائیڈ اسکرین سے کتنے مطمئن ہیں؟" },
+  "survey.screen.q2": { en: "How would you rate how easy the screen is to use?", ar: "كيف تقيّم سهولة استخدام الشاشة؟", ur: "آپ اسکرین کے استعمال میں آسانی کو کیا درجہ دیں گے؟" },
+  "survey.screen.q3": { en: "I could easily find what I needed on the screen.", ar: "تمكنت من العثور على ما أحتاجه على الشاشة بسهولة.", ur: "مجھے اسکرین پر اپنی ضرورت کی چیز آسانی سے مل گئی۔" },
+  "survey.screen.q4": { en: "How would you rate the entertainment on the screen (TV, games, apps)?", ar: "كيف تقيّم الترفيه على الشاشة (التلفاز، الألعاب، التطبيقات)؟", ur: "آپ اسکرین پر تفریح (ٹی وی، گیمز، ایپس) کو کیا درجہ دیں گے؟" },
+  "survey.screen.q5": { en: "Ordering meals and requesting services from the screen was convenient.", ar: "كان طلب الوجبات والخدمات من الشاشة مريحًا.", ur: "اسکرین سے کھانا منگوانا اور خدمات کی درخواست کرنا آسان تھا۔" },
+  "survey.screen.q6": { en: "How satisfied are you with the information the screen shows about your care?", ar: "ما مدى رضاك عن المعلومات التي تعرضها الشاشة حول رعايتك؟", ur: "اسکرین پر آپ کی دیکھ بھال کے بارے میں دکھائی گئی معلومات سے آپ کتنے مطمئن ہیں؟" },
+  "survey.screen.q7": { en: "Overall, how did the bedside screen make your stay feel?", ar: "بشكل عام، كيف جعلت شاشة السرير إقامتك؟", ur: "مجموعی طور پر، بیڈ سائیڈ اسکرین نے آپ کے قیام کو کیسا بنایا؟" },
+  "survey.screen.introDesc": { en: "Help us improve this bedside screen. It takes about 1 minute.", ar: "ساعدنا في تحسين شاشة السرير هذه. يستغرق الأمر دقيقة واحدة تقريبًا.", ur: "اس بیڈ سائیڈ اسکرین کو بہتر بنانے میں ہماری مدد کریں۔ اس میں تقریباً 1 منٹ لگتا ہے۔" },
+  "feedback.screenSurveyDesc": { en: "About this screen · 1 min", ar: "عن هذه الشاشة · دقيقة واحدة", ur: "اس اسکرین کے بارے میں · 1 منٹ" },
   /* Survey options */
   "survey.opt.extremelyDissatisfied": { en: "Extremely Dissatisfied", ar: "غير راضٍ تماماً", ur: "بہت زیادہ غیر مطمئن" },
   "survey.opt.dissatisfied": { en: "Dissatisfied", ar: "غير راضٍ", ur: "غیر مطمئن" },
@@ -1299,6 +1309,7 @@ const translations: Record<string, TranslationEntry> = {
   "survey.opt.agree": { en: "Agree", ar: "أوافق", ur: "اتفاق" },
   "survey.opt.stronglyAgree": { en: "Strongly Agree", ar: "أوافق بشدة", ur: "سختی سے اتفاق" },
   "survey.additionalFeedback": { en: "Any additional feedback? (optional)", ar: "هل لديك ملاحظات إضافية؟ (اختياري)", ur: "کوئی مزید رائے؟ (اختیاری)" },
+  "survey.clearText": { en: "Clear", ar: "مسح", ur: "صاف کریں" },
   "survey.feedbackPlaceholder": { en: "Share your thoughts...", ar: "شاركنا أفكارك...", ur: "خیالات شیئر کریں..." },
   "survey.questionOf": { en: "Question {0} of {1}", ar: "السؤال {0} من {1}", ur: "سوال {0} از {1}" },
   /* ─── Feedback Hub ─── */
