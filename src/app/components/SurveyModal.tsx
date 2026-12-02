@@ -1,7 +1,7 @@
 import { useTheme, TYPE_SCALE, WEIGHT, SHADOW, LEADING, TEXT_STYLE } from "./ThemeContext";
 import { useLocale } from "./i18n";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { ChevronLeft, ChevronRight, MessageSquareHeart, MessageSquareWarning, FileText, AlertTriangle, Heart, Mic, MicOff, CheckCircle2, Star, ClipboardList, X, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trash2, MessageSquareHeart, MessageSquareWarning, FileText, AlertTriangle, Heart, Mic, MicOff, CheckCircle2, Star, ClipboardList, X, Loader2 } from "lucide-react";
 import { InternalPageHeader } from "./InternalPageHeader";
 import { ApiImage } from "./ApiImage";
 import thankYouImage from "../../assets/23db5e568918c9a319b272caa7a9e865d4fbd418.webp";
@@ -24,17 +24,21 @@ function getSpeechRecognition(): (new () => any) | null {
 const METER_BARS = [0.55, 0.85, 1, 0.85, 0.55];
 const SILENCE_MS = 3000;
 
-function DictateButton({ color, value, onChange, maxLength }: {
+function DictateButton({ color, value, onChange, maxLength, onClear }: {
   color: string;
   value: string;
   onChange: (text: string) => void;
   maxLength?: number;
+  /** Empties the box; shown beside the mic pill, faded while the box is empty. */
+  onClear?: () => void;
 }) {
   const { theme, darkMode } = useTheme();
   const { t, locale, fontFamily } = useLocale();
   const [listening, setListening] = useState(false);
   const [noSound, setNoSound] = useState(false);
   const recRef = useRef<any>(null);
+  const wantRef = useRef(false); // keep listening across utterances until stop
+  const wordsAtRef = useRef(0);   // last time recognised words came in
   const baseRef = useRef("");
   const valueRef = useRef(value);
   valueRef.current = value;
@@ -72,7 +76,9 @@ function DictateButton({ color, value, onChange, maxLength }: {
         const rms = Math.sqrt(sum / data.length);
         const level = Math.min(1, rms * 8);
         const now = performance.now();
-        if (rms > 0.02) lastSound = now;
+        // Words still arriving count as sound: some Android devices give the
+        // level meter's second mic stream silence while recognition hears fine.
+        if (rms > 0.02 || now - wordsAtRef.current < SILENCE_MS) lastSound = now;
         const isSilent = now - lastSound > SILENCE_MS;
         if (isSilent !== silent) { silent = isSilent; setNoSound(isSilent); }
         barRefs.current.forEach((bar, i) => {
@@ -86,35 +92,60 @@ function DictateButton({ color, value, onChange, maxLength }: {
     }
   }, []);
 
-  useEffect(() => () => { recRef.current?.abort(); stopMeter(); }, [stopMeter]);
+  useEffect(() => () => { wantRef.current = false; recRef.current?.abort(); stopMeter(); }, [stopMeter]);
 
   const Recognition = getSpeechRecognition();
-  if (!Recognition) return null;
+  if (!Recognition && !onClear) return null;
 
+  /* One utterance per recognition session (continuous = false), restarted
+     until the patient taps stop. Continuous mode on Android Chrome returns
+     overlapping results, which repeated words in the box. Each finished
+     utterance is committed to baseRef once; interim text is only shown. */
   const start = () => {
-    const rec = new Recognition();
-    rec.lang = SPEECH_LANG[locale] ?? "en-US";
-    rec.continuous = true;
-    rec.interimResults = true;
+    if (!Recognition) return;
     baseRef.current = valueRef.current.trim();
-    rec.onresult = (e: any) => {
-      let spoken = "";
-      for (let i = 0; i < e.results.length; i++) spoken += " " + e.results[i][0].transcript;
-      spoken = spoken.replace(/\s+/g, " ").trim();
-      const next = baseRef.current ? `${baseRef.current} ${spoken}` : spoken;
-      onChangeRef.current(maxLength ? next.slice(0, maxLength) : next);
+    wantRef.current = true;
+    const join = (a: string, b: string) => (a && b ? `${a} ${b}` : a || b);
+    const write = (text: string) => onChangeRef.current(maxLength ? text.slice(0, maxLength) : text);
+    const finish = () => { wantRef.current = false; recRef.current = null; setListening(false); stopMeter(); };
+    const session = () => {
+      const rec = new Recognition();
+      rec.lang = SPEECH_LANG[locale] ?? "en-US";
+      rec.continuous = false;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      let committed = false;
+      rec.onresult = (e: any) => {
+        wordsAtRef.current = performance.now();
+        setNoSound(false);
+        const r = e.results[e.results.length - 1];
+        const spoken = String(r[0].transcript).replace(/\s+/g, " ").trim();
+        if (r.isFinal) {
+          if (committed) return;
+          committed = true;
+          baseRef.current = join(baseRef.current, spoken);
+          write(baseRef.current);
+        } else {
+          write(join(baseRef.current, spoken));
+        }
+      };
+      rec.onend = () => {
+        if (wantRef.current && recRef.current === rec) {
+          try { session(); return; } catch { /* fall through */ }
+        }
+        if (recRef.current === rec || !recRef.current) finish();
+      };
+      rec.onerror = (e: any) => {
+        console.warn("[dictate] speech error:", e?.error, e?.message);
+        if (e?.error === "audio-capture") setNoSound(true);
+        if (e?.error === "not-allowed" || e?.error === "service-not-allowed" || e?.error === "audio-capture") wantRef.current = false;
+      };
+      recRef.current = rec;
+      rec.start();
     };
-    const finish = () => { recRef.current = null; setListening(false); stopMeter(); };
-    rec.onend = finish;
-    rec.onerror = (e: any) => {
-      console.warn("[dictate] speech error:", e?.error, e?.message);
-      if (e?.error === "no-speech" || e?.error === "audio-capture") setNoSound(true);
-      finish();
-    };
-    recRef.current = rec;
     setNoSound(false);
     try {
-      rec.start();
+      session();
       setListening(true);
       startMeter();
     } catch {
@@ -122,7 +153,7 @@ function DictateButton({ color, value, onChange, maxLength }: {
     }
   };
 
-  const stop = () => { recRef.current?.stop(); };
+  const stop = () => { wantRef.current = false; recRef.current?.stop(); };
 
   const tone = listening ? theme.error : color;
   /* Sits inside the bottom edge of its text box (the parent is `relative`,
@@ -131,15 +162,43 @@ function DictateButton({ color, value, onChange, maxLength }: {
   return (
     <div
       className="absolute flex items-center justify-between gap-3"
-      style={{ insetInline: 12, bottom: 12, pointerEvents: "none", flexDirection: "row-reverse" }}
+      style={{ insetInline: 16, bottom: 16, pointerEvents: "none", flexDirection: "row-reverse" }}
     >
+      <div className="flex items-center gap-3 shrink-0" style={{ pointerEvents: "auto", flexDirection: "row-reverse" }}>
+      {onClear && (() => {
+        const empty = value.length === 0;
+        return (
+          <>
+            <button
+              type="button"
+              onClick={() => { if (listening) stop(); onClear(); }}
+              disabled={empty}
+              aria-label={t("survey.clearText")}
+              className="flex items-center gap-2 shrink-0 transition-transform duration-200 active:scale-[0.96]"
+              style={{
+                height: 48, padding: "0 18px", borderRadius: 100, border: "none",
+                backgroundColor: theme.surfaceInset,
+                opacity: empty ? 0.4 : 1,
+                cursor: empty ? "default" : "pointer",
+              }}
+            >
+              <Trash2 size={20} style={{ color: darkMode ? theme.textHeading : color }} />
+              <span style={{ fontFamily, fontSize: TYPE_SCALE.base, fontWeight: WEIGHT.bold, color: darkMode ? theme.textHeading : color, whiteSpace: "nowrap" }}>
+                {t("survey.clearText")}
+              </span>
+            </button>
+            {Recognition && <div style={{ width: 1, height: 28, backgroundColor: theme.borderDefault }} />}
+          </>
+        );
+      })()}
+      {Recognition && (
       <button
         type="button"
         onClick={listening ? stop : start}
         className="flex items-center gap-2 shrink-0 cursor-pointer transition-transform duration-200 active:scale-[0.96]"
         style={{
-          pointerEvents: "auto",
-          height: 40, padding: "0 16px", borderRadius: 100, border: "none",
+          height: 48, padding: "0 20px", borderRadius: 100,
+          border: `1.5px solid ${listening ? theme.error : color}${darkMode ? "66" : "40"}`,
           backgroundColor: listening ? theme.errorSubtle : `${color}${darkMode ? "33" : "14"}`,
         }}
       >
@@ -155,11 +214,13 @@ function DictateButton({ color, value, onChange, maxLength }: {
               ))}
             </div>
           )
-          : <Mic size={18} style={{ color: tone }} />}
-        <span style={{ fontFamily, fontSize: TYPE_SCALE.sm, fontWeight: WEIGHT.bold, color: darkMode && !listening ? theme.textHeading : tone, whiteSpace: "nowrap" }}>
+          : <Mic size={20} style={{ color: tone }} />}
+        <span style={{ fontFamily, fontSize: TYPE_SCALE.base, fontWeight: WEIGHT.bold, color: darkMode && !listening ? theme.textHeading : tone, whiteSpace: "nowrap" }}>
           {listening ? t("dictate.listening") : t("dictate.speak")}
         </span>
       </button>
+      )}
+      </div>
       {noSound && (
         <div className="flex items-center gap-2 min-w-0" style={{ color: theme.textMuted }}>
           <MicOff size={16} className="shrink-0" />
@@ -171,7 +232,7 @@ function DictateButton({ color, value, onChange, maxLength }: {
 }
 
 /** Bottom padding a textarea keeps clear for the dictate bar inside it. */
-const DICTATE_PAD = 64;
+const DICTATE_PAD = 84;
 
 interface SurveyModalProps {
   onClose: () => void;
@@ -270,6 +331,10 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
 
   const BRAND = theme.primary;
   const BRAND_DARK = theme.primaryDark;
+  /* Brand colour lifted to stay readable on the current background
+     (4.5:1, auto per hospital in dark mode) — for marks that must be seen:
+     selected answers, question number, progress. Fills keep BRAND. */
+  const BRAND_ON = theme.primaryOn;
   const isFakeeh = theme.id === "dsfh";
   /* Burjeel's printed QR posters: Google Maps review + their own patient form */
   const isBurjeel = theme.id === "burjeel";
@@ -313,7 +378,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
   const [appreciationSubmitted, setAppreciationSubmitted] = useState(false);
 
   /* ─── Survey Navigation ─── */
-  const totalSlides = 9; // 7 questions + feedback + thank you (no intro, survey starts directly)
+  const totalSlides = 10; // welcome + 7 questions + feedback + thank you
 
   const handleNext = () => {
     if (currentSlide < totalSlides) setCurrentSlide(currentSlide + 1);
@@ -323,8 +388,18 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
     if (currentSlide > 0) setCurrentSlide(currentSlide - 1);
   };
 
+  /* Picking an answer moves on by itself after a short pause, so the
+     patient sees their choice land. Next stays for moving forward again
+     after going back. */
+  const advanceTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (advanceTimer.current) window.clearTimeout(advanceTimer.current); }, []);
   const handleAnswer = (questionId: number, answer: string | number) => {
-    setAnswers({ ...answers, [questionId]: answer });
+    setAnswers((prev) => ({ ...prev, [questionId]: answer }));
+    const from = currentSlide;
+    if (advanceTimer.current) window.clearTimeout(advanceTimer.current);
+    advanceTimer.current = window.setTimeout(() => {
+      setCurrentSlide((s) => (s === from ? s + 1 : s));
+    }, 400);
   };
 
   const handleSurveySubmit = () => {
@@ -357,17 +432,14 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
      gap (856) are exactly the portrait panel's inner width, so portrait
      stacks them in that same 856 column. */
   const HUB_CARD_W = 416;
-  const hubCards = isBurjeel || isFakeeh ? 2 : 3;
+  const hubCards = isFakeeh ? 2 : 3;
   const hubPerRow = Math.min(hubCards, 3);
   const hubRowMax = portrait ? 2 * HUB_CARD_W + 24 : hubPerRow * HUB_CARD_W + (hubPerRow - 1) * 24;
 
   const renderHubScreen = () => (
     <div className="sm-hub sm-pad flex flex-col items-center justify-center h-full px-16 text-center">
       <div className="sm-hub-row flex items-center justify-center gap-6 w-full" style={{ maxWidth: hubRowMax }}>
-        {/* Burjeel collects feedback through its own QR posters only */}
-        {!isBurjeel && (
-        <>
-        {/* Quick Survey Card */}
+        {/* Quick Survey Card — every hospital; Burjeel's asks about the screen */}
         <button
           onClick={() => setPath("survey")}
           className="sm-card flex-1 flex flex-col items-center cursor-pointer"
@@ -384,15 +456,19 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
             className="sm-iconbox flex items-center justify-center mb-6"
             style={{ width: 112, height: 112, borderRadius: theme.radiusFull, backgroundColor: theme.primarySubtle }}
           >
-            <FileText size={56} style={{ color: BRAND }} />
+            <FileText size={56} style={{ color: BRAND_ON }} />
           </div>
           <span style={{ fontFamily, fontSize: TYPE_SCALE.xl, fontWeight: WEIGHT.bold, color: theme.textHeading, marginBottom: "8px" }}>
             {t("feedback.quickSurvey")}
           </span>
           <span style={{ fontFamily, fontSize: TYPE_SCALE.md, fontWeight: WEIGHT.medium, color: theme.textMuted }}>
-            {isRTL ? "عن إقامتك · دقيقتان" : "About your stay · 2 min"}
+            {isBurjeel ? t("feedback.screenSurveyDesc") : isRTL ? "عن إقامتك · دقيقتان" : "About your stay · 2 min"}
           </span>
         </button>
+
+        {/* Burjeel: no concern/appreciation cards — its QR posters follow */}
+        {!isBurjeel && (
+        <>
 
         {/* Fakeeh routes concerns + appreciation to the hospital's own OVR form */}
         {isFakeeh ? (
@@ -500,7 +576,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
             className="sm-iconbox flex items-center justify-center mb-6"
             style={{ width: 112, height: 112, borderRadius: theme.radiusFull, backgroundColor: theme.primarySubtle }}
           >
-            <Star size={56} style={{ color: BRAND }} />
+            <Star size={56} style={{ color: BRAND_ON }} />
           </div>
           <span style={{ fontFamily, fontSize: TYPE_SCALE.xl, fontWeight: WEIGHT.bold, color: theme.textHeading, marginBottom: "8px" }}>
             {t("feedback.rateUs")}
@@ -527,7 +603,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
             className="sm-iconbox flex items-center justify-center mb-6"
             style={{ width: 112, height: 112, borderRadius: theme.radiusFull, backgroundColor: theme.primarySubtle }}
           >
-            <ClipboardList size={56} style={{ color: BRAND }} />
+            <ClipboardList size={56} style={{ color: BRAND_ON }} />
           </div>
           <span style={{ fontFamily, fontSize: TYPE_SCALE.xl, fontWeight: WEIGHT.bold, color: theme.textHeading, marginBottom: "8px" }}>
             {t("feedback.patientForm")}
@@ -546,7 +622,9 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
    * RENDER: SURVEY PATH (questions)
    * ═══════════════════════════════════════════════════════════════ */
   const renderSurveyProgressBar = () => {
-    const progress = ((currentSlide + 1) / totalSlides) * 100;
+    /* Only the 7 questions + comments count; welcome and thank-you have no bar. */
+    if (currentSlide === 0 || currentSlide === totalSlides - 1) return null;
+    const progress = (currentSlide / (totalSlides - 2)) * 100;
     return (
       <div
         className="absolute top-0 left-0 right-0 h-2"
@@ -554,7 +632,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
       >
         <div
           className="h-full transition-transform duration-500 ease-out"
-          style={{ width: `${progress}%`, backgroundColor: BRAND }}
+          style={{ width: `${progress}%`, backgroundColor: BRAND_ON }}
         />
       </div>
     );
@@ -571,7 +649,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
           className="sm-qbadge flex items-center justify-center rounded-full mb-6"
           style={{ width: "96px", height: "96px", backgroundColor: theme.primarySubtle }}
         >
-          <span style={{ fontFamily, fontSize: "40px", fontWeight: WEIGHT.bold, color: BRAND }}>
+          <span style={{ fontFamily, fontSize: "40px", fontWeight: WEIGHT.bold, color: BRAND_ON }}>
             {question.id}
           </span>
         </div>
@@ -592,7 +670,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
           maxWidth: "1000px",
           lineHeight: LEADING.compact,
         }}>
-          {t(question.questionKey)}
+          {t(isBurjeel ? question.questionKey.replace("survey.q", "survey.screen.q") : question.questionKey)}
         </h3>
 
         {/* Options */}
@@ -608,7 +686,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
                   style={{
                     width: "140px", height: "140px",
                     borderRadius: theme.radiusXl,
-                    border: isSelected ? `3px solid ${BRAND}` : `2px solid ${theme.borderDefault}`,
+                    border: isSelected ? `3px solid ${BRAND_ON}` : `2px solid ${theme.borderDefault}`,
                     backgroundColor: isSelected ? theme.primarySubtle : theme.surface,
                     fontSize: "64px",
                     display: "flex", alignItems: "center", justifyContent: "center",
@@ -633,10 +711,10 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
                   style={{
                     minWidth: "220px", padding: "20px 32px",
                     borderRadius: theme.radiusXl,
-                    border: isSelected ? `3px solid ${BRAND}` : `2px solid ${theme.borderDefault}`,
+                    border: isSelected ? `3px solid ${BRAND_ON}` : `2px solid ${theme.borderDefault}`,
                     backgroundColor: isSelected ? theme.primarySubtle : theme.surface,
                     fontFamily, fontSize: TYPE_SCALE.lg, fontWeight: WEIGHT.semibold,
-                    color: isSelected ? BRAND : theme.textBody,
+                    color: isSelected ? BRAND_ON : theme.textBody,
                     cursor: "pointer",
                     transform: isSelected ? "scale(1.03)" : "scale(1)",
                   }}
@@ -653,12 +731,9 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
 
   const renderSurveyFeedbackSlide = () => (
     <div className="sm-pad flex flex-col items-center justify-center min-h-full px-16 py-10">
-      <h3 style={{ fontFamily, fontSize: TYPE_SCALE.lg, fontWeight: WEIGHT.bold, color: theme.textHeading, marginBottom: "16px", textAlign: "center" }}>
+      <h3 style={{ fontFamily, fontSize: TYPE_SCALE.lg, fontWeight: WEIGHT.bold, color: theme.textHeading, marginBottom: "40px", textAlign: "center" }}>
         {t("survey.additionalFeedback")}
       </h3>
-      <p style={{ fontFamily, fontSize: TYPE_SCALE.base, fontWeight: WEIGHT.normal, color: theme.textMuted, marginBottom: "48px" }}>
-        (Optional)
-      </p>
 
       <div className="relative" style={{ width: "100%", maxWidth: "800px" }}>
         <textarea
@@ -666,30 +741,76 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
           onChange={(e) => { if (e.target.value.length <= 500) setFeedbackText(e.target.value); }}
           placeholder={t("survey.feedbackPlaceholder")}
           style={{
-            width: "100%", height: "220px", padding: "24px", paddingBottom: DICTATE_PAD,
+            width: "100%", height: "300px", padding: "24px", paddingBottom: DICTATE_PAD,
             borderRadius: theme.radiusXl, border: `2px solid ${theme.borderDefault}`,
             fontFamily, fontSize: TYPE_SCALE.base, color: theme.textHeading,
             resize: "none", outline: "none",
             direction: isRTL ? "rtl" : "ltr", textAlign: isRTL ? "right" : "left",
           }}
-          onFocus={(e) => { e.target.style.borderColor = BRAND; }}
+          onFocus={(e) => { e.target.style.borderColor = BRAND_ON; }}
           onBlur={(e) => { e.target.style.borderColor = theme.borderDefault; }}
         />
-        <DictateButton color={BRAND} value={feedbackText} onChange={setFeedbackText} maxLength={500} />
+        <DictateButton color={BRAND_ON} value={feedbackText} onChange={setFeedbackText} maxLength={500} onClear={() => setFeedbackText("")} />
       </div>
-      <p style={{ fontFamily, fontSize: TYPE_SCALE.sm, fontWeight: WEIGHT.normal, color: theme.textMuted, marginTop: "16px", maxWidth: "800px", width: "100%", textAlign: isRTL ? "right" : "left" }}>
-        {feedbackText.length} / 500 characters
+      <p style={{ fontFamily, fontSize: TYPE_SCALE.sm, fontWeight: WEIGHT.normal, color: theme.textMuted, marginTop: "12px", maxWidth: "800px", width: "100%", textAlign: isRTL ? "right" : "left", direction: "ltr" }}>
+        {feedbackText.length} / 500
       </p>
     </div>
   );
 
+  /* Welcome slide: icon (not an illustration) so it follows the brand
+     colour and reads the same in light and dark mode. */
+  const renderSurveyWelcome = () => (
+    <div className="sm-pad flex flex-col items-center justify-center min-h-full px-16 py-10 text-center">
+      <div
+        className="sm-iconbox flex items-center justify-center mb-8"
+        style={{ width: 144, height: 144, borderRadius: theme.radiusFull, backgroundColor: theme.primarySubtle }}
+      >
+        <ClipboardList size={72} style={{ color: BRAND_ON }} />
+      </div>
+      <h2 style={{ fontFamily, fontSize: TYPE_SCALE["2xl"], fontWeight: WEIGHT.bold, color: theme.textHeading, marginBottom: "16px", lineHeight: LEADING.tight }}>
+        {t("survey.intro")}
+      </h2>
+      <p style={{ fontFamily, ...TEXT_STYLE.body, fontSize: TYPE_SCALE.md, color: theme.textMuted, lineHeight: LEADING.relaxed, maxWidth: "640px", marginBottom: "48px" }}>
+        {t(isBurjeel ? "survey.screen.introDesc" : "survey.introDesc")}
+      </p>
+      <div className="flex items-center justify-center gap-4" style={{ flexDirection: isRTL ? "row-reverse" : "row", direction: "ltr" }}>
+        <button
+          onClick={() => setPath("hub")}
+          className="flex items-center gap-2 transition-transform duration-200 active:scale-[0.96] cursor-pointer"
+          style={{
+            fontFamily, fontSize: "18px", fontWeight: WEIGHT.semibold, color: BRAND_ON,
+            height: "52px", padding: "0 24px", borderRadius: "14px",
+            backgroundColor: theme.surface, border: `1.5px solid ${theme.borderCardColor}`,
+          }}
+        >
+          {!isRTL && <ChevronLeft size={22} />}
+          {t("feedback.back")}
+          {isRTL && <ChevronRight size={22} />}
+        </button>
+        <button
+          onClick={handleNext}
+          className="flex items-center gap-2 transition-transform duration-200 active:scale-[0.96] cursor-pointer"
+          style={{
+            fontFamily, fontSize: "18px", fontWeight: WEIGHT.semibold, color: theme.textInverse,
+            height: "52px", padding: "0 32px", borderRadius: "14px",
+            backgroundColor: BRAND, border: "1px solid rgba(255,255,255,0.35)",
+          }}
+        >
+          {isRTL && <ChevronLeft size={22} />}
+          {t("survey.start")}
+          {!isRTL && <ChevronRight size={22} />}
+        </button>
+      </div>
+    </div>
+  );
+
   const renderSurveyThankYou = () => (
-    <div className="sm-pad flex flex-col items-center justify-center min-h-full px-16 py-10 text-center"
-      style={{ backgroundColor: theme.primarySubtle }}>
-      {/* Check icon */}
-      <div className="flex items-center justify-center mb-8"
-        style={{ width: 72, height: 72, borderRadius: "50%", backgroundColor: "rgba(255,255,255,0.4)", border: `2px solid ${BRAND}30` }}>
-        <CheckCircle2 size={36} style={{ color: BRAND }} />
+    <div className="sm-pad flex flex-col items-center justify-center min-h-full px-16 py-10 text-center">
+      {/* Same icon circle as the welcome slide */}
+      <div className="sm-iconbox flex items-center justify-center mb-8"
+        style={{ width: 144, height: 144, borderRadius: theme.radiusFull, backgroundColor: theme.primarySubtle }}>
+        <CheckCircle2 size={72} style={{ color: BRAND_ON }} />
       </div>
       <h2 style={{ fontFamily, fontSize: TYPE_SCALE["2xl"], fontWeight: WEIGHT.bold, color: theme.textHeading, marginBottom: "16px", lineHeight: LEADING.tight }}>
         {t("survey.thankYou")}
@@ -699,11 +820,16 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
       </p>
       {/* Close button */}
       <button onClick={onClose} className="transition-transform duration-200 active:scale-[0.96] cursor-pointer"
-        style={{ padding: "14px 48px", borderRadius: theme.radiusMd, backgroundColor: BRAND, border: "none", boxShadow: `0 4px 16px ${BRAND}40` }}>
-        <span style={{ fontFamily, fontSize: TYPE_SCALE.md, fontWeight: WEIGHT.bold, color: "#fff" }}>{t("survey.close")}</span>
+        style={{ height: "52px", padding: "0 48px", borderRadius: "14px", backgroundColor: BRAND, border: "1px solid rgba(255,255,255,0.35)" }}>
+        <span style={{ fontFamily, fontSize: "18px", fontWeight: WEIGHT.semibold, color: theme.textInverse }}>{t("survey.close")}</span>
       </button>
     </div>
   );
+
+  /* Answers are required: Next only appears on a question already answered
+     (i.e. after going back). Picking an answer moves on by itself. Hidden
+     with visibility so the dots stay centred. */
+  const nextShown = answers[currentSlide] !== undefined;
 
   const renderSurveyPath = () => (
     <div className="sm-path flex-1 flex flex-col overflow-hidden relative">
@@ -711,20 +837,21 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
 
       {/* Main content */}
       <div className="sm-scroll flex-1 overflow-y-auto" style={{ paddingTop: "2px" }}>
-        {currentSlide >= 0 && currentSlide <= 6 && renderQuestionSlide(currentSlide)}
-        {currentSlide === 7 && renderSurveyFeedbackSlide()}
-        {currentSlide === 8 && renderSurveyThankYou()}
+        {currentSlide === 0 && renderSurveyWelcome()}
+        {currentSlide >= 1 && currentSlide <= 7 && renderQuestionSlide(currentSlide - 1)}
+        {currentSlide === 8 && renderSurveyFeedbackSlide()}
+        {currentSlide === 9 && renderSurveyThankYou()}
       </div>
 
       {/* Survey footer nav */}
-      {currentSlide < 8 && (
+      {currentSlide >= 1 && currentSlide <= 8 && (
         <div
           className="sm-footer flex items-center justify-between px-10 py-5"
           style={{ borderColor: theme.borderDefault, zIndex: 20, direction: "ltr" }}
         >
           {/* LTR left = Previous / RTL left = Next */}
           {isRTL ? (
-            currentSlide === 7 ? (
+            currentSlide === 8 ? (
               <button onClick={handleSurveySubmit} className="flex items-center gap-2 transition-transform duration-200"
                 style={{ fontFamily, fontSize: "18px", fontWeight: WEIGHT.semibold, color: theme.textInverse, cursor: "pointer", height: "52px", padding: "0 28px", borderRadius: "14px", backgroundColor: BRAND, border: `1px solid rgba(255,255,255,0.35)` }}>
                 <ChevronLeft size={22} />
@@ -732,14 +859,14 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
               </button>
             ) : (
               <button onClick={handleNext} className="flex items-center gap-2 transition-transform duration-200"
-                style={{ fontFamily, fontSize: "18px", fontWeight: WEIGHT.semibold, color: theme.textInverse, cursor: "pointer", height: "52px", padding: "0 28px", borderRadius: "14px", backgroundColor: BRAND, border: `1px solid rgba(255,255,255,0.35)` }}>
+                style={{ visibility: nextShown ? "visible" : "hidden", fontFamily, fontSize: "18px", fontWeight: WEIGHT.semibold, color: theme.textInverse, cursor: "pointer", height: "52px", padding: "0 28px", borderRadius: "14px", backgroundColor: BRAND, border: `1px solid rgba(255,255,255,0.35)` }}>
                 <ChevronLeft size={22} />
                 {t("survey.next")}
               </button>
             )
           ) : (
             <button
-              onClick={currentSlide === 0 ? () => setPath("hub") : handlePrevious}
+              onClick={handlePrevious}
               className="flex items-center gap-2 transition-transform duration-200"
               style={{
                 fontFamily, fontSize: "18px", fontWeight: WEIGHT.semibold,
@@ -749,20 +876,20 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
               }}
             >
               <ChevronLeft size={22} />
-              {currentSlide === 0 ? t("feedback.back") : t("survey.previous")}
+              {t("survey.previous")}
             </button>
           )}
 
-          {/* Progress dots */}
-          <div className="flex items-center justify-center gap-2">
+          {/* Progress dots — run right-to-left in Arabic/Urdu, like the top bar */}
+          <div className="flex items-center justify-center gap-2" style={{ flexDirection: isRTL ? "row-reverse" : "row" }}>
             {Array.from({ length: totalSlides - 2 }).map((_, i) => (
               <div
                 key={i}
                 className="rounded-full transition-transform duration-300"
                 style={{
-                  width: i === currentSlide ? "28px" : "8px",
+                  width: i === currentSlide - 1 ? "28px" : "8px",
                   height: "8px",
-                  backgroundColor: i === currentSlide ? BRAND : theme.borderDefault,
+                  backgroundColor: i === currentSlide - 1 ? BRAND_ON : theme.borderDefault,
                 }}
               />
             ))}
@@ -771,7 +898,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
           {/* LTR right = Next / RTL right = Previous */}
           {isRTL ? (
             <button
-              onClick={currentSlide === 0 ? () => setPath("hub") : handlePrevious}
+              onClick={handlePrevious}
               className="flex items-center gap-2 transition-transform duration-200"
               style={{
                 fontFamily, fontSize: "18px", fontWeight: WEIGHT.semibold,
@@ -780,10 +907,10 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
                 backgroundColor: "#fff", border: `1.5px solid ${theme.borderCardColor}`,
               }}
             >
-              {currentSlide === 0 ? t("feedback.back") : t("survey.previous")}
+              {t("survey.previous")}
               <ChevronRight size={22} />
             </button>
-          ) : currentSlide === 7 ? (
+          ) : currentSlide === 8 ? (
             <button onClick={handleSurveySubmit} className="flex items-center gap-2 transition-transform duration-200"
               style={{ fontFamily, fontSize: "18px", fontWeight: WEIGHT.semibold, color: theme.textInverse, cursor: "pointer", height: "52px", padding: "0 28px", borderRadius: "14px", backgroundColor: BRAND, border: `1px solid rgba(255,255,255,0.35)` }}>
               {t("survey.submit")}
@@ -791,7 +918,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
             </button>
           ) : (
             <button onClick={handleNext} className="flex items-center gap-2 transition-transform duration-200"
-              style={{ fontFamily, fontSize: "18px", fontWeight: WEIGHT.semibold, color: theme.textInverse, cursor: "pointer", height: "52px", padding: "0 28px", borderRadius: "14px", backgroundColor: BRAND, border: `1px solid rgba(255,255,255,0.35)` }}>
+              style={{ visibility: nextShown ? "visible" : "hidden", fontFamily, fontSize: "18px", fontWeight: WEIGHT.semibold, color: theme.textInverse, cursor: "pointer", height: "52px", padding: "0 28px", borderRadius: "14px", backgroundColor: BRAND, border: `1px solid rgba(255,255,255,0.35)` }}>
               {t("survey.next")}
               <ChevronRight size={22} />
             </button>
@@ -907,7 +1034,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
                   onFocus={(e) => { e.target.style.borderColor = CONCERN_COLOR; }}
                   onBlur={(e) => { e.target.style.borderColor = theme.borderDefault; }}
                 />
-                <DictateButton color={CONCERN_COLOR} value={concernText} onChange={setConcernText} />
+                <DictateButton color={CONCERN_COLOR} value={concernText} onChange={setConcernText} onClear={() => setConcernText("")} />
               </div>
             </div>
           </div>
@@ -1072,7 +1199,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
                   onFocus={(e) => { e.target.style.borderColor = APPRECIATION_COLOR; }}
                   onBlur={(e) => { e.target.style.borderColor = theme.borderDefault; }}
                 />
-                <DictateButton color={APPRECIATION_COLOR} value={appreciationText} onChange={setAppreciationText} />
+                <DictateButton color={APPRECIATION_COLOR} value={appreciationText} onChange={setAppreciationText} onClear={() => setAppreciationText("")} />
               </div>
             </div>
           </div>
