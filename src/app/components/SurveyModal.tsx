@@ -738,6 +738,10 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
       >
         <MessageSquareText size={44} style={{ color: BRAND_ON }} />
       </div>
+      {/* Same line as "Question 1 of 7" on the other questions */}
+      <p className="sm-qcount" style={{ fontFamily, fontSize: TYPE_SCALE.md, fontWeight: WEIGHT.medium, color: theme.textMuted, marginBottom: "40px" }}>
+        {t("survey.optional")}
+      </p>
       <h3 className="sm-qtitle" style={{ fontFamily, fontSize: TYPE_SCALE["2xl"], fontWeight: WEIGHT.bold, color: theme.textHeading, lineHeight: LEADING.compact, marginBottom: "40px", textAlign: "center", maxWidth: "1000px" }}>
         {t("survey.additionalFeedback")}
       </h3>
