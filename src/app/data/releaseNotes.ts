@@ -35,6 +35,16 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.22.0",
+    date: "2026-12-03",
+    changes: [
+      { type: "improved", area: "Feedback", text: "The top bar names the screen you are on: Feedback, Quick Survey, Raise a Concern or Send Appreciation, without the hospital name under it." },
+      { type: "improved", area: "Feedback", text: "Feedback is called التقييم in Arabic." },
+      { type: "improved", area: "Feedback", text: "The Quick Survey welcome screen has a warmer greeting and says it takes about a minute." },
+      { type: "improved", area: "Feedback", text: "The last survey question has an icon, an Optional label and the same large text as the other questions." },
+    ],
+  },
+  {
     version: "1.21.0",
     date: "2026-12-02",
     changes: [
