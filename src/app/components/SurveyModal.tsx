@@ -1,7 +1,7 @@
 import { useTheme, TYPE_SCALE, WEIGHT, SHADOW, LEADING, TEXT_STYLE } from "./ThemeContext";
 import { useLocale } from "./i18n";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { ChevronLeft, ChevronRight, Trash2, MessageSquareHeart, MessageSquareWarning, FileText, AlertTriangle, Heart, Mic, MicOff, CheckCircle2, Star, ClipboardList, X, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trash2, MessageSquareHeart, MessageSquareWarning, FileText, AlertTriangle, Heart, Mic, MicOff, CheckCircle2, Star, ClipboardList, MessageSquareText, X, Loader2 } from "lucide-react";
 import { InternalPageHeader } from "./InternalPageHeader";
 import { ApiImage } from "./ApiImage";
 import thankYouImage from "../../assets/23db5e568918c9a319b272caa7a9e865d4fbd418.webp";
@@ -731,6 +731,13 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
 
   const renderSurveyFeedbackSlide = () => (
     <div className="sm-pad flex flex-col items-center justify-center min-h-full px-16 py-10">
+      {/* Same badge as the numbered questions, with an icon: this one is optional */}
+      <div
+        className="sm-qbadge flex items-center justify-center rounded-full mb-6"
+        style={{ width: "96px", height: "96px", backgroundColor: theme.primarySubtle }}
+      >
+        <MessageSquareText size={44} style={{ color: BRAND_ON }} />
+      </div>
       <h3 className="sm-qtitle" style={{ fontFamily, fontSize: TYPE_SCALE["2xl"], fontWeight: WEIGHT.bold, color: theme.textHeading, lineHeight: LEADING.compact, marginBottom: "40px", textAlign: "center", maxWidth: "1000px" }}>
         {t("survey.additionalFeedback")}
       </h3>
