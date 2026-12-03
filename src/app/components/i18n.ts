@@ -1267,8 +1267,8 @@ const translations: Record<string, TranslationEntry> = {
 
   /* ─── Survey ─── */
   "survey.title": { en: "Patient Experience Survey", ar: "استبيان تجربة المريض", ur: "مریض کا تجرباتی سروے" },
-  "survey.intro": { en: "Share Your Experience", ar: "شاركنا تجربتك", ur: "اپنا تجربہ شیئر کریں" },
-  "survey.introDesc": { en: "Your feedback helps us improve.", ar: "ملاحظاتك تساعدنا على التحسين.", ur: "آپ کی رائے ہمیں بہتر بنانے میں مدد دیتی ہے۔" },
+  "survey.intro": { en: "We'd love to hear from you", ar: "يسعدنا سماع رأيك", ur: "ہم آپ کی رائے سننا چاہیں گے" },
+  "survey.introDesc": { en: "7 quick questions, about 1 minute. Your answers help us care for you better.", ar: "سبعة أسئلة سريعة تستغرق دقيقة تقريبًا. إجاباتك تساعدنا على رعايتك بشكل أفضل.", ur: "سات مختصر سوالات، تقریباً ایک منٹ۔ آپ کے جوابات ہمیں آپ کی بہتر دیکھ بھال میں مدد دیتے ہیں۔" },
   "survey.start": { en: "Start Survey", ar: "ابدأ الاستبيان", ur: "سروے شروع کریں" },
   "survey.next": { en: "Next", ar: "التالي", ur: "اگلا" },
   "survey.previous": { en: "Previous", ar: "السابق", ur: "پچھلا" },
@@ -1291,7 +1291,7 @@ const translations: Record<string, TranslationEntry> = {
   "survey.screen.q5": { en: "Ordering meals and requesting services from the screen was convenient.", ar: "كان طلب الوجبات والخدمات من الشاشة مريحًا.", ur: "اسکرین سے کھانا منگوانا اور خدمات کی درخواست کرنا آسان تھا۔" },
   "survey.screen.q6": { en: "How satisfied are you with the information the screen shows about your care?", ar: "ما مدى رضاك عن المعلومات التي تعرضها الشاشة حول رعايتك؟", ur: "اسکرین پر آپ کی دیکھ بھال کے بارے میں دکھائی گئی معلومات سے آپ کتنے مطمئن ہیں؟" },
   "survey.screen.q7": { en: "Overall, how did the bedside screen make your stay feel?", ar: "بشكل عام، كيف جعلت شاشة السرير إقامتك؟", ur: "مجموعی طور پر، بیڈ سائیڈ اسکرین نے آپ کے قیام کو کیسا بنایا؟" },
-  "survey.screen.introDesc": { en: "Help us improve this bedside screen. It takes about 1 minute.", ar: "ساعدنا في تحسين شاشة السرير هذه. يستغرق الأمر دقيقة واحدة تقريبًا.", ur: "اس بیڈ سائیڈ اسکرین کو بہتر بنانے میں ہماری مدد کریں۔ اس میں تقریباً 1 منٹ لگتا ہے۔" },
+  "survey.screen.introDesc": { en: "Tell us how this bedside screen works for you. 7 quick questions, about 1 minute.", ar: "أخبرنا كيف تجد شاشة السرير هذه. سبعة أسئلة سريعة تستغرق دقيقة تقريبًا.", ur: "ہمیں بتائیں یہ بیڈ سائیڈ اسکرین آپ کے لیے کیسی ہے۔ سات مختصر سوالات، تقریباً ایک منٹ۔" },
   "feedback.screenSurveyDesc": { en: "About this screen · 1 min", ar: "عن هذه الشاشة · دقيقة واحدة", ur: "اس اسکرین کے بارے میں · 1 منٹ" },
   /* Survey options */
   "survey.opt.extremelyDissatisfied": { en: "Extremely Dissatisfied", ar: "غير راضٍ تماماً", ur: "بہت زیادہ غیر مطمئن" },
