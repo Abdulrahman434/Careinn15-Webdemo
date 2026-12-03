@@ -1378,7 +1378,6 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
       {/* ─── Header (white text on brand gradient) ─── */}
       <InternalPageHeader
         title={t({ hub: "service.shareFeedback", survey: "feedback.quickSurvey", concern: "feedback.raiseConcern", appreciation: "feedback.sendAppreciation" }[path])}
-        subtitle={theme.hospitalName}
         icon={<MessageSquareHeart size={24} />}
         onClose={onClose}
       />
