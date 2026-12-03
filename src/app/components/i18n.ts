@@ -553,7 +553,7 @@ const translations: Record<string, TranslationEntry> = {
   "service.orderFood": { en: "Meal Ordering", ar: "طلب الوجبات", ur: "کھانے کا آرڈر" },
   "service.call": { en: "Call", ar: "اتصال", ur: "کال" },
   "service.survey": { en: "Survey", ar: "استبيان", ur: "سروے" },
-  "service.shareFeedback": { en: "Feedback", ar: "استبيان تجربة المريض", ur: "رائے" },
+  "service.shareFeedback": { en: "Feedback", ar: "التقييم", ur: "رائے" },
 
   /* ─── Layout 4 (Spotlight) card subtitles ─── */
   "spotlight.liveTv.sub": { en: "Watch Live", ar: "شاهد البث المباشر", ur: "براہ راست دیکھیں" },
