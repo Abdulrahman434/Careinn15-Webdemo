@@ -731,7 +731,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
 
   const renderSurveyFeedbackSlide = () => (
     <div className="sm-pad flex flex-col items-center justify-center min-h-full px-16 py-10">
-      <h3 style={{ fontFamily, fontSize: TYPE_SCALE.lg, fontWeight: WEIGHT.bold, color: theme.textHeading, marginBottom: "40px", textAlign: "center" }}>
+      <h3 className="sm-qtitle" style={{ fontFamily, fontSize: TYPE_SCALE["2xl"], fontWeight: WEIGHT.bold, color: theme.textHeading, lineHeight: LEADING.compact, marginBottom: "40px", textAlign: "center", maxWidth: "1000px" }}>
         {t("survey.additionalFeedback")}
       </h3>
 
@@ -1370,7 +1370,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
 
       {/* ─── Header (white text on brand gradient) ─── */}
       <InternalPageHeader
-        title={t("survey.intro")}
+        title={t({ hub: "service.shareFeedback", survey: "feedback.quickSurvey", concern: "feedback.raiseConcern", appreciation: "feedback.sendAppreciation" }[path])}
         subtitle={theme.hospitalName}
         icon={<MessageSquareHeart size={24} />}
         onClose={onClose}
