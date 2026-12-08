@@ -35,6 +35,15 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.23.0",
+    date: "2026-12-08",
+    changes: [
+      { type: "new", area: "Remote support", text: "Inside the CareInn app, the terminal shows up in the admin portal by itself and can be checked and controlled from there: volume, brightness, reload, restart and clear cache." },
+      { type: "new", area: "Remote support", text: "The admin portal can ask the terminal for a screenshot." },
+      { type: "new", area: "Visitors", text: "Each visit to the web version is counted with its country and city for the admin portal." },
+    ],
+  },
+  {
     version: "1.22.0",
     date: "2026-12-03",
     changes: [
