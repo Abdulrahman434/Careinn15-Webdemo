@@ -16,6 +16,9 @@ import { installMemoryPressureHandler } from "./app/lib/memoryPressure";
 import { registerServiceWorker } from "./app/lib/updateCheck";
 import { installScrollReveal } from "./app/utils/scrollReveal";
 import "./styles/index.css";
+/* The login attract reel is used both at the gate (above ThemeProvider) and
+   inside the app for a rewatch, so its stylesheet loads with the shell. */
+import "./app/components/attract/attract.css";
 
 // Respond to native low-memory signals by dropping non-essential caches.
 installMemoryPressureHandler();
