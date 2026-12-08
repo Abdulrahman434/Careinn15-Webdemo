@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { getApiConfig } from "../lib/apiConfig";
 import { isAggressiveMemoryMode } from "../lib/deviceCapability";
+import { isAndroidApp } from "../utils/androidBridge";
 import { useCanvasSize } from "../lib/canvasSize";
 import * as pdfjsLib from "pdfjs-dist";
 // ?url makes Vite emit the worker as its own asset and hand back its hashed
@@ -36,6 +37,9 @@ interface Props { onClose: () => void; pdfSource?: string; title?: string }
 
 function getResolvablePdfUrl(source: string): string {
   if (!source) return source;
+  // Bundled guides are not shipped in the APK; the terminal fetches them
+  // from the hosted site only when one is opened.
+  if (source.startsWith("/pdfs/") && isAndroidApp()) return `https://demo.careinn.com${source}`;
   // Local path — serve as-is
   if (source.startsWith("/")) return source;
   // CDN URL — append apikey if missing
