@@ -23,6 +23,7 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useAttractReel, stepIndex } from "./useAttractReel";
+import { isStill, subscribeStill } from "./stillMode";
 import { SceneCard } from "./SceneCard";
 
 export interface AttractPanelProps {
@@ -45,19 +46,14 @@ export function AttractPanel({
   dir,
   groundSrc,
 }: AttractPanelProps) {
-  /* The Android host fires `memory-pressure` shortly before the OS would kill
-     the process. A stuttering or dying attract loop is worse than a still
-     image, so when it fires we stop: one scene, no neighbours decoded, no
-     timer, no animation. The flag never clears by itself — a kiosk that is
-     short of memory should not quietly start animating again. It goes when the
-     panel unmounts, which at the gate means the patient has signed in. */
-  const [still, setStill] = useState(false);
-
-  useEffect(() => {
-    const onPressure = () => setStill(true);
-    window.addEventListener("memory-pressure", onPressure);
-    return () => window.removeEventListener("memory-pressure", onPressure);
-  }, []);
+  /* When the host warns it is near a kill, the reel stops for good: one scene,
+     no neighbours decoded, no timer, no animation. The latch is module-level
+     (see stillMode.ts) because this panel unmounts every time the soft keyboard
+     opens, and a flag held here would reset with it — and its listener would be
+     detached for as long as the keyboard was up. Seeded from the latch on mount
+     so pressure that arrived in that window is not missed. */
+  const [still, setStill] = useState(isStill);
+  useEffect(() => subscribeStill(() => setStill(true)), []);
 
   const reel = useAttractReel(hospitalId, !still);
   const { scenes, index, pause, resume } = reel;
@@ -71,15 +67,15 @@ export function AttractPanel({
 
   /* Only the scene on screen and its two neighbours are mounted. On a reel of
      two they collapse to two entries; on a reel of one, to one. */
-  const mounted = still
-    ? [index]
-    : Array.from(
-        new Set([
-          stepIndex(index, -1, count),
-          index,
-          stepIndex(index, 1, count),
-        ])
-      );
+  const current = stepIndex(index, 0, count);
+  const slots: { at: number; state: "prev" | "current" | "next" }[] =
+    still || count <= 1
+      ? [{ at: current, state: "current" }]
+      : [
+          { at: stepIndex(index, -1, count), state: "prev" },
+          { at: current, state: "current" },
+          { at: stepIndex(index, 1, count), state: "next" },
+        ];
 
   return (
     <div
@@ -91,18 +87,23 @@ export function AttractPanel({
          scenes that are off screen hide themselves (see SceneCard), so only the
          headline actually showing is announced. */
       role="group"
-      aria-label={t("attract.nav.next")}
+      aria-label={t("attract.rewatch.title")}
     >
       {groundSrc && (
         <img className="attract-panel__ground" src={groundSrc} alt="" draggable={false} />
       )}
 
       <div className="attract-panel__stage">
-        {mounted.map((i) => (
+        {slots.map(({ at, state }) => (
+          /* Keyed by slot, not by scene: on a two-scene reel the one off-screen
+             card fills both the leaving and the waiting slot, and React needs
+             to keep those as two elements or the outgoing and incoming cards
+             share a side and every advance reads as a step backwards. They
+             share one `src`, so the picture is decoded once. */
           <SceneCard
-            key={scenes[i].id}
-            scene={scenes[i]}
-            state={i === index ? "current" : i === stepIndex(index, -1, count) ? "prev" : "next"}
+            key={`${scenes[at].id}-${state}`}
+            scene={scenes[at]}
+            state={state}
             dir={dir}
             t={t}
           />

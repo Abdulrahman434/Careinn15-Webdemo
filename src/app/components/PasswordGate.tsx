@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useAuth } from "./AuthContext";
-import { Eye, EyeOff, Globe, X } from "lucide-react";
+import { Eye, EyeOff, Globe } from "lucide-react";
 import { translateWithLocale, type Locale } from "./i18n";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -206,7 +206,9 @@ function useLoginForm() {
 
   /* The attract reel stands down the moment the patient reaches for the form,
      and stays down until they have been still for a while — nothing should be
-     moving beside the field while someone is typing a number off a wristband. */
+     moving beside the field while someone is typing a number off a wristband.
+     Driven by pointerdown and keydown, never by focus: the gate focuses this
+     field itself 500ms after mount, and that is the kiosk, not a patient. */
   const [interacting, setInteracting] = useState(false);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -353,6 +355,7 @@ function CareInnGate() {
         {/* ─── FORM SIDE ─── */}
         <div
           onPointerDown={f.markInteraction}
+          onKeyDown={f.markInteraction}
           style={{
             flex: narrow ? "1 1 100%" : "0 0 42%",
             minWidth: 0,
@@ -491,10 +494,7 @@ function CareInnGate() {
                     type={f.showPassword ? "text" : "password"}
                     value={f.password}
                     onChange={f.handleChange}
-                    onFocus={() => {
-                      f.setIsFocused(true);
-                      f.markInteraction();
-                    }}
+                    onFocus={() => f.setIsFocused(true)}
                     onBlur={() => f.setIsFocused(false)}
                     placeholder={t("gate.placeholder")}
                     autoComplete="off"
@@ -664,19 +664,35 @@ function CareInnGate() {
             else works: that the screen comes to them, and that the number is on
             their wristband.
 
-            Dropped in `narrow` as the photograph always was, and dropped in
-            `compact` too: that is an open soft keyboard, and nothing should be
-            moving beside the field at that moment. */}
-        {!narrow && !compact && (
+            Dropped in `narrow` as the photograph always was. In `compact` —
+            an open soft keyboard — the reel gives way to the still photograph
+            rather than the column disappearing: nothing should be moving beside
+            the field while someone is typing, but emptying 58% of the card to
+            bare white at that exact moment is worse than either. */}
+        {!narrow && (
           <div style={{ flex: "1 1 58%", minWidth: 0 }}>
-            <AttractPanel
-              hospitalId={hospitalId}
-              paused={f.interacting || f.submitting}
-              t={t}
-              locale={locale}
-              dir={dir}
-              groundSrc={careinnWallpaper}
-            />
+            {compact ? (
+              <img
+                src={careinnWallpaper}
+                alt=""
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  objectPosition: "center",
+                  display: "block",
+                }}
+              />
+            ) : (
+              <AttractPanel
+                hospitalId={hospitalId}
+                paused={f.interacting || f.submitting}
+                t={t}
+                locale={locale}
+                dir={dir}
+                groundSrc={careinnWallpaper}
+              />
+            )}
           </div>
         )}
       </div>
@@ -1041,8 +1057,6 @@ function GateStyles() {
       @keyframes gateFadeIn {
         from { opacity: 0; transform: translateY(-4px); }
         to   { opacity: 1; transform: translateY(0); }
-      }
-
       }
     `}</style>
   );

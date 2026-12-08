@@ -257,6 +257,11 @@
 
 /* ─────────────── Navigation ─────────────── */
 
+/* NOTE on `hidden`: an author `display` rule beats the UA rule for [hidden],
+   so every block here that React may mark hidden needs its own [hidden] rule.
+   Two do: .attract-scene__media and .attract-nav. */
+.attract-nav[hidden] { display: none; }
+
 .attract-nav {
   position: absolute;
   inset-inline: 0;
