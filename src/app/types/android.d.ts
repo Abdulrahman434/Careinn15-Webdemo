@@ -78,6 +78,10 @@ interface AndroidSystemInterface {
   // Clear All Data
   clearAllDataAndReload?(): void;
 
+  // Remote control (optional — newer APKs only)
+  captureScreen?(): string;         // returns a JPEG/PNG data URL of the whole screen
+  reboot?(): void;
+
   // Device Info
   getDeviceInfo?(): string;           // returns JSON string
 

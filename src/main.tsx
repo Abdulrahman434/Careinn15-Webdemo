@@ -15,6 +15,7 @@ import PatientServicesPreview from "./preview/PatientServicesPreview.tsx";
 import { installMemoryPressureHandler } from "./app/lib/memoryPressure";
 import { registerServiceWorker } from "./app/lib/updateCheck";
 import { installScrollReveal } from "./app/utils/scrollReveal";
+import { startRemoteLink } from "./app/lib/remoteLink";
 import "./styles/index.css";
 /* The login attract reel is used both at the gate (above ThemeProvider) and
    inside the app for a rewatch, so its stylesheet loads with the shell. */
@@ -34,6 +35,9 @@ const path = window.location.pathname.replace(/\/+$/, "");
 const Root = path === "/preview/patient-services" ? PatientServicesPreview : App;
 
 createRoot(document.getElementById("root")!).render(<Root />);
+
+// Remote control link to the admin portal (POC; off unless its env vars are set).
+startRemoteLink();
 
 // Register the service worker, and watch for the build under it changing.
 registerServiceWorker();
