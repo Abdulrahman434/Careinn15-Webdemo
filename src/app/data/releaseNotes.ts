@@ -35,6 +35,13 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.25.0",
+    date: "2026-12-08",
+    changes: [
+      { type: "new", area: "Screensaver", text: "The screensaver shows the moments the hospital sets up in the CareInn dashboard, each at its own time." },
+    ],
+  },
+  {
     version: "1.24.0",
     date: "2026-12-08",
     changes: [
