@@ -35,6 +35,15 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.24.0",
+    date: "2026-12-08",
+    changes: [
+      { type: "new", area: "Screensaver", text: "The screensaver shows Moments: the clock and next prayer beside cards for the discharge day, the next prayer, the care team and lunch, each only while it is due." },
+      { type: "improved", area: "Tools", text: "The tasbih is now in Tools instead of being the screensaver." },
+      { type: "fixed", area: "Education", text: "Guide PDFs that come with the app open on the terminal too." },
+    ],
+  },
+  {
     version: "1.23.0",
     date: "2026-12-08",
     changes: [
