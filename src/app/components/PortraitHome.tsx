@@ -46,6 +46,9 @@ interface PortraitHomeProps {
   onOpenAboutUs: () => void;
   showAboutUs: boolean;
   onOpenTour: () => void;
+  /** Optional: the login screen's welcome reel, replayed. Forwarded to the
+   *  greeting card, whose ? offers it beside the tour. */
+  onOpenReel?: () => void;
   onImageTap?: (url: string, images: string[], index: number, origin?: { x: number; y: number }) => void;
   onOpenSettings: () => void;
   onOpenNotifications: () => void;
@@ -68,6 +71,7 @@ export default function PortraitHome({
   onOpenAboutUs,
   showAboutUs,
   onOpenTour,
+  onOpenReel,
   onImageTap,
   onOpenSettings,
   onOpenNotifications,
@@ -252,6 +256,7 @@ export default function PortraitHome({
               guest={guestSession}
               onOpenAboutUs={onOpenAboutUs}
               onOpenTour={onOpenTour}
+              onOpenReel={onOpenReel}
               fillImage
               showAboutUs={showAboutUs}
               onImageTap={onImageTap}

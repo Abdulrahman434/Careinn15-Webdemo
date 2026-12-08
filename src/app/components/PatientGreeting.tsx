@@ -9,6 +9,7 @@ import { HelpCircle, LogOut } from "lucide-react";
 import { AutoCarousel } from "./AutoCarousel";
 import { useNurseStore } from "./NurseDataStore";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { DialogFrame, DialogTitleBar, DialogActions, DialogButton } from "./dialogKit";
 import { useGuestMode } from "../lib/guestMode";
 import { useAuth } from "./AuthContext";
 import svgPaths from "../../imports/svg-ca68x68c4i";
@@ -57,6 +58,7 @@ export function BrushCleaningIcon({ size = 20, style }: { size?: number; style?:
 export function PatientGreeting({
   onOpenAboutUs, 
   onOpenTour, 
+  onOpenReel,
   fillImage,
   showAboutUs = true,
   onImageTap,
@@ -64,6 +66,9 @@ export function PatientGreeting({
 }: { 
   onOpenAboutUs?: () => void; 
   onOpenTour?: () => void; 
+  /** The pre-login welcome reel, replayed. When wired, the ? asks which the
+   *  patient wants; when it is not, the ? opens the tour as it always did. */
+  onOpenReel?: () => void; 
   fillImage?: boolean;
   showAboutUs?: boolean;
   /** Guest session ("Continue as Guest"): the same card, welcoming a guest —
@@ -73,6 +78,10 @@ export function PatientGreeting({
   onImageTap?: (url: string, images: string[], index: number, origin?: { x: number; y: number }) => void;
 }) {
   const [pressed, setPressed] = useState(false);
+  /* Two very different things live behind the ?: the short reel that plays on
+     the login screen, and the eleven-step tour. Asking is shorter than
+     guessing wrong. */
+  const [showHelpChoice, setShowHelpChoice] = useState(false);
   /* Where the photo sits on the canvas, as percentages — the gallery grows
      out of that spot, so the first tap teaches that the photo opens. */
   const photoRef = useRef<HTMLDivElement>(null);
@@ -173,7 +182,8 @@ export function PatientGreeting({
         }}
         onClick={(e) => {
           e.stopPropagation();
-          onOpenTour?.();
+          if (onOpenReel) setShowHelpChoice(true);
+          else onOpenTour?.();
         }}
         aria-label="Application Tour"
       >
@@ -459,6 +469,36 @@ export function PatientGreeting({
         }}
         onCancel={() => setShowLogoutConfirm(false)}
       />
+
+      {/* ─── What the ? offers ───
+          Two items, in the order a patient is likely to want them: the short
+          reel they may have watched while signing in, then the full tour. */}
+      {showHelpChoice && (
+        <DialogFrame size="small" position="fixed" zIndex={90} onClose={() => setShowHelpChoice(false)}>
+          <DialogTitleBar
+            title={t("attract.rewatch.title")}
+            icon={HelpCircle}
+            onClose={() => setShowHelpChoice(false)}
+          />
+          <DialogActions>
+            <DialogButton
+              label={t("attract.rewatch.reel")}
+              onClick={() => {
+                setShowHelpChoice(false);
+                onOpenReel?.();
+              }}
+            />
+            <DialogButton
+              label={t("attract.rewatch.tour")}
+              kind="outline"
+              onClick={() => {
+                setShowHelpChoice(false);
+                onOpenTour?.();
+              }}
+            />
+          </DialogActions>
+        </DialogFrame>
+      )}
     </div>
   );
 }

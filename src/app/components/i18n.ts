@@ -1791,6 +1791,23 @@ const translations: Record<string, TranslationEntry> = {
     ar: "تقييمك يحسّن رعايتك",
     ur: "آپ کی رائے آپ کی دیکھ بھال کو بہتر بناتی ہے"
   },
+  /* The ? on the welcome card: the reel a patient saw before signing in, or
+     the full tour. Two different things, so the ? asks which. */
+  "attract.rewatch.title": {
+    en: "Show me around",
+    ar: "عرّفني على الشاشة",
+    ur: "مجھے دکھائیں"
+  },
+  "attract.rewatch.reel": {
+    en: "Watch the welcome reel",
+    ar: "شاهد العرض الترحيبي",
+    ur: "ویلکم ریل دیکھیں"
+  },
+  "attract.rewatch.tour": {
+    en: "Take the tour",
+    ar: "ابدأ الجولة",
+    ur: "ٹور لیں"
+  },
   "attract.nav.prev": {
     en: "Previous",
     ar: "السابق",

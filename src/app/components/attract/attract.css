@@ -134,14 +134,14 @@
 /* A two-capture scene shows a small stack rather than a slideshow: the second
    sits behind and to the side, so the pair reads as one picture. */
 .attract-shot--back {
-  transform: translate3d(-9%, -7%, 0) scale(0.86) rotate(-4deg);
+  transform: translate3d(-17%, -12%, 0) scale(0.80) rotate(-5deg);
   opacity: 0.62;
 }
 [dir="rtl"] .attract-shot--back {
-  transform: translate3d(9%, -7%, 0) scale(0.86) rotate(4deg);
+  transform: translate3d(17%, -12%, 0) scale(0.80) rotate(5deg);
 }
-.attract-shot--front { transform: translate3d(6%, 6%, 0) scale(1); }
-[dir="rtl"] .attract-shot--front { transform: translate3d(-6%, 6%, 0) scale(1); }
+.attract-shot--front { transform: translate3d(9%, 8%, 0) scale(1); }
+[dir="rtl"] .attract-shot--front { transform: translate3d(-9%, 8%, 0) scale(1); }
 
 /* ─────────────── Always moving ───────────────
    The reel never rests. While a scene holds, its picture keeps breathing, so
@@ -157,24 +157,24 @@
 }
 
 @keyframes attract-breathe-front {
-  0%   { transform: translate3d(6%, 6%, 0) scale(1); }
-  50%  { transform: translate3d(6%, 4.2%, 0) scale(1.035); }
-  100% { transform: translate3d(6%, 6%, 0) scale(1); }
+  0%   { transform: translate3d(9%, 8%, 0) scale(1); }
+  50%  { transform: translate3d(9%, 6.2%, 0) scale(1.035); }
+  100% { transform: translate3d(9%, 8%, 0) scale(1); }
 }
 @keyframes attract-breathe-front-rtl {
-  0%   { transform: translate3d(-6%, 6%, 0) scale(1); }
-  50%  { transform: translate3d(-6%, 4.2%, 0) scale(1.035); }
-  100% { transform: translate3d(-6%, 6%, 0) scale(1); }
+  0%   { transform: translate3d(-9%, 8%, 0) scale(1); }
+  50%  { transform: translate3d(-9%, 6.2%, 0) scale(1.035); }
+  100% { transform: translate3d(-9%, 8%, 0) scale(1); }
 }
 @keyframes attract-breathe-back {
-  0%   { transform: translate3d(-9%, -7%, 0) scale(0.86) rotate(-4deg); }
-  50%  { transform: translate3d(-9%, -8.6%, 0) scale(0.885) rotate(-4deg); }
-  100% { transform: translate3d(-9%, -7%, 0) scale(0.86) rotate(-4deg); }
+  0%   { transform: translate3d(-17%, -12%, 0) scale(0.80) rotate(-5deg); }
+  50%  { transform: translate3d(-17%, -13.6%, 0) scale(0.825) rotate(-5deg); }
+  100% { transform: translate3d(-17%, -12%, 0) scale(0.80) rotate(-5deg); }
 }
 @keyframes attract-breathe-back-rtl {
-  0%   { transform: translate3d(9%, -7%, 0) scale(0.86) rotate(4deg); }
-  50%  { transform: translate3d(9%, -8.6%, 0) scale(0.885) rotate(4deg); }
-  100% { transform: translate3d(9%, -7%, 0) scale(0.86) rotate(4deg); }
+  0%   { transform: translate3d(17%, -12%, 0) scale(0.80) rotate(5deg); }
+  50%  { transform: translate3d(17%, -13.6%, 0) scale(0.825) rotate(5deg); }
+  100% { transform: translate3d(17%, -12%, 0) scale(0.80) rotate(5deg); }
 }
 .attract-scene--current .attract-shot--front { animation: attract-breathe-front 7s ease-in-out infinite; }
 .attract-scene--current .attract-shot--back  { animation: attract-breathe-back 7s ease-in-out infinite; }

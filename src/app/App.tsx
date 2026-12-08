@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState, useCallback, useMemo, useRef, lazy, Susp
 import { getAuthorizedCards, getNurseCardUid } from "./utils/nfc";
 import { isTvDevice } from "./utils/deviceDetect";
 import { ThemeProvider, useTheme, TYPE_SCALE, WEIGHT, SHADOW, SPACE, PHONE_TYPE_SCALE, CompactRadii } from "./components/ThemeContext";
+import { AttractPanel } from "./components/attract/AttractPanel";
 import { IptvChannels } from "./components/IptvChannels";
 import { useSipCallState } from "./utils/androidBridge";
 import { useLocale, translateWithLocale } from "./components/i18n";
@@ -91,7 +92,7 @@ import { AccountLockScreen } from "./components/AccountLockScreen";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { useGuestMode, guestModeStore } from "./lib/guestMode";
 import { CareMePinDialog } from "./components/CareMePinDialog";
-import { Lock, Megaphone, AlertTriangle } from "lucide-react";
+import { Lock, Megaphone, AlertTriangle, X } from "lucide-react";
 import { Toaster } from "./components/ui/sonner";
 import { toast } from "sonner";
 import {
@@ -479,6 +480,8 @@ function BedsideScreen() {
   const [notifTrigger, setNotifTrigger] = useState(0);
   const [showTour, setShowTour] = useState(false);
   const [showWelcomeSlideshow, setShowWelcomeSlideshow] = useState(false);
+  /* The login screen's welcome reel, replayed from the ? on the welcome card. */
+  const [showReel, setShowReel] = useState(false);
   const [showTasbih, setShowTasbih] = useState(false);
   const [tourDismissed, setTourDismissed] = useState(() => {
     try {
@@ -1961,6 +1964,7 @@ function BedsideScreen() {
             onOpenAboutUs={() => setShowAboutUs(true)}
             showAboutUs={v.show_about_us}
             onOpenTour={() => setShowTour(true)}
+            onOpenReel={() => setShowReel(true)}
             onImageTap={(url, images, index, origin) => setCtaMediaConfig({ type: "image", url, title: theme.hospitalName, images, index, origin })}
             onOpenWeather={() => setShowWeather(true)}
             onOpenSettings={() => setShowSettings(true)}
@@ -2062,6 +2066,7 @@ function BedsideScreen() {
                               guest={guestSession}
                               onOpenAboutUs={() => setShowAboutUs(true)}
                               onOpenTour={() => setShowTour(true)}
+            onOpenReel={() => setShowReel(true)}
                               fillImage
                               showAboutUs={v.show_about_us}
                               onImageTap={(url, images, index, origin) => setCtaMediaConfig({ type: "image", url, title: theme.hospitalName, images, index, origin })}
@@ -2117,6 +2122,7 @@ function BedsideScreen() {
                               guest={guestSession}
                               onOpenAboutUs={() => setShowAboutUs(true)}
                               onOpenTour={() => setShowTour(true)}
+            onOpenReel={() => setShowReel(true)}
                               fillImage
                               showAboutUs={v.show_about_us}
                               onImageTap={(url, images, index, origin) => setCtaMediaConfig({ type: "image", url, title: theme.hospitalName, images, index, origin })}
@@ -2180,6 +2186,7 @@ function BedsideScreen() {
                               guest={guestSession}
                               onOpenAboutUs={() => setShowAboutUs(true)}
                               onOpenTour={() => setShowTour(true)}
+            onOpenReel={() => setShowReel(true)}
                               fillImage
                               onImageTap={(url, images, index, origin) => setCtaMediaConfig({ type: "image", url, title: theme.hospitalName, images, index, origin })}
                             />
@@ -2354,6 +2361,53 @@ function BedsideScreen() {
         {/* Application Tour Modal */}
         {showTour && (
           <AppTour onClose={handleCloseTour} />
+        )}
+
+        {/* ─── The welcome reel, replayed ───
+            The same panel the login screen plays, full screen. Paused is false:
+            nothing here competes with it, and a patient who opened it deliberately
+            wants it running. */}
+        {showReel && (
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 100000,
+              background: "#0C1730",
+              animation: "slideshowIn 0.35s ease-out both",
+            }}
+          >
+            <AttractPanel
+              hospitalId={theme.id}
+              paused={false}
+              t={t}
+              locale={locale}
+              dir={isRTL ? "rtl" : "ltr"}
+            />
+            <button
+              onClick={() => setShowReel(false)}
+              aria-label={t("general.close")}
+              title={t("general.close")}
+              style={{
+                position: "fixed",
+                top: 24,
+                [isRTL ? "left" : "right"]: 24,
+                zIndex: 100001,
+                width: 56,
+                height: 56,
+                borderRadius: "50%",
+                border: "none",
+                background: "rgba(255,255,255,0.14)",
+                color: "#FFF",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <X size={24} />
+            </button>
+          </div>
         )}
 
         {/* Welcome Slideshow Overlay */}
@@ -2555,7 +2609,7 @@ function BedsideScreen() {
         <ContinueCard
           hidden={anyOverlayOpen || showOnboarding || isLocked || isGuest || guestSession
             || showWeather || !!activeImageAd || showThemeAppearance || showPreferenceForm
-            || showBlankPage || showWelcomeSlideshow}
+            || showBlankPage || showWelcomeSlideshow || showReel}
           layout={layoutMode === 2 ? "ci" : layoutMode === 3 ? "kids" : layoutMode === 4 ? "spotlight"
             : portrait ? "portrait" : layoutVersion === 2 ? "classic-v2" : layoutVersion === 3 ? "classic-v3" : "classic"}
           onOpenGame={(id) => { setAutoResumeGame(id); setActiveGame(id); }}
@@ -2755,7 +2809,7 @@ function BedsideScreen() {
       {showOnboarding && (
         <OnboardingWizard
           admitRef={currentAdmitRef}
-          hidden={showTour || showWelcomeSlideshow}
+          hidden={showTour || showWelcomeSlideshow || showReel}
           onComplete={() => {
             /* The Consent step already offered the tour, so the first-visit
                auto-tour must not start it again after "Start now". */
