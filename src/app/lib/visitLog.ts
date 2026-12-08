@@ -7,7 +7,6 @@
  * reads only totals (visit_summary), and full rows are visible in the Supabase dashboard.
  *
  * Off unless VITE_POC_SUPABASE_URL / VITE_POC_SUPABASE_ANON_KEY are set, and never on localhost.
- * Note: storing visitor IPs is personal data — publish a short privacy notice on the site.
  */
 import { isAndroidApp } from "../utils/androidBridge";
 
