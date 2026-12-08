@@ -1023,3 +1023,21 @@ export function useSipAvailable() {
   const regState = useSipRegistration();
   return isAndroidApp() && regState === 'Ok';
 }
+
+/* ─── Remote control (admin portal → device) ───
+ * Optional native methods; older APKs return null / false. */
+export const remote = {
+  /** Whole-screen capture as a data URL, or null when the APK can't capture. */
+  captureScreen(): string | null {
+    try { return sys()?.captureScreen?.() || null; } catch { return null; }
+  },
+  /** Reboot the terminal. Returns false when the APK doesn't support it. */
+  reboot(): boolean {
+    try { const s = sys(); if (!s?.reboot) return false; s.reboot(); return true; } catch { return false; }
+  },
+  /** Clear cached files (Cache Storage) and reload. Keeps settings and login. */
+  clearCache(): void {
+    const done = () => location.reload();
+    if ('caches' in window) caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).finally(done); else done();
+  },
+};
