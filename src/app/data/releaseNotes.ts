@@ -35,6 +35,21 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.23.0",
+    date: "2026-12-09",
+    changes: [
+      { type: "new", area: "Login", text: "The login screen now plays a moving welcome reel beside the sign-in form, instead of a still photograph." },
+      { type: "new", area: "Login", text: "It opens by showing a patient taking the screen on its arm and drawing it over the bed — the step most patients never discover — then how to sign in with the MRN on their wristband." },
+      { type: "new", area: "Login", text: "After those two, it shows what the hospital offers: meals, CareMe, service requests, engagement, calling for help and feedback." },
+      { type: "new", area: "Login", text: "Each service scene can be switched on or off per hospital. Switching one off simply removes it — the rest keep their order, and the dots follow." },
+      { type: "new", area: "Home", text: "The ? on the welcome card now offers a choice: watch the welcome reel again, or take the tour." },
+      { type: "improved", area: "Login", text: "The reel pauses the moment you touch the sign-in field and stays paused while you type." },
+      { type: "improved", area: "Login", text: "The reel is in English, Arabic and Urdu, and mirrors for Arabic." },
+      { type: "improved", area: "Login", text: "Screen pictures are a third of their old size in memory, and the reel drops to a still frame if the screen runs short." },
+      { type: "fixed", area: "Login", text: "Removed an old welcome slideshow that could never open and pointed at missing files." },
+    ],
+  },
+  {
     version: "1.22.0",
     date: "2026-12-03",
     changes: [
