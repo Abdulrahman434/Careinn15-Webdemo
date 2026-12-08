@@ -1705,6 +1705,108 @@ const translations: Record<string, TranslationEntry> = {
     ur: "کیئر اِن کی جانب سے ہاسپٹل بیڈ سائیڈ کمپینین © {0}"
   },
 
+  /* ── Login attract reel (the moving panel beside the sign-in form) ──
+     Same constraint as the gate keys above: read through translateWithLocale,
+     not useLocale(). Headlines are three or four words so they stay legible at
+     90–120px from a bed two or three metres away; the body is one short line.
+     No scene's copy names another scene — that is what lets any optional scene
+     be switched off per hospital without leaving a dangling reference. */
+  "attract.intro.title": {
+    en: "Pull the screen to you",
+    ar: "اسحب الشاشة نحوك",
+    ur: "اسکرین کو اپنی طرف کھینچیں"
+  },
+  "attract.intro.body": {
+    en: "It moves on its arm — bring it close",
+    ar: "الشاشة تتحرك على ذراعها — قرّبها منك",
+    ur: "یہ اپنے بازو پر حرکت کرتی ہے — اسے قریب لائیں"
+  },
+  "attract.mrn.title": {
+    en: "Sign in with your MRN",
+    ar: "سجّل الدخول برقم ملفك الطبي",
+    ur: "اپنے MRN سے سائن ان کریں"
+  },
+  "attract.mrn.body": {
+    en: "Your MRN is on your wristband",
+    ar: "رقم ملفك الطبي موجود على سوار معصمك",
+    ur: "آپ کا MRN آپ کے کلائی بینڈ پر ہے"
+  },
+  "attract.meals.title": {
+    en: "Order your meals",
+    ar: "اطلب وجباتك",
+    ur: "اپنا کھانا آرڈر کریں"
+  },
+  "attract.meals.body": {
+    en: "Choose from today's menu, from your bed",
+    ar: "اختر من قائمة اليوم، وأنت في سريرك",
+    ur: "اپنے بستر سے، آج کے مینو میں سے منتخب کریں"
+  },
+  "attract.careme.title": {
+    en: "Your care, in one place",
+    ar: "رعايتك في مكان واحد",
+    ur: "آپ کی دیکھ بھال، ایک ہی جگہ"
+  },
+  "attract.careme.body": {
+    en: "Your care team, care plan, results and progress",
+    ar: "فريق رعايتك وخطة علاجك ونتائجك وتقدّمك",
+    ur: "آپ کی کیئر ٹیم، کیئر پلان، نتائج اور پیش رفت"
+  },
+  "attract.requests.title": {
+    en: "Ask for what you need",
+    ar: "اطلب ما تحتاجه",
+    ur: "جو چاہیے، طلب کریں"
+  },
+  "attract.requests.body": {
+    en: "Housekeeping, supplies and room care",
+    ar: "خدمة الغرف والمستلزمات والعناية بالغرفة",
+    ur: "ہاؤس کیپنگ، سامان اور کمرے کی دیکھ بھال"
+  },
+  "attract.engagement.title": {
+    en: "Engagement",
+    ar: "التفاعل",
+    ur: "مشغولیت"
+  },
+  "attract.engagement.body": {
+    en: "Learn about your care, or pass the time",
+    ar: "تعرّف على رعايتك، أو اقضِ وقتك",
+    ur: "اپنی دیکھ بھال کے بارے میں جانیں، یا وقت گزاریں"
+  },
+  "attract.call.title": {
+    en: "Call for help",
+    ar: "اطلب المساعدة",
+    ur: "مدد طلب کریں"
+  },
+  "attract.call.body": {
+    en: "Reach your nurse with one tap",
+    ar: "تواصل مع فريق التمريض بلمسة واحدة",
+    ur: "ایک ٹیپ سے نرسنگ ٹیم تک پہنچیں"
+  },
+  "attract.feedback.title": {
+    en: "Tell us how we did",
+    ar: "أخبرنا برأيك",
+    ur: "ہمیں بتائیں ہم کیسے رہے"
+  },
+  "attract.feedback.body": {
+    en: "Your feedback shapes your care",
+    ar: "تقييمك يحسّن رعايتك",
+    ur: "آپ کی رائے آپ کی دیکھ بھال کو بہتر بناتی ہے"
+  },
+  "attract.nav.prev": {
+    en: "Previous",
+    ar: "السابق",
+    ur: "پچھلا"
+  },
+  "attract.nav.next": {
+    en: "Next",
+    ar: "التالي",
+    ur: "اگلا"
+  },
+  "attract.nav.goTo": {
+    en: "Go to scene {0}",
+    ar: "انتقل إلى المشهد {0}",
+    ur: "منظر {0} پر جائیں"
+  },
+
   // Lock Screen
   "lock.subtitle": { en: "Enter your 4-digit PIN", ar: "أدخل رمزك السري المكوّن من 4 أرقام", ur: "اپنا 4 ہندسوں کا پن درج کریں" },
   "lock.title": { en: "Enter PIN", ar: "أدخل الرمز السري", ur: "پن درج کریں" },
