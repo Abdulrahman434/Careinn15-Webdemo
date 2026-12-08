@@ -42,6 +42,7 @@ import { ThemeAppearanceDialog } from "./components/ThemeAppearanceDialog";
 import { TasbihScreenSaver } from "./components/TasbihScreenSaver";
 import { VideoScreenSaver } from "./components/VideoScreenSaver";
 import { AmbientScreenSaver } from "./components/AmbientScreenSaver";
+import { MomentsScreenSaver } from "./components/MomentsScreenSaver";
 import { PatientGuideModal } from "./components/PatientGuideModal";
 import { LazyScreenFallback } from "./components/LazyScreenFallback";
 import { PatientPreferenceForm } from "./components/PatientPreferenceForm";
@@ -2508,7 +2509,7 @@ function BedsideScreen() {
           <PatientGuideModal src={theme.patientGuidePdf} onClose={() => setActiveTool(null)} />
         )}
 
-        {/* Tasbih Screen Saver */}
+        {/* Screen saver */}
         {showTasbih && (() => {
           const closeSaver = () => {
             if (isAccountSet()) {
@@ -2517,11 +2518,12 @@ function BedsideScreen() {
               setShowTasbih(false);
             }
           };
-          // A brand can choose the ambient clock or supply a video; otherwise the tasbih.
+          // A brand can choose the ambient clock or supply a video; otherwise Moments.
+          // The tasbih is a tool now (Tools → Tasbih).
           if (theme.screensaverStyle === "ambient") return <AmbientScreenSaver onClose={closeSaver} />;
           return theme.screensaverVideoUrl
             ? <VideoScreenSaver src={theme.screensaverVideoUrl} onClose={closeSaver} />
-            : <TasbihScreenSaver onClose={closeSaver} />;
+            : <MomentsScreenSaver onClose={closeSaver} />;
         })()}
 
         <RemoteControl />
@@ -2586,6 +2588,7 @@ function BedsideScreen() {
         {activeTool === "whiteboard" && <WhiteboardTool onClose={() => setActiveTool(null)} onBackToTools={() => { setActiveTool(null); setOpenCategory("Tools"); }} />}
         {activeTool === "mirror" && <MirrorTool onClose={() => setActiveTool(null)} onBackToTools={() => { setActiveTool(null); setOpenCategory("Tools"); }} />}
         {activeTool === "roomcontrol" && <RoomControl onClose={() => setActiveTool(null)} />}
+        {activeTool === "tasbih" && <TasbihScreenSaver onClose={() => { setActiveTool(null); setOpenCategory("Tools"); }} />}
         </Suspense>
 
 

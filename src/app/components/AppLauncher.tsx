@@ -961,6 +961,27 @@ function getCategories(theme: any, locale: string = "en", t: any): Record<string
           isInteractive: true,
         },
         {
+          id: "tasbih",
+          name: locale === "ar" ? "المسبحة" : locale === "ur" ? "تسبیح" : "Tasbih",
+          bg: "linear-gradient(135deg, #047857 0%, #064E3B 100%)",
+          mark: "",
+          textColor: "#fff",
+          customRender: () => (
+            <div className="relative flex items-center justify-center" style={{ width: 150, height: 150 }}>
+              {/* A string of beads, open at the bottom where the tassel hangs. */}
+              <svg width="96" height="104" viewBox="0 0 96 104">
+                {Array.from({ length: 15 }, (_, i) => {
+                  const a = Math.PI / 2 + (Math.PI / 9) * (i + 2);
+                  return <circle key={i} cx={48 + 32 * Math.cos(a)} cy={42 + 32 * Math.sin(a)} r="6" fill="#fff" />;
+                })}
+                <circle cx="48" cy="80" r="6.5" fill="rgba(255,255,255,0.85)" />
+                <path d="M48 87 L48 98 M42 98 L54 98" stroke="rgba(255,255,255,0.85)" strokeWidth="4" strokeLinecap="round" />
+              </svg>
+            </div>
+          ),
+          isInteractive: true,
+        },
+        {
           id: "whiteboard",
           name: "Whiteboard",
           bg: "linear-gradient(135deg, #F97316 0%, #EA580C 100%)",
