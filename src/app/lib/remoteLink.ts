@@ -9,6 +9,10 @@
  *   broadcast "result"  (device → admin)  { id, serial, ok, data?, error? }
  * Matches dashboard/src/admin/lib/deviceLink.ts.
  *
+ * Runs only inside the CareInn APK (web visitors are never reported as devices).
+ * For browser testing, open with ?remote-test=<serial>.
+ * On connect the device is also upserted into the "devices" table (status stays "detected"
+ * until an admin registers it in the admin portal).
  * Off unless VITE_POC_SUPABASE_URL and VITE_POC_SUPABASE_ANON_KEY are set at build time.
  * Site defaults to "org-demo" (VITE_POC_SITE). Demo devices only.
  */
@@ -23,13 +27,33 @@ const pct = (x: number) => Math.round(x * 100);
 
 type Cmd = { id: string; serial: string; type: string; params?: { value?: number } };
 
-/** Serial: the real device serial on Android; in a browser, ?serial=… or a stored test id. */
-function deviceSerial(): string {
+/** Serial: the real device serial inside the APK; in a browser only with ?remote-test=<serial>. */
+function deviceSerial(): string | null {
   const real = getDeviceInfo()?.serial;
-  if (real) return real;
-  const q = new URLSearchParams(location.search).get("serial");
-  if (q) localStorage.setItem("careinn-remote-serial", q);
-  return q || localStorage.getItem("careinn-remote-serial") || "BROWSER-TEST";
+  if (isAndroidApp()) return real || getDeviceInfo()?.androidId || null;
+  const q = new URLSearchParams(location.search).get("remote-test");
+  if (q) sessionStorage.setItem("careinn-remote-test", q);
+  return q || sessionStorage.getItem("careinn-remote-test");
+}
+
+/** Everything the admin portal shows about a detected device. */
+function deviceDetails() {
+  const info = getDeviceInfo();
+  return {
+    model: info?.model ?? "", manufacturer: info?.manufacturer ?? "", androidId: info?.androidId ?? "",
+    ip: info?.ipAddress ?? "", app: isAndroidApp() ? "com.careinn.bedside" : "browser-test",
+    appVersion: getNativeAppVersion() ?? "", uiVersion: UI_VERSION, userAgent: navigator.userAgent,
+    screen: `${screen.width}x${screen.height}`, language: navigator.language,
+  };
+}
+
+/** Insert or refresh this device in the shared registry (keeps an admin-set status). */
+function upsertRegistry(serial: string) {
+  fetch(`${URL_}/rest/v1/devices?on_conflict=serial`, {
+    method: "POST",
+    headers: { apikey: KEY!, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({ serial, site: SITE, info: deviceDetails(), last_seen: new Date().toISOString() }),
+  }).catch(() => { /* offline — next heartbeat retries */ });
 }
 
 /** Fallback "screenshot" when the APK can't capture: a status card of this terminal. */
@@ -53,7 +77,9 @@ function statusCard(serial: string): string {
 
 export function startRemoteLink(): void {
   if (!URL_ || !KEY) return;
-  const serial = deviceSerial();
+  const found = deviceSerial();
+  if (!found) return; // plain web visitor — not a device
+  const serial = found;
   const topic = `realtime:careinn-devices:${SITE}`;
   let ws: WebSocket | null = null;
   let ref = 0;
@@ -64,10 +90,10 @@ export function startRemoteLink(): void {
     ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify({ topic: t, event, payload, ref: String(++ref), join_ref: joinRef }));
 
   const state = () => {
-    const info = getDeviceInfo();
+    const d = deviceDetails();
     return {
-      serial, app: isAndroidApp() ? "com.careinn.bedside" : "browser", version: UI_VERSION,
-      volume: pct(volume.get()), brightness: pct(brightness.get()), ip: info?.ipAddress ?? "", mode: "Cloud", at: new Date().toISOString(),
+      serial, app: d.app, version: UI_VERSION, model: d.model, manufacturer: d.manufacturer, appVersion: d.appVersion,
+      volume: pct(volume.get()), brightness: pct(brightness.get()), ip: d.ip, mode: "Cloud", at: new Date().toISOString(),
     };
   };
   const track = () => push("presence", { type: "presence", event: "track", payload: state() });
@@ -104,6 +130,8 @@ export function startRemoteLink(): void {
       }));
       timers.push(window.setInterval(() => push("heartbeat", {}, "phoenix"), 25_000));
       timers.push(window.setInterval(track, 15_000));
+      upsertRegistry(serial);
+      timers.push(window.setInterval(() => upsertRegistry(serial), 5 * 60_000));
     };
     ws.onmessage = e => {
       let m: { event: string; ref?: string; payload: any } | null = null;
