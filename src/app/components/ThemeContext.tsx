@@ -178,6 +178,52 @@ export const AMBIENT = {
 } as const;
 
 /**
+ * Moment cards — the cards a hospital sets up under Moments in the CareInn
+ * dashboard, drawn as the TV draws them: a 675 × 380 card, scaled as a whole.
+ * Sizes are in card pixels. Photo cards are dark in every theme, so like
+ * AMBIENT they carry their own palette; the brand colour is theme.primary.
+ */
+export const MOMENT = {
+  card: { width: 675, height: 380 },
+  palette: {
+    text: "#FFFFFF",
+    textSoft: "rgba(255,255,255,0.86)",
+    glass: "rgba(44,52,64,0.93)",
+    photoBase: "#1B2433",
+    photoFade: "linear-gradient(to top, rgba(8,12,20,0.92) 0%, rgba(8,12,20,0.55) 45%, rgba(8,12,20,0.05) 80%)",
+    shadow: "0 18px 40px rgba(10,20,40,0.35)",
+    lift: "0 6px 16px rgba(0,0,0,0.25)",
+    ring: "3px solid #FFFFFF",
+    dot: "rgba(255,255,255,0.3)",
+    backdropOpacity: 0.32,
+  },
+  size: {
+    radius: "24px",
+    title: "34px",
+    subtitle: "18px",
+    peopleSubtitle: "19px",
+    textPad: "0 36px 30px",
+    panelPad: "40px 36px 30px",
+    panel: "290px",
+    avatar: 92,
+    avatarSolo: 120,
+    personName: "18px",
+    personRole: "13px",
+    badgeTop: "26px",
+    badgeStart: "28px",
+    badgePad: "0 20px",
+    badgeHeight: "48px",
+    badgeIcon: 21,
+    badgeBig: "26px",
+    badgeSmall: "17px",
+  },
+  /** How long each card stays before the next, on the screensaver. */
+  rotateMs: 12_000,
+  /** The card on the landscape screensaver: 979 × 551. */
+  saverScale: 1.45,
+} as const;
+
+/**
  * Spacing scale — consistent gaps and padding.
  * Based on an 8px unit — the unified base for all spatial measurements.
  *
