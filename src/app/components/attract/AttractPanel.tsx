@@ -20,7 +20,7 @@
  * Renders ABOVE ThemeProvider at the gate. No theme imports.
  * ═══════════════════════════════════════════════════════════════════════════ */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useAttractReel, stepIndex } from "./useAttractReel";
 import { SceneCard } from "./SceneCard";
@@ -45,29 +45,45 @@ export function AttractPanel({
   dir,
   groundSrc,
 }: AttractPanelProps) {
-  const reel = useAttractReel(hospitalId, true);
+  /* The Android host fires `memory-pressure` shortly before the OS would kill
+     the process. A stuttering or dying attract loop is worse than a still
+     image, so when it fires we stop: one scene, no neighbours decoded, no
+     timer, no animation. The flag never clears by itself — a kiosk that is
+     short of memory should not quietly start animating again. It goes when the
+     panel unmounts, which at the gate means the patient has signed in. */
+  const [still, setStill] = useState(false);
+
+  useEffect(() => {
+    const onPressure = () => setStill(true);
+    window.addEventListener("memory-pressure", onPressure);
+    return () => window.removeEventListener("memory-pressure", onPressure);
+  }, []);
+
+  const reel = useAttractReel(hospitalId, !still);
   const { scenes, index, pause, resume } = reel;
   const count = scenes.length;
 
   /* The gate owns the policy; the panel just follows it. */
   useEffect(() => {
-    if (paused) pause();
+    if (paused || still) pause();
     else resume();
-  }, [paused, pause, resume]);
+  }, [paused, still, pause, resume]);
 
   /* Only the scene on screen and its two neighbours are mounted. On a reel of
      two they collapse to two entries; on a reel of one, to one. */
-  const mounted = Array.from(
-    new Set([
-      stepIndex(index, -1, count),
-      index,
-      stepIndex(index, 1, count),
-    ])
-  );
+  const mounted = still
+    ? [index]
+    : Array.from(
+        new Set([
+          stepIndex(index, -1, count),
+          index,
+          stepIndex(index, 1, count),
+        ])
+      );
 
   return (
     <div
-      className="attract-panel"
+      className={still ? "attract-panel attract-panel--still" : "attract-panel"}
       dir={dir}
       lang={locale}
       /* NOT aria-hidden: the nav buttons are real, focusable controls, and
@@ -96,7 +112,7 @@ export function AttractPanel({
       {/* DOM order is always previous-then-next. `dir` reverses the row on the
           inline axis, so the button in the direction the reel travels is the
           one that advances it, in both scripts, without swapping handlers. */}
-      <div className="attract-nav">
+      <div className="attract-nav" hidden={still}>
         <button
           type="button"
           className="attract-navbtn"
