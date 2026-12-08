@@ -43,7 +43,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.16;
+  opacity: 0.09;
   display: block;
 }
 
@@ -104,10 +104,14 @@
 
 /* ─────────────── Media ─────────────── */
 
+/* A definite height rather than a greedy flex child: the captures are absolutely
+   positioned so they can overlap as a stack, which would collapse an auto
+   height, and letting the block grow instead strands the copy at the top of a
+   tall portrait panel. With a height, copy and picture centre together. */
 .attract-scene__media {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
+  height: min(54vh, 560px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -180,7 +184,7 @@
 /* ─────────────── Intro illustration: the swing arm ─────────────── */
 
 .attract-illustration {
-  width: min(86%, 820px);
+  width: min(96%, 900px);
   height: auto;
   max-height: 100%;
   overflow: visible;
@@ -200,19 +204,10 @@
   animation: attract-pull 4.4s cubic-bezier(0.34, 0, 0.2, 1) infinite;
 }
 
-@keyframes attract-hand {
-  0%   { transform: translate3d(8%, 0, 0); opacity: 0; }
-  12%  { opacity: 1; }
-  30%  { transform: translate3d(-15%, 1.5%, 0); opacity: 1; }
-  72%  { transform: translate3d(-15%, 1.5%, 0); opacity: 1; }
-  86%  { opacity: 0; }
-  100% { transform: translate3d(8%, 0, 0); opacity: 0; }
-}
-.attract-arm__hand {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: attract-hand 4.4s cubic-bezier(0.34, 0, 0.2, 1) infinite;
-}
+/* The bed, the arm and the direction of travel are a room, not a sentence —
+   but a room laid out against the reading direction fights the headline above
+   it. Mirroring the whole drawing mirrors its motion with it. */
+[dir="rtl"] .attract-illustration--arm { transform: scaleX(-1); }
 
 /* The tap that follows the pull. */
 @keyframes attract-tap {

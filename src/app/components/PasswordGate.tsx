@@ -23,6 +23,7 @@ import fakeehLoginBg from "../../assets/bg/login-background-fakeeh.webp";
 import careinnWallpaper from "../../assets/bg/wallpaper.webp";
 import careinnLogo from "../../assets/logos/careinn-logo-lockup.webp";
 import { useReloadHold } from "../lib/reloadSafety";
+import { AttractPanel } from "./attract/AttractPanel";
 
 /* ── CareInn brand ── */
 const NAVY = "#16274D";       // headings and primary text
@@ -46,6 +47,16 @@ const GUEST_LINE = "#1B7E9E";
    pick a wallpaper without the theme. null means no hospital is linked to this
    device — the CareInn screen answers for that case. */
 const HOSPITAL_WALLPAPERS: Record<string, string> = { dsfh: fakeehLoginBg };
+
+/* The reel's scenes are chosen per hospital, and the gate has no ThemeProvider
+   to ask. Same source the wallpaper uses, for the same reason. */
+function activeHospitalId(): string {
+  try {
+    return localStorage.getItem("active-hospital-id") || "careinn";
+  } catch {
+    return "careinn";
+  }
+}
 
 function hospitalWallpaper(): string | null {
   try {
@@ -193,6 +204,25 @@ function useLoginForm() {
   const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  /* The attract reel stands down the moment the patient reaches for the form,
+     and stays down until they have been still for a while — nothing should be
+     moving beside the field while someone is typing a number off a wristband. */
+  const [interacting, setInteracting] = useState(false);
+  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const markInteraction = useCallback(() => {
+    setInteracting(true);
+    if (idleTimer.current) clearTimeout(idleTimer.current);
+    idleTimer.current = setTimeout(() => setInteracting(false), 20000);
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (idleTimer.current) clearTimeout(idleTimer.current);
+    },
+    []
+  );
+
   // A request already sent, whose answer would be thrown away by a reload.
   useReloadHold(submitting, "sign-in", "sign-in in progress");
 
@@ -252,6 +282,8 @@ function useLoginForm() {
     isFocused,
     setIsFocused,
     inputRef,
+    interacting,
+    markInteraction,
     handleSubmit,
     handleGuest,
     handleChange,
@@ -271,8 +303,10 @@ export function PasswordGate() {
  * ═══════════════════════════════════════════════════════════════════════════ */
 function CareInnGate() {
   const f = useLoginForm();
-  const { nextLocale, cycleLocale, dir, fontFamily, t } = useGateLocale();
+  const { locale, nextLocale, cycleLocale, dir, fontFamily, t } = useGateLocale();
   const { viewport, visibleH, compact, narrow } = useVisibleViewport();
+  /* Read once: a device does not change hospital while the gate is on screen. */
+  const [hospitalId] = useState(activeHospitalId);
 
   // The inset and its matching corner radius collapse once vertical space is
   // tight (an open keyboard), buying the gutter back for the controls.
@@ -318,6 +352,7 @@ function CareInnGate() {
       >
         {/* ─── FORM SIDE ─── */}
         <div
+          onPointerDown={f.markInteraction}
           style={{
             flex: narrow ? "1 1 100%" : "0 0 42%",
             minWidth: 0,
@@ -456,7 +491,10 @@ function CareInnGate() {
                     type={f.showPassword ? "text" : "password"}
                     value={f.password}
                     onChange={f.handleChange}
-                    onFocus={() => f.setIsFocused(true)}
+                    onFocus={() => {
+                      f.setIsFocused(true);
+                      f.markInteraction();
+                    }}
                     onBlur={() => f.setIsFocused(false)}
                     placeholder={t("gate.placeholder")}
                     autoComplete="off"
@@ -619,19 +657,25 @@ function CareInnGate() {
           </div>
         </div>
 
-        {/* ─── WALLPAPER SIDE ─── */}
-        {!narrow && (
+        {/* ─── ATTRACT SIDE ───
+            Was a still photograph. This screen is on all day showing the login
+            page, so it is in practice the hospital's poster in every room — and
+            it now teaches the two things a patient has to know before anything
+            else works: that the screen comes to them, and that the number is on
+            their wristband.
+
+            Dropped in `narrow` as the photograph always was, and dropped in
+            `compact` too: that is an open soft keyboard, and nothing should be
+            moving beside the field at that moment. */}
+        {!narrow && !compact && (
           <div style={{ flex: "1 1 58%", minWidth: 0 }}>
-            <img
-              src={careinnWallpaper}
-              alt=""
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                objectPosition: "center",
-                display: "block",
-              }}
+            <AttractPanel
+              hospitalId={hospitalId}
+              paused={f.interacting || f.submitting}
+              t={t}
+              locale={locale}
+              dir={dir}
+              groundSrc={careinnWallpaper}
             />
           </div>
         )}
@@ -650,7 +694,6 @@ function CareInnGate() {
 function HospitalGate({ wallpaper }: { wallpaper: string }) {
   const f = useLoginForm();
   const { viewport, visibleH, compact } = useVisibleViewport();
-  const [showSlideshow, setShowSlideshow] = useState(false);
 
   return (
     <div
@@ -958,56 +1001,6 @@ function HospitalGate({ wallpaper }: { wallpaper: string }) {
         Hospital Bedside Companion by CareInn &copy; {new Date().getFullYear()}
       </div>
 
-      {/* ─── Welcome Slideshow Overlay ─── */}
-      {showSlideshow && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 100000,
-            background: "#000",
-            animation: "gateSlideshowIn 0.35s ease-out both",
-          }}
-        >
-          <button
-            onClick={() => setShowSlideshow(false)}
-            style={{
-              position: "absolute",
-              top: "24px",
-              right: "24px",
-              zIndex: 100001,
-              width: "48px",
-              height: "48px",
-              borderRadius: "50%",
-              border: "none",
-              background: "rgba(255, 255, 255, 0.12)",
-              color: "#FFF",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              transition: "background 0.2s ease",
-              backdropFilter: "blur(8px)",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "rgba(255, 255, 255, 0.25)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "rgba(255, 255, 255, 0.12)";
-            }}
-            title="Close Slideshow"
-          >
-            <X size={22} />
-          </button>
-          <iframe
-            src="/CareInn%20Welcome%20Slideshow.html"
-            style={{ width: "100%", height: "100%", border: "none" }}
-            allow="fullscreen"
-            title="CareInn Welcome Slideshow"
-          />
-        </div>
-      )}
-
       <GateStyles />
     </div>
   );
@@ -1050,9 +1043,6 @@ function GateStyles() {
         to   { opacity: 1; transform: translateY(0); }
       }
 
-      @keyframes gateSlideshowIn {
-        from { opacity: 0; transform: scale(1.03); }
-        to   { opacity: 1; transform: scale(1); }
       }
     `}</style>
   );
