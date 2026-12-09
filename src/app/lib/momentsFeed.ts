@@ -4,7 +4,9 @@
  * The dashboard writes one row per site to the Supabase "moments_published" table
  * (dashboard/docs/supabase-poc.sql). The site is the one the admin portal assigned to
  * this device in the "devices" registry, else VITE_POC_SITE, else "org-demo".
- * Refreshed on start and every few minutes; the last good copy is kept in
+ * Fetched at app start, then whenever the dashboard broadcasts "sync" on the Realtime
+ * topic "careinn-moments:<site>" (after every publish), on reconnect, and when the
+ * screen comes back into view — whether or not the screensaver is up; the last good copy is kept in
  * localStorage under "careinn-moments-feed" so the screensaver works offline.
  * Off (null) unless VITE_POC_SUPABASE_URL / VITE_POC_SUPABASE_ANON_KEY are set.
  */
@@ -15,7 +17,6 @@ const URL_ = import.meta.env.VITE_POC_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_POC_SUPABASE_ANON_KEY as string | undefined;
 const DEFAULT_SITE = (import.meta.env.VITE_POC_SITE as string | undefined) || "org-demo";
 const CACHE_KEY = "careinn-moments-feed";
-const REFRESH_MS = 5 * 60_000;
 
 export type Lang = "en" | "ar" | "ur";
 export type Tri = Partial<Record<Lang, string>>;
@@ -95,15 +96,41 @@ export async function refreshMomentsFeed(): Promise<void> {
 }
 
 let started = false;
+
+/** Listen for the dashboard's "sync" broadcast; fetch on every one and on each (re)connect. */
+async function listen(): Promise<void> {
+  const site = await siteForDevice();
+  const topic = `realtime:careinn-moments:${site}`;
+  const ws = new WebSocket(`${URL_!.replace(/^http/, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(KEY!)}&vsn=1.0.0`);
+  let beat: number | undefined;
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ topic, event: "phx_join", ref: "1", join_ref: "1", payload: { config: { broadcast: { self: false }, private: false }, access_token: KEY } }));
+    beat = window.setInterval(() => ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: "hb" })), 25_000);
+    refreshMomentsFeed(); // anything missed while disconnected
+  };
+  ws.onmessage = (e) => {
+    try {
+      const m = JSON.parse(e.data);
+      if (m.event === "broadcast" && m.payload?.event === "sync") refreshMomentsFeed();
+    } catch { /* ignore */ }
+  };
+  ws.onclose = () => { clearInterval(beat); setTimeout(listen, 5_000); };
+}
+
+/** Start at app start: fetch now and on every sync signal from the dashboard. */
+export function startMomentsFeed(): void {
+  if (started || !URL_ || !KEY) return;
+  started = true;
+  refreshMomentsFeed();
+  listen();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshMomentsFeed(); });
+}
+
 export function useMomentsFeed(): MomentsFeed | null {
   const [f, setF] = useState(feed);
   useEffect(() => {
     listeners.add(setF);
-    if (!started) {
-      started = true;
-      setInterval(refreshMomentsFeed, REFRESH_MS);
-    }
-    refreshMomentsFeed();
+    startMomentsFeed();
     return () => { listeners.delete(setF); };
   }, []);
   return f;
