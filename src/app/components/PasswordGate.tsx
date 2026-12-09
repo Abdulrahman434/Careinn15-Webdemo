@@ -913,7 +913,7 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
               letterSpacing: "-0.6px",
             }}
           >
-            {t("gate.welcome")}
+            {askingMrn ? t("gate.patientLogin") : t("gate.welcome")}
           </h1>
 
           {/* Collapses with the choice it belongs to: once the field is open the
@@ -954,13 +954,14 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
                 htmlFor="gate-mrn"
                 style={{
                   display: "block",
-                  color: CARD_INK,
-                  fontSize: "13px",
-                  fontWeight: 600,
-                  marginBottom: "8px",
+                  color: MUTED,
+                  fontSize: "16px",
+                  fontWeight: 400,
+                  lineHeight: 1.45,
+                  marginBottom: compact ? "10px" : "14px",
                 }}
               >
-                {t("gate.fieldLabel")}
+                {t("gate.subtitle")}
               </label>
 
               <div
@@ -971,7 +972,7 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
                   border: `1.5px solid ${
                     f.error ? DANGER : f.isFocused ? brand.primary : LINE
                   }`,
-                  borderRadius: "16px",
+                  borderRadius: "999px",
                   background: f.error ? "#FEF2F2" : FIELD_BG,
                   transition: "border-color 0.3s ease, box-shadow 0.3s ease",
                   boxShadow: f.isFocused ? `0 0 0 3px ${brand.primary}33` : "none",
@@ -999,7 +1000,8 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
                     fontWeight: 500,
                     height: "100%",
                     padding: "0 4px",
-                    paddingInlineStart: "16px",
+                    /* Clear of the pill's curve. */
+                    paddingInlineStart: "24px",
                     fontFamily: "inherit",
                     letterSpacing: f.password && !f.showPassword ? "2px" : "0px",
                   }}
@@ -1018,7 +1020,7 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
                     marginInlineEnd: "5px",
                     padding: 0,
                     border: "none",
-                    borderRadius: "10px",
+                    borderRadius: "999px",
                     background: "none",
                     color: MUTED,
                     cursor: "pointer",
@@ -1063,7 +1065,7 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
                 height: `${control}px`,
                 marginTop: askingMrn ? "4px" : "0px",
                 border: "none",
-                borderRadius: "16px",
+                borderRadius: "999px",
                 background: brand.primary,
                 color: brand.onPrimary,
                 fontFamily: "inherit",
@@ -1107,7 +1109,7 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
                   gap: "8px",
                   width: "100%",
                   height: `${control}px`,
-                  borderRadius: "16px",
+                  borderRadius: "999px",
                   border: `1.5px solid ${LINE}`,
                   background: "transparent",
                   color: MUTED,
@@ -1129,7 +1131,7 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
                 style={{
                   width: "100%",
                   height: `${control}px`,
-                  borderRadius: "16px",
+                  borderRadius: "999px",
                   border: `1.5px solid ${brand.primary}`,
                   background: "transparent",
                   color: brand.primary,
