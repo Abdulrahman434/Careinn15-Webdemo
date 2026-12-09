@@ -65,9 +65,8 @@ const MEAL_BEFORE = 10;
 const MEAL_AFTER = 20;
 const DISCHARGE_DAYS = 3;
 
-/* Burn-in guard: the content moves to the next spot once a minute. */
-const DRIFT_EVERY_MS = 60_000;
-const DRIFT_SPOTS = [[0, 0], [40, -24], [-32, 28], [-44, -18]] as const;
+/* Burn-in guard: the clock and the card swap sides every 3 minutes. */
+const SWAP_EVERY_MS = 180_000;
 const DOUBLE_TAP_MS = 400;
 const SWIPE_PX = 150;
 
@@ -431,9 +430,9 @@ export function MomentsScreenSaver({ onClose }: { onClose: () => void }) {
     return () => clearInterval(id);
   }, []);
 
-  const [drift, setDrift] = useState(0);
+  const [swapped, setSwapped] = useState(false);
   useEffect(() => {
-    const id = setInterval(() => setDrift((n) => n + 1), DRIFT_EVERY_MS);
+    const id = setInterval(() => setSwapped((s) => !s), SWAP_EVERY_MS);
     return () => clearInterval(id);
   }, []);
 
@@ -502,11 +501,9 @@ export function MomentsScreenSaver({ onClose }: { onClose: () => void }) {
       <div
         className="absolute inset-0 flex items-center justify-center"
         style={{
-          flexDirection: portrait ? "column" : "row",
+          flexDirection: portrait ? (swapped ? "column-reverse" : "column") : (swapped ? "row-reverse" : "row"),
           gap: portrait ? SPACE[8] : SPACE[12],
           padding: SPACE[6],
-          transform: `translate(${DRIFT_SPOTS[drift % DRIFT_SPOTS.length][0]}px, ${DRIFT_SPOTS[drift % DRIFT_SPOTS.length][1]}px)`,
-          transition: "transform 1s ease",
         }}
       >
         <div
