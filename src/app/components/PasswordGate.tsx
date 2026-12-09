@@ -22,6 +22,8 @@ import { translateWithLocale, type Locale } from "./i18n";
 
 import fakeehLoginBg from "../../assets/bg/login-background-fakeeh.webp";
 import burjeelLoginBg from "../../assets/bg/wp-2.jpg";
+import burjeelGateLogo from "../../assets/logos/burjeel-logo.png";
+import fakeehGateLogo from "../../assets/logos/fakeeh-logo-light.webp";
 import careinnWallpaper from "../../assets/bg/wallpaper.webp";
 import careinnLogo from "../../assets/logos/careinn-logo-lockup.webp";
 import { useReloadHold } from "../lib/reloadSafety";
@@ -48,6 +50,8 @@ const DANGER = "#DC2626";
  * keeps the navy it shipped with rather than its config teal. */
 type GateBrand = {
   wallpaper: string;
+  /** Drawn at the head of the white card, so the card is the hospital's own. */
+  logo: string;
   shadeDeep: string;
   shadeMid: string;
   primary: string;
@@ -61,6 +65,7 @@ type GateBrand = {
 const GATE_BRANDS: Record<string, GateBrand> = {
   burjeel: {
     wallpaper: burjeelLoginBg,
+    logo: burjeelGateLogo,
     shadeDeep: "58, 10, 36",
     shadeMid: "135, 28, 85",
     primary: "#871C55",
@@ -69,6 +74,7 @@ const GATE_BRANDS: Record<string, GateBrand> = {
   },
   dsfh: {
     wallpaper: fakeehLoginBg,
+    logo: fakeehGateLogo,
     shadeDeep: "11, 22, 45",
     shadeMid: "27, 47, 91",
     primary: "#1B2F5B",
@@ -868,6 +874,20 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
             animation: f.shaking ? "gateShake 0.5s ease-in-out" : "gateFadeUp 0.6s ease-out both",
           }}
         >
+          <img
+            src={brand.logo}
+            alt=""
+            style={{
+              display: "block",
+              height: compact ? "74px" : "96px",
+              width: "auto",
+              maxWidth: "60%",
+              objectFit: "contain",
+              objectPosition: isRTL ? "right center" : "left center",
+              marginBottom: compact ? "18px" : "24px",
+            }}
+          />
+
           <h1
             style={{
               color: brand.primary,

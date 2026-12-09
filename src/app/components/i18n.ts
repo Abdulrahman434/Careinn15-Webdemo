@@ -1169,7 +1169,7 @@ const translations: Record<string, TranslationEntry> = {
   "clearData.point.language": { en: "Resets language and preferences", ar: "إعادة ضبط اللغة والتفضيلات", ur: "زبان اور ترجیحات ری سیٹ" },
   "clearData.point.login": { en: "Goes back to the login screen", ar: "العودة إلى شاشة تسجيل الدخول", ur: "لاگ اِن اسکرین پر واپسی" },
   "settings.clearData.clearEverything.title": { en: "Clear Everything", ar: "مسح كل شيء", ur: "سب کچھ صاف کریں" },
-  "settings.clearData.clearEverything.desc": { en: "Resets the device fully to factory defaults. Wipes all preferences, language setup, and PIN, and signs out back to the access code.", ar: "إعادة ضبط الجهاز بالكامل إلى إعدادات المصنع. يمسح جميع التفضيلات وإعداد اللغة ورمز PIN، ويعود إلى شاشة رمز الدخول.", ur: "ڈیوائس کو فیکٹری ڈیفالٹس پر مکمل طور پر ری سیٹ کرتا ہے۔ تمام ترجیحات، زبان کے سیٹ اپ اور PIN کو صاف کرتا ہے، اور سائن آؤٹ کر کے رسائی کوڈ پر واپس لے جاتا ہے۔" },
+  "settings.clearData.clearEverything.desc": { en: "Resets the device fully to factory defaults. Wipes all preferences, language setup, and PIN, and signs out back to the sign-in screen.", ar: "إعادة ضبط الجهاز بالكامل إلى إعدادات المصنع. يمسح جميع التفضيلات وإعداد اللغة ورمز PIN، ويعود إلى شاشة تسجيل الدخول.", ur: "ڈیوائس کو فیکٹری ڈیفالٹس پر مکمل طور پر ری سیٹ کرتا ہے۔ تمام ترجیحات، زبان کے سیٹ اپ اور PIN کو صاف کرتا ہے، اور سائن آؤٹ کر کے سائن اِن اسکرین پر واپس لے جاتا ہے۔" },
   "settings.clearData.btn.clearEverything": { en: "Clear Everything", ar: "مسح كل شيء", ur: "سب کچھ صاف کریں" },
   "settings.clearData.btn.clearMyData": { en: "Clear My Data", ar: "مسح بياناتي", ur: "میرا ڈیٹا صاف کریں" },
 
@@ -1650,19 +1650,19 @@ const translations: Record<string, TranslationEntry> = {
     ur: "خوش آمدید"
   },
   "gate.subtitle": {
-    en: "Enter your MRN or access code to continue.",
-    ar: "أدخل رقم الملف الطبي أو رمز الدخول للمتابعة.",
-    ur: "جاری رکھنے کے لیے اپنا MRN یا رسائی کوڈ درج کریں۔"
+    en: "Enter your MRN or PIN to continue.",
+    ar: "أدخل رقم الملف الطبي أو الرقم السري للمتابعة.",
+    ur: "جاری رکھنے کے لیے اپنا MRN یا PIN درج کریں۔"
   },
   "gate.fieldLabel": {
-    en: "MRN or access code",
-    ar: "رقم الملف الطبي أو رمز الدخول",
-    ur: "MRN یا رسائی کوڈ"
+    en: "MRN or PIN",
+    ar: "رقم الملف الطبي أو الرقم السري",
+    ur: "MRN یا PIN"
   },
   "gate.placeholder": {
-    en: "Enter MRN or access code",
-    ar: "أدخل رقم الملف الطبي أو رمز الدخول",
-    ur: "MRN یا رسائی کوڈ درج کریں"
+    en: "Enter MRN or PIN",
+    ar: "أدخل رقم الملف الطبي أو الرقم السري",
+    ur: "MRN یا PIN درج کریں"
   },
   "gate.signIn": {
     en: "Sign in",
@@ -1699,19 +1699,19 @@ const translations: Record<string, TranslationEntry> = {
     ur: "یا"
   },
   "gate.error": {
-    en: "Invalid access code. Please try again.",
-    ar: "رمز الدخول غير صحيح. يرجى المحاولة مرة أخرى.",
-    ur: "رسائی کوڈ غلط ہے۔ دوبارہ کوشش کریں۔"
+    en: "Invalid PIN. Please try again.",
+    ar: "الرقم السري غير صحيح. يرجى المحاولة مرة أخرى.",
+    ur: "PIN غلط ہے۔ دوبارہ کوشش کریں۔"
   },
   "gate.showCode": {
-    en: "Show access code",
-    ar: "إظهار رمز الدخول",
-    ur: "رسائی کوڈ دکھائیں"
+    en: "Show PIN",
+    ar: "إظهار الرقم السري",
+    ur: "PIN دکھائیں"
   },
   "gate.hideCode": {
-    en: "Hide access code",
-    ar: "إخفاء رمز الدخول",
-    ur: "رسائی کوڈ چھپائیں"
+    en: "Hide PIN",
+    ar: "إخفاء الرقم السري",
+    ur: "PIN چھپائیں"
   },
   "gate.language": {
     en: "Change language",
