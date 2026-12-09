@@ -65,8 +65,9 @@ const MEAL_BEFORE = 10;
 const MEAL_AFTER = 20;
 const DISCHARGE_DAYS = 3;
 
-const STILL_FOR_S = 60;
-const DRIFT_LOOP_S = 90;
+/* Burn-in guard: the content moves to the next spot once a minute. */
+const DRIFT_EVERY_MS = 60_000;
+const DRIFT_SPOTS = [[0, 0], [40, -24], [-32, 28], [-44, -18]] as const;
 const DOUBLE_TAP_MS = 400;
 const SWIPE_PX = 150;
 
@@ -380,9 +381,7 @@ function MomentCard({ moment }: { moment: Shown }) {
   const Icon = moment.badge?.icon;
   return (
     <div dir={dir} style={{ ...base, background: P.photoBase }}>
-      {moment.image && (
-        <img src={moment.image} alt="" className="absolute inset-0" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-      )}
+      {moment.image && <CardPhoto key={moment.image} src={moment.image} />}
       <div className="absolute inset-0" style={{ background: P.photoFade }} />
       {moment.badge && Icon && (
         <div
@@ -412,6 +411,15 @@ function MomentCard({ moment }: { moment: Shown }) {
   );
 }
 
+/** The card photo; one that fails to load is left out, never shown broken. */
+function CardPhoto({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return (
+    <img src={src} alt="" onError={() => setFailed(true)} className="absolute inset-0" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+  );
+}
+
 export function MomentsScreenSaver({ onClose }: { onClose: () => void }) {
   const { theme } = useTheme();
   const { t, locale, fontFamily, dir } = useLocale();
@@ -420,6 +428,12 @@ export function MomentsScreenSaver({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const [drift, setDrift] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setDrift((n) => n + 1), DRIFT_EVERY_MS);
     return () => clearInterval(id);
   }, []);
 
@@ -485,39 +499,14 @@ export function MomentsScreenSaver({ onClose }: { onClose: () => void }) {
       onPointerCancel={() => { touchStart.current = null; }}
       onPointerMove={movePress}
     >
-      <style>{`
-        @keyframes moments-drift {
-          0%, 100% { transform: translate(0, 0); }
-          25% { transform: translate(40px, -24px); }
-          50% { transform: translate(-32px, 28px); }
-          75% { transform: translate(-44px, -18px); }
-        }
-      `}</style>
-
-      {/* The card's own photo, blurred, behind everything. */}
-      <AnimatePresence>
-        {active?.image && (
-          <motion.img
-            key={active.id}
-            src={active.image}
-            alt=""
-            initial={{ opacity: 0 }}
-            animate={{ opacity: MOMENT.palette.backdropOpacity }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 1.2 }}
-            className="absolute inset-0 pointer-events-none"
-            style={{ width: "100%", height: "100%", objectFit: "cover", filter: "blur(48px)", transform: "scale(1.15)" }}
-          />
-        )}
-      </AnimatePresence>
-
       <div
         className="absolute inset-0 flex items-center justify-center"
         style={{
           flexDirection: portrait ? "column" : "row",
           gap: portrait ? SPACE[8] : SPACE[12],
           padding: SPACE[6],
-          animation: `moments-drift ${DRIFT_LOOP_S}s linear ${STILL_FOR_S}s infinite`,
+          transform: `translate(${DRIFT_SPOTS[drift % DRIFT_SPOTS.length][0]}px, ${DRIFT_SPOTS[drift % DRIFT_SPOTS.length][1]}px)`,
+          transition: "transform 1s ease",
         }}
       >
         <div

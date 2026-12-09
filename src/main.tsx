@@ -16,6 +16,7 @@ import { installMemoryPressureHandler } from "./app/lib/memoryPressure";
 import { registerServiceWorker } from "./app/lib/updateCheck";
 import { installScrollReveal } from "./app/utils/scrollReveal";
 import { startRemoteLink } from "./app/lib/remoteLink";
+import { startMomentsFeed } from "./app/lib/momentsFeed";
 import { logVisit } from "./app/lib/visitLog";
 import "./styles/index.css";
 /* The login attract reel is used both at the gate (above ThemeProvider) and
@@ -39,6 +40,7 @@ createRoot(document.getElementById("root")!).render(<Root />);
 
 // Remote control link to the admin portal (POC; off unless its env vars are set).
 startRemoteLink();
+startMomentsFeed();
 // One anonymous-session visit row (count + location) for the admin portal.
 logVisit();
 
