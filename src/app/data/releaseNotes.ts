@@ -35,6 +35,13 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.25.3",
+    date: "2026-12-09",
+    changes: [
+      { type: "fixed", area: "Screensaver", text: "The screensaver no longer freezes after the PIN pop-up is closed; a double-tap or swipe leaves it again." },
+    ],
+  },
+  {
     version: "1.25.2",
     date: "2026-12-09",
     changes: [
