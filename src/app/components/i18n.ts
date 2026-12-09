@@ -1674,6 +1674,18 @@ const translations: Record<string, TranslationEntry> = {
     ar: "جارٍ تسجيل الدخول…",
     ur: "سائن ان ہو رہا ہے…"
   },
+  /* The two actions on a hospital-branded gate. Named for who is signing in
+     rather than what the button does, so the choice reads before the form. */
+  "gate.patientLogin": {
+    en: "Patient Login",
+    ar: "دخول المريض",
+    ur: "مریض لاگ اِن"
+  },
+  "gate.guestLogin": {
+    en: "Guest Login",
+    ar: "دخول كضيف",
+    ur: "مہمان لاگ اِن"
+  },
   "gate.or": {
     en: "or",
     ar: "أو",
