@@ -35,6 +35,14 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.25.4",
+    date: "2026-12-09",
+    changes: [
+      { type: "fixed", area: "Screen saver", text: "Double tap now closes the screen saver reliably, even when the two taps are a little slow." },
+      { type: "fixed", area: "Screen saver", text: "A short swipe now closes the screen saver straight away instead of seeming stuck." },
+    ],
+  },
+  {
     version: "1.25.3",
     date: "2026-12-09",
     changes: [
