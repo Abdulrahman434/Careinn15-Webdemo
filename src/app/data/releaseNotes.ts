@@ -35,6 +35,15 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.25.1",
+    date: "2026-12-09",
+    changes: [
+      { type: "fixed", area: "Screensaver", text: "The moments screensaver is much lighter: no blurred background, and it moves only once a minute, so the terminal stays responsive." },
+      { type: "fixed", area: "Screensaver", text: "A moment photo that can't load is left out instead of showing as a broken image." },
+      { type: "improved", area: "Screensaver", text: "Moment changes from the dashboard reach the screen right away, with no checking every minute." },
+    ],
+  },
+  {
     version: "1.25.0",
     date: "2026-12-08",
     changes: [
