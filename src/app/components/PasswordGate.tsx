@@ -57,6 +57,10 @@ type GateBrand = {
   primary: string;
   onPrimary: string;
   font: string;
+  /** The hospital's Arabic face, the one the demo itself sets — a Latin font
+      has no Arabic glyphs, so without this the gate falls back to whatever
+      the WebView happens to ship. */
+  fontAr: string;
 };
 
 /* The last signed-in hospital is remembered in localStorage, which is enough to
@@ -71,6 +75,7 @@ const GATE_BRANDS: Record<string, GateBrand> = {
     primary: "#871C55",
     onPrimary: "#FFFFFF",
     font: "'Montserrat', sans-serif",
+    fontAr: "'Almarai', sans-serif",
   },
   dsfh: {
     wallpaper: fakeehLoginBg,
@@ -80,6 +85,7 @@ const GATE_BRANDS: Record<string, GateBrand> = {
     primary: "#1B2F5B",
     onPrimary: "#FFFFFF",
     font: "'Mulish', sans-serif",
+    fontAr: "'Almarai', sans-serif",
   },
 };
 
@@ -806,7 +812,7 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
         inset: 0,
         zIndex: 99999,
         overflow: "hidden",
-        fontFamily: brand.font,
+        fontFamily: isRTL ? brand.fontAr : brand.font,
         transition: "opacity 0.5s ease",
         opacity: f.success ? 0 : 1,
         background: `rgb(${brand.shadeDeep})`,
@@ -885,6 +891,7 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
             marginInlineStart: narrow ? "auto" : "clamp(48px, 8vw, 150px)",
             background: "#FFFFFF",
             borderRadius: "32px",
+            textAlign: "center",
             padding: compact ? "28px 30px" : "40px 38px",
             boxShadow: "0 28px 70px rgba(16, 4, 12, 0.38), 0 2px 8px rgba(16, 4, 12, 0.16)",
             animation: f.shaking ? "gateShake 0.5s ease-in-out" : "gateFadeUp 0.6s ease-out both",
@@ -898,8 +905,8 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
               height: compact ? "74px" : "96px",
               width: "auto",
               maxWidth: "60%",
+              marginInline: "auto",
               objectFit: "contain",
-              objectPosition: isRTL ? "right center" : "left center",
               marginBottom: compact ? "18px" : "24px",
             }}
           />
@@ -1000,8 +1007,10 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
                     fontWeight: 500,
                     height: "100%",
                     padding: "0 4px",
-                    /* Clear of the pill's curve. */
-                    paddingInlineStart: "24px",
+                    textAlign: "center",
+                    /* Balances the eye button on the other end, so the number
+                       sits in the middle of the field and not beside it. */
+                    paddingInlineStart: "49px",
                     fontFamily: "inherit",
                     letterSpacing: f.password && !f.showPassword ? "2px" : "0px",
                   }}
