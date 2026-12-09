@@ -454,7 +454,8 @@ export function MomentsScreenSaver({ onClose }: { onClose: () => void }) {
   const close = () => {
     if (closing.current) return;
     closing.current = true;
-    setTimeout(onClose, 0);
+    // If the screen saver stays up (the PIN pop-up was dismissed), listen again.
+    setTimeout(() => { onClose(); closing.current = false; lastTapAt.current = 0; }, 0);
   };
   const endPress = () => {
     if (!touchStart.current) return;
