@@ -35,6 +35,13 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.25.2",
+    date: "2026-12-09",
+    changes: [
+      { type: "improved", area: "Screensaver", text: "Each moment card stays for one minute, and the clock and card swap sides every three minutes." },
+    ],
+  },
+  {
     version: "1.25.1",
     date: "2026-12-09",
     changes: [
