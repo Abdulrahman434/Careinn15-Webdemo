@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useAuth } from "./AuthContext";
-import { Eye, EyeOff, Globe } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Globe } from "lucide-react";
 import { translateWithLocale, type Locale } from "./i18n";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -310,6 +310,13 @@ function useLoginForm() {
     [error]
   );
 
+  /* Backing out of the field: nothing half-typed is carried into the next try. */
+  const reset = useCallback(() => {
+    setPassword("");
+    setError(false);
+    setShowPassword(false);
+  }, []);
+
   return {
     password,
     showPassword,
@@ -326,6 +333,7 @@ function useLoginForm() {
     handleSubmit,
     handleGuest,
     handleChange,
+    reset,
   };
 }
 
@@ -782,6 +790,14 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
     setTimeout(() => f.inputRef.current?.focus(), 60);
   };
 
+  const backToChoice = () => {
+    setAskingMrn(false);
+    f.reset();
+  };
+
+  /* Back points the way the reader came from. */
+  const BackIcon = isRTL ? ChevronRight : ChevronLeft;
+
   return (
     <div
       dir={dir}
@@ -900,17 +916,26 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
             {t("gate.welcome")}
           </h1>
 
-          <p
-            style={{
-              color: MUTED,
-              fontSize: "16px",
-              fontWeight: 400,
-              lineHeight: 1.45,
-              margin: compact ? "8px 0 20px" : "10px 0 28px",
-            }}
+          {/* Collapses with the choice it belongs to: once the field is open the
+              label above it already names what to type, and saying it twice more
+              is the kind of repetition a patient reads as noise. */}
+          <div
+            className="gate-reveal"
+            aria-hidden={askingMrn}
+            style={{ maxHeight: askingMrn ? "0px" : "90px", opacity: askingMrn ? 0 : 1 }}
           >
-            {askingMrn ? t("gate.subtitle") : t("gate.chooseAccess")}
-          </p>
+            <p
+              style={{
+                color: MUTED,
+                fontSize: "16px",
+                fontWeight: 400,
+                lineHeight: 1.45,
+                margin: compact ? "8px 0 20px" : "10px 0 28px",
+              }}
+            >
+              {t("gate.chooseAccess")}
+            </p>
+          </div>
 
           <form onSubmit={f.handleSubmit}>
             {/* Collapsed rather than unmounted, so the card grows into the field
@@ -919,7 +944,11 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
             <div
               className="gate-reveal"
               aria-hidden={!askingMrn}
-              style={{ maxHeight: askingMrn ? "190px" : "0px", opacity: askingMrn ? 1 : 0 }}
+              style={{
+                maxHeight: askingMrn ? "190px" : "0px",
+                opacity: askingMrn ? 1 : 0,
+                marginTop: askingMrn ? (compact ? "14px" : "20px") : "0px",
+              }}
             >
               <label
                 htmlFor="gate-mrn"
@@ -957,7 +986,6 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
                   onChange={f.handleChange}
                   onFocus={() => f.setIsFocused(true)}
                   onBlur={() => f.setIsFocused(false)}
-                  placeholder={t("gate.placeholder")}
                   autoComplete="off"
                   tabIndex={askingMrn ? 0 : -1}
                   style={{
@@ -1047,7 +1075,11 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
                 transition: "margin-top 0.35s ease",
               }}
             >
-              {f.submitting ? t("gate.signingIn") : t("gate.patientLogin")}
+              {f.submitting
+                ? t("gate.signingIn")
+                : askingMrn
+                  ? t("gate.signIn")
+                  : t("gate.patientLogin")}
             </button>
 
             {/* A hairline between the two ways in, so the outlined button reads
@@ -1061,26 +1093,56 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
               }}
             />
 
-            <button
-              type="button"
-              className="gate-focusable gate-press"
-              onClick={f.handleGuest}
-              style={{
-                width: "100%",
-                height: `${control}px`,
-                borderRadius: "16px",
-                border: `1.5px solid ${brand.primary}`,
-                background: "transparent",
-                color: brand.primary,
-                fontFamily: "inherit",
-                fontSize: "16px",
-                fontWeight: 700,
-                letterSpacing: "0.02em",
-                cursor: "pointer",
-              }}
-            >
-              {t("gate.guestLogin")}
-            </button>
+            {/* One slot, two jobs: the other way in while there is still a choice,
+                the way back out once the patient has committed to signing in. */}
+            {askingMrn ? (
+              <button
+                type="button"
+                className="gate-focusable gate-press"
+                onClick={backToChoice}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "8px",
+                  width: "100%",
+                  height: `${control}px`,
+                  borderRadius: "16px",
+                  border: `1.5px solid ${LINE}`,
+                  background: "transparent",
+                  color: MUTED,
+                  fontFamily: "inherit",
+                  fontSize: "16px",
+                  fontWeight: 700,
+                  letterSpacing: "0.02em",
+                  cursor: "pointer",
+                }}
+              >
+                <BackIcon size={18} />
+                {t("gate.back")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="gate-focusable gate-press"
+                onClick={f.handleGuest}
+                style={{
+                  width: "100%",
+                  height: `${control}px`,
+                  borderRadius: "16px",
+                  border: `1.5px solid ${brand.primary}`,
+                  background: "transparent",
+                  color: brand.primary,
+                  fontFamily: "inherit",
+                  fontSize: "16px",
+                  fontWeight: 700,
+                  letterSpacing: "0.02em",
+                  cursor: "pointer",
+                }}
+              >
+                {t("gate.guestLogin")}
+              </button>
+            )}
           </form>
         </div>
       </div>

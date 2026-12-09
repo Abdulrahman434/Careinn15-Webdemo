@@ -1688,6 +1688,12 @@ const translations: Record<string, TranslationEntry> = {
     ar: "دخول المريض",
     ur: "مریض لاگ اِن"
   },
+  /* Leaves the MRN field and returns to the two ways in. */
+  "gate.back": {
+    en: "Back",
+    ar: "رجوع",
+    ur: "واپس"
+  },
   "gate.guestLogin": {
     en: "Guest Login",
     ar: "دخول كضيف",
