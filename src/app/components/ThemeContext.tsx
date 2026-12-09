@@ -218,7 +218,7 @@ export const MOMENT = {
     badgeSmall: "17px",
   },
   /** How long each card stays before the next, on the screensaver. */
-  rotateMs: 12_000,
+  rotateMs: 60_000,
   /** The card on the landscape screensaver: 979 × 551. */
   saverScale: 1.45,
 } as const;
