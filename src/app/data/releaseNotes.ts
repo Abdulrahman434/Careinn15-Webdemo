@@ -35,6 +35,53 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.25.4",
+    date: "2026-12-09",
+    changes: [
+      { type: "fixed", area: "Screen saver", text: "Double tap now closes the screen saver reliably, even when the two taps are a little slow." },
+      { type: "fixed", area: "Screen saver", text: "A short swipe now closes the screen saver straight away instead of seeming stuck." },
+    ],
+  },
+  {
+    version: "1.25.3",
+    date: "2026-12-09",
+    changes: [
+      { type: "fixed", area: "Screensaver", text: "The screensaver no longer freezes after the PIN pop-up is closed; a double-tap or swipe leaves it again." },
+    ],
+  },
+  {
+    version: "1.25.2",
+    date: "2026-12-09",
+    changes: [
+      { type: "improved", area: "Screensaver", text: "Each moment card stays for one minute, and the clock and card swap sides every three minutes." },
+    ],
+  },
+  {
+    version: "1.25.1",
+    date: "2026-12-09",
+    changes: [
+      { type: "fixed", area: "Screensaver", text: "The moments screensaver is much lighter: no blurred background, and it moves only once a minute, so the terminal stays responsive." },
+      { type: "fixed", area: "Screensaver", text: "A moment photo that can't load is left out instead of showing as a broken image." },
+      { type: "improved", area: "Screensaver", text: "Moment changes from the dashboard reach the screen right away, with no checking every minute." },
+    ],
+  },
+  {
+    version: "1.25.0",
+    date: "2026-12-08",
+    changes: [
+      { type: "new", area: "Screensaver", text: "The screensaver shows the moments the hospital sets up in the CareInn dashboard, each at its own time." },
+    ],
+  },
+  {
+    version: "1.24.0",
+    date: "2026-12-08",
+    changes: [
+      { type: "new", area: "Screensaver", text: "The screensaver shows Moments: the clock and next prayer beside cards for the discharge day, the next prayer, the care team and lunch, each only while it is due." },
+      { type: "improved", area: "Tools", text: "The tasbih is now in Tools instead of being the screensaver." },
+      { type: "fixed", area: "Education", text: "Guide PDFs that come with the app open on the terminal too." },
+    ],
+  },
+  {
     version: "1.23.0",
     date: "2026-12-09",
     changes: [

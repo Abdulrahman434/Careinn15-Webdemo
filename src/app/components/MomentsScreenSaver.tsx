@@ -67,8 +67,9 @@ const DISCHARGE_DAYS = 3;
 
 /* Burn-in guard: the clock and the card swap sides every 3 minutes. */
 const SWAP_EVERY_MS = 180_000;
-const DOUBLE_TAP_MS = 400;
-const SWIPE_PX = 150;
+// Bedside touch panels report taps late and unevenly; 400 ms missed real double taps.
+const DOUBLE_TAP_MS = 650;
+const SWIPE_PX = 80;
 
 interface Person { name: string; role: string; photo?: string }
 interface BadgeView { icon: LucideIcon; big: string; small?: string }
@@ -457,12 +458,15 @@ export function MomentsScreenSaver({ onClose }: { onClose: () => void }) {
     // If the screen saver stays up (the PIN pop-up was dismissed), listen again.
     setTimeout(() => { onClose(); closing.current = false; lastTapAt.current = 0; }, 0);
   };
-  const endPress = () => {
-    if (!touchStart.current) return;
-    touchStart.current = null;
-    const at = Date.now();
+  // The tap counts when the finger lands: a slow lift can't push the second tap out of the window.
+  const startPress = (e: React.PointerEvent) => {
+    touchStart.current = { x: e.clientX, y: e.clientY };
+    const at = e.timeStamp || Date.now();
     if (at - lastTapAt.current < DOUBLE_TAP_MS) close();
     else lastTapAt.current = at;
+  };
+  const endPress = () => {
+    touchStart.current = null;
   };
   const movePress = (e: React.PointerEvent) => {
     if (!touchStart.current) return;
@@ -493,9 +497,8 @@ export function MomentsScreenSaver({ onClose }: { onClose: () => void }) {
       className="fixed inset-0 z-[9999] overflow-hidden select-none"
       // touch-action none: otherwise a touch screen takes the swipe as a scroll.
       style={{ background: palette.background, fontFamily, touchAction: "none" }}
-      onPointerDown={(e) => { touchStart.current = { x: e.clientX, y: e.clientY }; }}
+      onPointerDown={startPress}
       onPointerUp={endPress}
-      onPointerLeave={() => { touchStart.current = null; }}
       onPointerCancel={() => { touchStart.current = null; }}
       onPointerMove={movePress}
     >

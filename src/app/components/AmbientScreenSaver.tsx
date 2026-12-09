@@ -31,8 +31,9 @@ import {
 
 const STILL_FOR_S = 60;
 const DRIFT_LOOP_S = 90;
-const DOUBLE_TAP_MS = 400;
-const SWIPE_PX = 150;
+// Bedside touch panels report taps late and unevenly; 400 ms missed real double taps.
+const DOUBLE_TAP_MS = 650;
+const SWIPE_PX = 80;
 
 export function AmbientScreenSaver({ onClose }: { onClose: () => void }) {
   const { theme } = useTheme();
@@ -58,15 +59,15 @@ export function AmbientScreenSaver({ onClose }: { onClose: () => void }) {
     // If the screen saver stays up (the PIN pop-up was dismissed), listen again.
     setTimeout(() => { onClose(); closing.current = false; lastTapAt.current = 0; }, 0);
   };
+  // The tap counts when the finger lands: a slow lift can't push the second tap out of the window.
   const startPress = (e: React.PointerEvent) => {
     touchStart.current = { x: e.clientX, y: e.clientY };
-  };
-  const endPress = () => {
-    if (!touchStart.current) return;
-    touchStart.current = null;
-    const at = Date.now();
+    const at = e.timeStamp || Date.now();
     if (at - lastTapAt.current < DOUBLE_TAP_MS) close();
     else lastTapAt.current = at;
+  };
+  const endPress = () => {
+    touchStart.current = null;
   };
   const cancelPress = () => {
     touchStart.current = null;
@@ -109,7 +110,6 @@ export function AmbientScreenSaver({ onClose }: { onClose: () => void }) {
       style={{ background: palette.background, fontFamily, touchAction: "none" }}
       onPointerDown={startPress}
       onPointerUp={endPress}
-      onPointerLeave={cancelPress}
       onPointerCancel={cancelPress}
       onPointerMove={movePress}
     >
