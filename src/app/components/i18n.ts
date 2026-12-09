@@ -1674,6 +1674,13 @@ const translations: Record<string, TranslationEntry> = {
     ar: "جارٍ تسجيل الدخول…",
     ur: "سائن ان ہو رہا ہے…"
   },
+  /* Stands in for gate.subtitle while the hospital gate is still offering the
+     choice — there is no field to describe until Patient Login is tapped. */
+  "gate.chooseAccess": {
+    en: "How would you like to continue?",
+    ar: "كيف تود المتابعة؟",
+    ur: "آپ کیسے جاری رکھنا چاہیں گے؟"
+  },
   /* The two actions on a hospital-branded gate. Named for who is signing in
      rather than what the button does, so the choice reads before the form. */
   "gate.patientLogin": {

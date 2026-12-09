@@ -27,7 +27,8 @@ import careinnLogo from "../../assets/logos/careinn-logo-lockup.webp";
 import { useReloadHold } from "../lib/reloadSafety";
 import { AttractPanel } from "./attract/AttractPanel";
 
-/* ── CareInn brand ── */
+/* ── CareInn brand, plus the neutrals both gates share ── */
+const CARD_INK = "#1F2937";   // type inside a white card, on any brand
 const NAVY = "#16274D";       // headings and primary text
 const BLUE = "#4EBEE3";       // Sign in button and accents
 const BLUE_ON = NAVY;         // type on BLUE — 6.9:1; white would be 2.1:1
@@ -42,15 +43,15 @@ const DANGER = "#DC2626";
  * it cannot read theme.*; these are the gate's own copy of each brand.
  *   shadeDeep/shadeMid  the wash laid over the photograph, as "r,g,b" so the
  *                       gradient can vary its own alpha across the width.
- *   accent/onAccent     the filled action. Bright on the wash, dark type on it.
- * Burjeel's values mirror BURJEEL_CORE in ThemeContext (#871C55 / #C5A571).
- * Fakeeh keeps the navy and sky it shipped with rather than its config teal. */
+ *   primary/onPrimary   the heading ink and the filled action on the card.
+ * Burjeel's primary mirrors BURJEEL_CORE in ThemeContext (#871C55). Fakeeh
+ * keeps the navy it shipped with rather than its config teal. */
 type GateBrand = {
   wallpaper: string;
   shadeDeep: string;
   shadeMid: string;
-  accent: string;
-  onAccent: string;
+  primary: string;
+  onPrimary: string;
   font: string;
 };
 
@@ -62,16 +63,16 @@ const GATE_BRANDS: Record<string, GateBrand> = {
     wallpaper: burjeelLoginBg,
     shadeDeep: "58, 10, 36",
     shadeMid: "135, 28, 85",
-    accent: "#C5A571",
-    onAccent: "#3A0A23",
+    primary: "#871C55",
+    onPrimary: "#FFFFFF",
     font: "'Montserrat', sans-serif",
   },
   dsfh: {
     wallpaper: fakeehLoginBg,
     shadeDeep: "11, 22, 45",
     shadeMid: "27, 47, 91",
-    accent: "#6CC4E0",
-    onAccent: "#16294A",
+    primary: "#1B2F5B",
+    onPrimary: "#FFFFFF",
     font: "'Mulish', sans-serif",
   },
 };
@@ -102,7 +103,9 @@ function gateBrand(): GateBrand | null {
  * on Urdu reads as Arabic for the purpose of the toggle, so the button always
  * has somewhere to go. */
 const LOCALE_KEY = "active-locale";
-const LOCALE_NAME: Record<Locale, string> = { en: "English", ar: "العربية", ur: "اردو" };
+/* The pill shows the code of the language it switches to, not that language's
+   own name: two Latin letters keep the control one width in every locale. */
+const LOCALE_CODE: Record<Locale, string> = { en: "EN", ar: "AR", ur: "UR" };
 
 function readLocale(): Locale {
   try {
@@ -425,15 +428,14 @@ function CareInnGate() {
                 borderRadius: "8px",
                 cursor: "pointer",
                 color: NAVY,
-                fontFamily:
-                  nextLocale === "en" ? "'Mulish', 'Inter', sans-serif" : "'Almarai', sans-serif",
+                fontFamily: "'Mulish', 'Inter', sans-serif",
                 fontSize: "15px",
                 fontWeight: 600,
                 whiteSpace: "nowrap",
               }}
             >
               <Globe size={19} strokeWidth={1.8} />
-              <span>{LOCALE_NAME[nextLocale]}</span>
+              <span>{LOCALE_CODE[nextLocale]}</span>
             </button>
           </div>
 
@@ -733,22 +735,30 @@ function CareInnGate() {
 /* ═══════════════════════════════════════════════════════════════════════════
  * HOSPITAL GATE — a hospital that ships its own photograph
  * The brand's own building, washed in the brand's own shade: dense behind the
- * form so white type holds, clearing across the far side so the building stays
- * visible. The wash flips with the writing direction, because the form sits on
+ * card so it sits on colour, clearing across the far side so the building stays
+ * visible. The wash flips with the writing direction, because the card sits on
  * the inline-start edge. One layout for every hospital; only GATE_BRANDS moves.
+ *
+ * The card opens on the choice, not on a field: Patient Login and Guest Login,
+ * same size and weight. The MRN field is only drawn once Patient Login is
+ * tapped, so a guest is never asked to read past a number they do not have.
  * ═══════════════════════════════════════════════════════════════════════════ */
 function HospitalGate({ brand }: { brand: GateBrand }) {
   const f = useLoginForm();
   const { nextLocale, cycleLocale, isRTL, dir, t } = useGateLocale();
   const { viewport, visibleH, width, compact, narrow } = useVisibleViewport();
 
-  /* The wash stays dense across the form column and clears over the building.
-     The form takes a larger share of the width on a portrait bedside panel than
-     on the 1920 kiosk, so the dense stops move out to follow it. */
+  /* Drawn only after Patient Login is tapped; until then that button reveals
+     the field rather than submitting it. */
+  const [askingMrn, setAskingMrn] = useState(false);
+
+  /* The wash stays dense across the card and clears over the building. The card
+     takes a larger share of the width on a portrait bedside panel than on the
+     1920 kiosk, so the dense stops move out to follow it. */
   const stops = (visibleH ?? 0) > width ? [34, 58, 78, 94] : [20, 42, 64, 86];
 
   /* Below the narrow breakpoint the photograph has no room to read beside the
-     form, so the wash goes flat and the form takes the screen. */
+     card, so the wash goes flat and the card takes the screen. */
   const shade = narrow
     ? `linear-gradient(180deg, rgba(${brand.shadeDeep}, 0.94) 0%, rgba(${brand.shadeMid}, 0.94) 100%)`
     : `linear-gradient(${isRTL ? 270 : 90}deg, rgba(${brand.shadeDeep}, 0.97) 0%, rgba(${
@@ -760,11 +770,11 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
       }, 0) 100%)`;
 
   const control = compact ? 48 : 54;
-  const fieldLine = f.error
-    ? "#FF8A8A"
-    : f.isFocused
-    ? brand.accent
-    : "rgba(255, 255, 255, 0.40)";
+
+  const revealMrn = () => {
+    setAskingMrn(true);
+    setTimeout(() => f.inputRef.current?.focus(), 60);
+  };
 
   return (
     <div
@@ -801,7 +811,7 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
         aria-label={t("gate.language")}
         style={{
           position: "absolute",
-          insetInlineEnd: "40px",
+          insetInlineStart: narrow ? "24px" : "calc(24px + clamp(48px, 8vw, 150px))",
           top: "34px",
           zIndex: 4,
           display: "flex",
@@ -820,7 +830,7 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
         }}
       >
         <Globe size={17} />
-        {LOCALE_NAME[nextLocale]}
+        {LOCALE_CODE[nextLocale]}
       </button>
 
       {/* Driven by the visible viewport so an open soft keyboard never pushes
@@ -846,18 +856,22 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
       >
         <div
           style={{
-            width: "420px",
+            width: "440px",
             maxWidth: "100%",
             flexShrink: 0,
             margin: "auto",
             marginInlineStart: narrow ? "auto" : "clamp(48px, 8vw, 150px)",
+            background: "#FFFFFF",
+            borderRadius: "32px",
+            padding: compact ? "28px 30px" : "40px 38px",
+            boxShadow: "0 28px 70px rgba(16, 4, 12, 0.38), 0 2px 8px rgba(16, 4, 12, 0.16)",
             animation: f.shaking ? "gateShake 0.5s ease-in-out" : "gateFadeUp 0.6s ease-out both",
           }}
         >
           <h1
             style={{
-              color: "#FFFFFF",
-              fontSize: compact ? "30px" : "38px",
+              color: brand.primary,
+              fontSize: compact ? "28px" : "34px",
               fontWeight: 700,
               margin: 0,
               letterSpacing: "-0.6px",
@@ -868,139 +882,164 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
 
           <p
             style={{
-              color: "rgba(255, 255, 255, 0.84)",
-              fontSize: "17px",
+              color: MUTED,
+              fontSize: "16px",
               fontWeight: 400,
               lineHeight: 1.45,
-              margin: compact ? "8px 0 22px" : "12px 0 34px",
+              margin: compact ? "8px 0 20px" : "10px 0 28px",
             }}
           >
-            {t("gate.subtitle")}
+            {askingMrn ? t("gate.subtitle") : t("gate.chooseAccess")}
           </p>
 
           <form onSubmit={f.handleSubmit}>
-            <label
-              htmlFor="gate-mrn"
-              style={{
-                display: "block",
-                color: "rgba(255, 255, 255, 0.90)",
-                fontSize: "13px",
-                fontWeight: 600,
-                letterSpacing: "0.02em",
-                marginBottom: "8px",
-              }}
-            >
-              {t("gate.fieldLabel")}
-            </label>
-
+            {/* Collapsed rather than unmounted, so the card grows into the field
+                instead of jumping. The side padding keeps the focus ring clear
+                of the clip. */}
             <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                height: `${control}px`,
-                border: `1.5px solid ${fieldLine}`,
-                borderRadius: "12px",
-                background: "rgba(255, 255, 255, 0.12)",
-                transition: "border-color 0.3s ease, box-shadow 0.3s ease",
-                boxShadow: f.isFocused ? `0 0 0 3px ${brand.accent}45` : "none",
-              }}
+              className="gate-reveal"
+              aria-hidden={!askingMrn}
+              style={{ maxHeight: askingMrn ? "190px" : "0px", opacity: askingMrn ? 1 : 0 }}
             >
-              <input
-                id="gate-mrn"
-                ref={f.inputRef}
-                className="gate-password-input gate-onink"
-                type={f.showPassword ? "text" : "password"}
-                value={f.password}
-                onChange={f.handleChange}
-                onFocus={() => f.setIsFocused(true)}
-                onBlur={() => f.setIsFocused(false)}
-                placeholder={t("gate.placeholder")}
-                autoComplete="off"
+              <label
+                htmlFor="gate-mrn"
                 style={{
-                  flex: 1,
-                  minWidth: 0,
-                  background: "transparent",
-                  border: "none",
-                  outline: "none",
-                  color: "#FFFFFF",
-                  fontSize: "16px",
-                  fontWeight: 500,
-                  height: "100%",
-                  padding: "0 4px",
-                  paddingInlineStart: "16px",
-                  fontFamily: "inherit",
-                  letterSpacing: f.password && !f.showPassword ? "2px" : "0px",
-                }}
-              />
-              <button
-                type="button"
-                className="gate-focusable"
-                onClick={() => f.setShowPassword(!f.showPassword)}
-                aria-label={f.showPassword ? t("gate.hideCode") : t("gate.showCode")}
-                aria-pressed={f.showPassword}
-                style={{
-                  flexShrink: 0,
-                  width: "44px",
-                  height: "44px",
-                  marginInlineEnd: "5px",
-                  padding: 0,
-                  border: "none",
-                  borderRadius: "8px",
-                  background: "none",
-                  color: "rgba(255, 255, 255, 0.82)",
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
+                  display: "block",
+                  color: CARD_INK,
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  marginBottom: "8px",
                 }}
               >
-                {f.showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
-              </button>
-            </div>
+                {t("gate.fieldLabel")}
+              </label>
 
-            {/* Always reserved, so the buttons do not jump when an error lands. */}
-            <div style={{ minHeight: "24px", paddingTop: "6px" }}>
-              {f.error && (
-                <p
-                  role="alert"
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  height: `${control}px`,
+                  border: `1.5px solid ${
+                    f.error ? DANGER : f.isFocused ? brand.primary : LINE
+                  }`,
+                  borderRadius: "16px",
+                  background: f.error ? "#FEF2F2" : FIELD_BG,
+                  transition: "border-color 0.3s ease, box-shadow 0.3s ease",
+                  boxShadow: f.isFocused ? `0 0 0 3px ${brand.primary}33` : "none",
+                }}
+              >
+                <input
+                  id="gate-mrn"
+                  ref={f.inputRef}
+                  className="gate-password-input"
+                  type={f.showPassword ? "text" : "password"}
+                  value={f.password}
+                  onChange={f.handleChange}
+                  onFocus={() => f.setIsFocused(true)}
+                  onBlur={() => f.setIsFocused(false)}
+                  placeholder={t("gate.placeholder")}
+                  autoComplete="off"
+                  tabIndex={askingMrn ? 0 : -1}
                   style={{
-                    color: "#FFC9C9",
-                    fontSize: "13px",
+                    flex: 1,
+                    minWidth: 0,
+                    background: "transparent",
+                    border: "none",
+                    outline: "none",
+                    color: CARD_INK,
+                    fontSize: "16px",
                     fontWeight: 500,
-                    margin: 0,
-                    animation: "gateFadeIn 0.3s ease",
+                    height: "100%",
+                    padding: "0 4px",
+                    paddingInlineStart: "16px",
+                    fontFamily: "inherit",
+                    letterSpacing: f.password && !f.showPassword ? "2px" : "0px",
+                  }}
+                />
+                <button
+                  type="button"
+                  className="gate-focusable"
+                  onClick={() => f.setShowPassword(!f.showPassword)}
+                  aria-label={f.showPassword ? t("gate.hideCode") : t("gate.showCode")}
+                  aria-pressed={f.showPassword}
+                  tabIndex={askingMrn ? 0 : -1}
+                  style={{
+                    flexShrink: 0,
+                    width: "44px",
+                    height: "44px",
+                    marginInlineEnd: "5px",
+                    padding: 0,
+                    border: "none",
+                    borderRadius: "10px",
+                    background: "none",
+                    color: MUTED,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                   }}
                 >
-                  {t("gate.error")}
-                </p>
-              )}
+                  {f.showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
+                </button>
+              </div>
+
+              {/* Always reserved inside the revealed block, so the buttons do
+                  not jump when an error lands. */}
+              <div style={{ minHeight: "24px", paddingTop: "6px" }}>
+                {f.error && (
+                  <p
+                    role="alert"
+                    style={{
+                      color: DANGER,
+                      fontSize: "13px",
+                      fontWeight: 500,
+                      margin: 0,
+                      animation: "gateFadeIn 0.3s ease",
+                    }}
+                  >
+                    {t("gate.error")}
+                  </p>
+                )}
+              </div>
             </div>
 
-            {/* The choice, stated as who is signing in. Filled is the patient;
-                the outline carries the same weight and size so guest entry is
-                offered rather than buried. */}
+            {/* The choice, stated as who is signing in. Before the field is
+                asked for, the filled button opens it rather than submitting. */}
             <button
-              type="submit"
+              type={askingMrn ? "submit" : "button"}
               className="gate-focusable gate-press"
               disabled={f.submitting}
+              onClick={askingMrn ? undefined : revealMrn}
               style={{
                 width: "100%",
                 height: `${control}px`,
-                marginTop: "4px",
+                marginTop: askingMrn ? "4px" : "0px",
                 border: "none",
-                borderRadius: "12px",
-                background: brand.accent,
-                color: brand.onAccent,
+                borderRadius: "16px",
+                background: brand.primary,
+                color: brand.onPrimary,
                 fontFamily: "inherit",
                 fontSize: "16px",
                 fontWeight: 700,
                 letterSpacing: "0.02em",
                 cursor: f.submitting ? "progress" : "pointer",
                 opacity: f.submitting ? 0.65 : 1,
+                transition: "margin-top 0.35s ease",
               }}
             >
               {f.submitting ? t("gate.signingIn") : t("gate.patientLogin")}
             </button>
+
+            {/* A hairline between the two ways in, so the outlined button reads
+                as a separate choice and not as a second step of the first. */}
+            <div
+              aria-hidden
+              style={{
+                height: "1px",
+                background: LINE,
+                margin: compact ? "14px 0" : "18px 0",
+              }}
+            />
 
             <button
               type="button"
@@ -1009,11 +1048,10 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
               style={{
                 width: "100%",
                 height: `${control}px`,
-                marginTop: "12px",
-                borderRadius: "12px",
-                border: "1.5px solid rgba(255, 255, 255, 0.62)",
+                borderRadius: "16px",
+                border: `1.5px solid ${brand.primary}`,
                 background: "transparent",
-                color: "#FFFFFF",
+                color: brand.primary,
                 fontFamily: "inherit",
                 fontSize: "16px",
                 fontWeight: 700,
@@ -1028,7 +1066,7 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
       </div>
 
       {/* Anchored to the bottom of the VISIBLE band, and dropped in compact mode
-          so it can never crowd the form when space is tight. */}
+          so it can never crowd the card when space is tight. */}
       <div
         style={{
           position: "absolute",
@@ -1064,10 +1102,14 @@ function GateStyles() {
         display: none;
       }
 
-      /* The hospital gate types onto its own shade, so the placeholder needs a
-         lighter ink than the browser default to clear 4.5:1 against it. */
-      .gate-onink::placeholder {
-        color: rgba(255, 255, 255, 0.78);
+      /* The MRN field is collapsed until Patient Login asks for it. Side
+         padding (pulled back by the negative margin) keeps the field's focus
+         ring clear of the clip once it is open. */
+      .gate-reveal {
+        overflow: hidden;
+        padding: 0 6px;
+        margin: 0 -6px;
+        transition: max-height 0.35s ease, opacity 0.28s ease;
       }
 
       /* Tap feedback, not hover: the kiosk has no pointer. */
