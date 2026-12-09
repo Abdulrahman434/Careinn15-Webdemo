@@ -995,6 +995,10 @@ function HospitalGate({ brand }: { brand: GateBrand }) {
                   onFocus={() => f.setIsFocused(true)}
                   onBlur={() => f.setIsFocused(false)}
                   autoComplete="off"
+                  /* An MRN is digits, so the kiosk opens a number pad rather
+                     than the full QWERTY. Still a text field: access codes
+                     with letters keep working from a hardware keyboard. */
+                  inputMode="numeric"
                   tabIndex={askingMrn ? 0 : -1}
                   style={{
                     flex: 1,
