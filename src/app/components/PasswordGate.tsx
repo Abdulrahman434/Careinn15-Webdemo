@@ -27,7 +27,6 @@ import fakeehGateLogo from "../../assets/logos/fakeeh-logo-light.webp";
 import careinnWallpaper from "../../assets/bg/wallpaper.webp";
 import careinnLogo from "../../assets/logos/careinn-logo-lockup.webp";
 import { useReloadHold } from "../lib/reloadSafety";
-import { AttractPanel } from "./attract/AttractPanel";
 
 /* ── CareInn brand, plus the neutrals both gates share ── */
 const CARD_INK = "#1F2937";   // type inside a white card, on any brand
@@ -88,16 +87,6 @@ const GATE_BRANDS: Record<string, GateBrand> = {
     fontAr: "'Almarai', sans-serif",
   },
 };
-
-/* The reel's scenes are chosen per hospital, and the gate has no ThemeProvider
-   to ask. Same source the wallpaper uses, for the same reason. */
-function activeHospitalId(): string {
-  try {
-    return localStorage.getItem("active-hospital-id") || "careinn";
-  } catch {
-    return "careinn";
-  }
-}
 
 function gateBrand(): GateBrand | null {
   try {
@@ -247,27 +236,6 @@ function useLoginForm() {
   const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  /* The attract reel stands down the moment the patient reaches for the form,
-     and stays down until they have been still for a while — nothing should be
-     moving beside the field while someone is typing a number off a wristband.
-     Driven by pointerdown and keydown, never by focus: the gate focuses this
-     field itself 500ms after mount, and that is the kiosk, not a patient. */
-  const [interacting, setInteracting] = useState(false);
-  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const markInteraction = useCallback(() => {
-    setInteracting(true);
-    if (idleTimer.current) clearTimeout(idleTimer.current);
-    idleTimer.current = setTimeout(() => setInteracting(false), 20000);
-  }, []);
-
-  useEffect(
-    () => () => {
-      if (idleTimer.current) clearTimeout(idleTimer.current);
-    },
-    []
-  );
-
   // A request already sent, whose answer would be thrown away by a reload.
   useReloadHold(submitting, "sign-in", "sign-in in progress");
 
@@ -334,8 +302,6 @@ function useLoginForm() {
     isFocused,
     setIsFocused,
     inputRef,
-    interacting,
-    markInteraction,
     handleSubmit,
     handleGuest,
     handleChange,
@@ -356,10 +322,8 @@ export function PasswordGate() {
  * ═══════════════════════════════════════════════════════════════════════════ */
 function CareInnGate() {
   const f = useLoginForm();
-  const { locale, nextLocale, cycleLocale, dir, fontFamily, t } = useGateLocale();
+  const { nextLocale, cycleLocale, dir, fontFamily, t } = useGateLocale();
   const { viewport, visibleH, compact, narrow } = useVisibleViewport();
-  /* Read once: a device does not change hospital while the gate is on screen. */
-  const [hospitalId] = useState(activeHospitalId);
 
   // The inset and its matching corner radius collapse once vertical space is
   // tight (an open keyboard), buying the gutter back for the controls.
@@ -405,8 +369,6 @@ function CareInnGate() {
       >
         {/* ─── FORM SIDE ─── */}
         <div
-          onPointerDown={f.markInteraction}
-          onKeyDown={f.markInteraction}
           style={{
             flex: narrow ? "1 1 100%" : "0 0 42%",
             minWidth: 0,
@@ -707,42 +669,20 @@ function CareInnGate() {
           </div>
         </div>
 
-        {/* ─── ATTRACT SIDE ───
-            Was a still photograph. This screen is on all day showing the login
-            page, so it is in practice the hospital's poster in every room — and
-            it now teaches the two things a patient has to know before anything
-            else works: that the screen comes to them, and that the number is on
-            their wristband.
-
-            Dropped in `narrow` as the photograph always was. In `compact` —
-            an open soft keyboard — the reel gives way to the still photograph
-            rather than the column disappearing: nothing should be moving beside
-            the field while someone is typing, but emptying 58% of the card to
-            bare white at that exact moment is worse than either. */}
+        {/* ─── WALLPAPER SIDE ─── */}
         {!narrow && (
           <div style={{ flex: "1 1 58%", minWidth: 0 }}>
-            {compact ? (
-              <img
-                src={careinnWallpaper}
-                alt=""
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  objectPosition: "center",
-                  display: "block",
-                }}
-              />
-            ) : (
-              <AttractPanel
-                hospitalId={hospitalId}
-                paused={f.interacting || f.submitting}
-                t={t}
-                locale={locale}
-                dir={dir}
-                groundSrc={careinnWallpaper}
-              />
-            )}
+            <img
+              src={careinnWallpaper}
+              alt=""
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                objectPosition: "center",
+                display: "block",
+              }}
+            />
           </div>
         )}
       </div>
