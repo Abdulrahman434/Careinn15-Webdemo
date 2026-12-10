@@ -32,7 +32,7 @@ import { useReloadHold } from "../lib/reloadSafety";
 const CARD_INK = "#1F2937";   // type inside a white card, on any brand
 const NAVY = "#16274D";       // headings and primary text
 const BLUE = "#4EBEE3";       // Sign in button and accents
-const BLUE_ON = NAVY;         // type on BLUE — 6.9:1; white would be 2.1:1
+const NAVY_ON = "#FFFFFF";    // type on NAVY — about 14:1
 const PAGE = "#EEF3F8";       // the ground the rounded split card sits on
 const FIELD_BG = "#F4F7FA";
 const LINE = "#E2E8F0";       // subtle gray borders
@@ -588,8 +588,8 @@ function CareInnGate() {
                     marginTop: compact ? "6px" : "10px",
                     border: "none",
                     borderRadius: "12px",
-                    background: BLUE,
-                    color: BLUE_ON,
+                    background: NAVY,
+                    color: NAVY_ON,
                     fontSize: "17px",
                     fontWeight: 800,
                     fontFamily: "inherit",
@@ -679,7 +679,7 @@ function CareInnGate() {
                 width: "100%",
                 height: "100%",
                 objectFit: "cover",
-                objectPosition: "center",
+                objectPosition: "10% center",
                 display: "block",
               }}
             />
