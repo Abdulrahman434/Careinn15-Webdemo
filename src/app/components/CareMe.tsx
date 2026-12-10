@@ -2843,7 +2843,7 @@ export function HeartIcon() {
   return (
     <div className="relative shrink-0 size-[20px]">
       <svg className="block size-full" fill="none" viewBox="0 0 20 20">
-        <g><path d={svgPaths.p2f84f400} fill={theme.accentOn} stroke={theme.accentOn} strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.66667" /></g>
+        <g><path d={svgPaths.p2f84f400} fill={theme.accent} stroke={theme.accent} strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.66667" /></g>
       </svg>
     </div>
   );

@@ -250,7 +250,7 @@ export function TopBar({ showPrayer = true, onFajrTap, onDhuhrTap, onAsrTap, onM
                       fontFamily: fontFamily,
                       ...TEXT_STYLE.micro,
                       letterSpacing: isRTL ? "0px" : "0.5px",
-                      color: isNext ? theme.accentOn : theme.textMuted,
+                      color: isNext ? theme.accent : theme.textMuted,
                       lineHeight: "15px",
                     }}
                   >
@@ -261,7 +261,7 @@ export function TopBar({ showPrayer = true, onFajrTap, onDhuhrTap, onAsrTap, onM
                       fontFamily: fontFamily,
                       ...TEXT_STYLE.bodyEmphasis,
                       fontWeight: WEIGHT.bold,
-                      color: isNext ? theme.accentOn : theme.textHeading,
+                      color: isNext ? theme.accent : theme.textHeading,
                       lineHeight: "20px",
                       fontVariantNumeric: "tabular-nums",
                     }}
