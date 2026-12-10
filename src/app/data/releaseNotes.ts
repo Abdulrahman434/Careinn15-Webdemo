@@ -35,6 +35,15 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.27.0",
+    date: "2026-12-11",
+    changes: [
+      { type: "improved", area: "Login", text: "The CareInn login screen shows a new hospital corridor photo, and the Sign in button is now navy to match the app." },
+      { type: "improved", area: "Home", text: "The next prayer time and the CareMe heart use the CareInn blue." },
+      { type: "fixed", area: "Arabic text", text: "Arabic words ending in ي no longer lose the dots under the letter in text fields such as the login box." },
+    ],
+  },
+  {
     version: "1.26.0",
     date: "2026-12-10",
     changes: [
