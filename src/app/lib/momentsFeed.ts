@@ -21,8 +21,20 @@ const CACHE_KEY = "careinn-moments-feed";
 export type Lang = "en" | "ar" | "ur";
 export type Tri = Partial<Record<Lang, string>>;
 
+/** A card drawn in the dashboard's layout designer: background plus pieces placed in % of the card. */
+export interface FeedDesign {
+  background: "image" | "video" | "color";
+  color: string;
+  shade: number;
+  boxes: { key: "title" | "subtitle" | "badge" | "action"; show: boolean; x: number; y: number; w: number; size: number; align: "start" | "center" | "end"; color: string }[];
+}
+
 export interface FeedCardType {
   id: string;
+  /** The card's name in each language; the "name" badge shows it. */
+  name?: Tri;
+  /** Only for layout "designed". */
+  design?: FeedDesign;
   category: "automatic" | "scheduled";
   layout: string;
   source: "manual-schedule" | "recurrence" | "adhan-api" | "his" | "external-feed";
@@ -31,8 +43,18 @@ export interface FeedCardType {
     trigger?: { his_event: string };
     timing?: { time: string; days_of_week: number[]; show_before_min: number; show_for_min: number };
     prayer?: { prayers: string[]; show_before_min: number; show_for_min: number };
-    defaults: { title: Tri; subtitle: Tri; image: string; badge: "none" | "event-date" | "today" | "prayer" | "time" };
+    defaults: { title: Tri; subtitle: Tri; image: string; badge: "none" | "event-date" | "today" | "prayer" | "time" | "name"; cta?: FeedCta; video?: string };
+    /** People card: up to two people; a person whose name comes back empty is left out. */
+    people?: { name: Tri; role: Tri; image: string }[];
   };
+}
+
+/** A card's one action. screen = open a CareInn service by key (careme, call, meal-ordering, …). */
+export interface FeedCta {
+  type: "none" | "screen" | "service" | "stream";
+  kind?: "apk" | "url" | "pdf" | "image" | "udp" | "live" | "video";
+  target: string;
+  label: Tri;
 }
 
 export interface FeedMoment {
@@ -45,6 +67,10 @@ export interface FeedMoment {
   title: Tri;
   subtitle: Tri;
   image_url: string | null;
+  video_url?: string | null;
+  cta?: FeedCta | null;
+  /** "brand" (default), "accent" or a hex colour. */
+  color?: string;
   time?: string;
   days_of_week?: number[];
   start_date?: string | null;
@@ -57,7 +83,11 @@ export interface FeedMoment {
 export interface MomentsFeed {
   site: string;
   published_at: string;
-  settings: { quiet_hours_start: string; quiet_hours_end: string } | null;
+  settings: { quiet_hours_start: string; quiet_hours_end: string; nurse_role_codes?: string[]; rotate_seconds?: number } | null;
+  /** The hospital's staff photos, by the staff ID the hospital system sends. */
+  /** Hospital services in the production portal's package shape; an action opens one with target "package:<package_id>". */
+  packages?: { package_id: string; package_name: string | null; type: "APK" | "URL" | "PDF"; url: string | null; package_locale: { language_id: "en" | "ar"; locale_name: string }[] }[];
+  staff?: { staff_id: string; role: "doctor" | "nurse" | "other"; name: Tri; photo: string }[];
   cardTypes: FeedCardType[];
   moments: FeedMoment[];
 }

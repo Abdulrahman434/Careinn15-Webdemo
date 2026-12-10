@@ -552,6 +552,7 @@ const translations: Record<string, TranslationEntry> = {
   "hub.tools.desc": { en: "Lights, blinds & AC", ar: "إضاءة، ستائر وتكييف", ur: "بجلی، پردے اور اے سی" },
   "hub.education": { en: "Education", ar: "تثقيف المرضى", ur: "تعلیم" },
   "hub.education.desc": { en: "Learn & explore", ar: "تعلّم واستكشف", ur: "سیکھیں اور دریافت کریں" },
+  "hub.entertainment": { en: "Entertainment & Apps", ar: "الترفيه والتطبيقات", ur: "تفریح اور ایپس" },
 
   /* ─── Service Items ─── */
   "service.consultation": { en: "Consultation", ar: "استشارة", ur: "مشورہ" },

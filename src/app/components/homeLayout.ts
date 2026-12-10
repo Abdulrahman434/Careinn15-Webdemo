@@ -29,6 +29,21 @@ export const SERVICES_GRID = {
   bottomRow: 192,
 } as const;
 
+/** Layout 5 (Moments): the Moments card above the hub grid in Classic's centre column. */
+export const MOMENTS_HERO = {
+  height: 360,
+  title: "48px",
+  subtitle: "22px",
+  badgeHeight: "56px",
+  badgeText: "24px",
+  badgeIcon: 26,
+  inset: "28px",
+  textPad: "0 40px 44px",
+  dotsBottom: "18px",
+  fadeMs: 600,
+  swipePx: 80,
+} as const;
+
 /** Layout 1 on a portrait screen (PortraitHome). Call is the last service card,
  *  directly above the shortcuts row. */
 export const PORTRAIT = {

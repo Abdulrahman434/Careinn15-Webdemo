@@ -42,6 +42,7 @@ import { TasbihScreenSaver } from "./components/TasbihScreenSaver";
 import { VideoScreenSaver } from "./components/VideoScreenSaver";
 import { AmbientScreenSaver } from "./components/AmbientScreenSaver";
 import { MomentsScreenSaver } from "./components/MomentsScreenSaver";
+import { MomentsHeroCard } from "./components/MomentsHeroCard";
 import { PatientGuideModal } from "./components/PatientGuideModal";
 import { LazyScreenFallback } from "./components/LazyScreenFallback";
 import { PatientPreferenceForm } from "./components/PatientPreferenceForm";
@@ -236,10 +237,10 @@ const isBeforeToday = (dateStr: string | null | undefined): boolean => {
 const SCREENSAVER_TIMEOUT_MS = 10 * 60_000;
 const getScreensaverTimeoutMs = (): number => SCREENSAVER_TIMEOUT_MS;
 
-const getSavedLayoutMode = (): 1 | 2 | 3 | 4 => {
+const getSavedLayoutMode = (): 1 | 2 | 3 | 4 | 5 => {
   try {
     const v = localStorage.getItem('careinn-layout-mode');
-    return v === '2' ? 2 : v === '3' ? 3 : v === '4' ? 4 : 1;
+    return v === '2' ? 2 : v === '3' ? 3 : v === '4' ? 4 : v === '5' ? 5 : 1;
   } catch {
     return 1;
   }
@@ -488,7 +489,7 @@ function BedsideScreen() {
       return false;
     }
   });
-  const [layoutMode, setLayoutMode] = useState<1 | 2 | 3 | 4>(getSavedLayoutMode);
+  const [layoutMode, setLayoutMode] = useState<1 | 2 | 3 | 4 | 5>(getSavedLayoutMode);
   /* Portrait is Layout 1 only; the other layouts keep their landscape canvas. */
   const screenPortrait = useIsPortrait();
   const portrait = screenPortrait && layoutMode === 1;
@@ -602,12 +603,31 @@ function BedsideScreen() {
   const [foodOrderInitialView, setFoodOrderInitialView] = useState<"order" | "my-orders" | undefined>(undefined);
   const [activeCareRole, setActiveCareRole] = useState<"nurse" | "doctor" | null>(null);
   const [layoutVersion, setLayoutVersion] = useState<1 | 2 | 3>(1);
+  /* Layout 5: Fajr switches the hub grid to Entertainment + Education cards. */
+  // Saved on the device under "careinn-moments-grouped".
+  const [momentsGrouped, setMomentsGrouped] = useState(() => { try { return localStorage.getItem("careinn-moments-grouped") === "true"; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem("careinn-moments-grouped", String(momentsGrouped)); } catch { /* ignore */ } }, [momentsGrouped]);
   const [showWeather, setShowWeather] = useState(false);
   const [activeBroadcast, setActiveBroadcast] = useState<BroadcastNotification | null>(null);
   const [activeImageAd, setActiveImageAd] = useState<{ src: string; alt: string } | null>(null);
   const [acknowledgedBroadcasts, setAcknowledgedBroadcasts] = useState<BroadcastNotification[]>([]);
   const [activeGame, setActiveGame] = useState<string | null>(null);
   const [activeTool, setActiveTool] = useState<string | null>(null);
+  /* A Moments card's action (screensaver and Layout 5) → the bedside screen for that CareInn service. */
+  const openMomentService = (key: string) => {
+    const open: Record<string, () => void> = {
+      careme: () => setShowCareMeExpanded(true),
+      call: () => setShowCall(true),
+      "meal-ordering": () => setShowFoodOrder(true),
+      feedback: () => setShowSurvey(true),
+      "patient-services": () => setShowNeedSomething(true),
+      "about-hospital": () => setShowAboutUs(true),
+      education: () => { if (theme.patientGuidePdf) setActiveTool("patientguide"); },
+      weather: () => setShowWeather(true),
+      settings: () => setShowSettings(true),
+    };
+    open[key]?.();
+  };
   /* The game the Continue card opened, which loads its save without asking. */
   const [autoResumeGame, setAutoResumeGame] = useState<string | null>(null);
   /* Leaving a game or tool by any path (Home, Back, Escape, its own close)
@@ -2018,7 +2038,7 @@ function BedsideScreen() {
 
             {/* System Header */}
             <TopBar
-              onFajrTap={() => setLayoutVersion((v) => (v === 3 ? 1 : 3))}
+              onFajrTap={() => layoutMode === 5 ? setMomentsGrouped((g) => !g) : setLayoutVersion((v) => (v === 3 ? 1 : 3))}
               onDhuhrTap={() => setShowConfigurator(true)}
               onAsrTap={() => setLayoutVersion((v) => (v === 1 ? 2 : 1))}
               onMaghribTap={() => handlePrayerTimeReached(Prayer.Maghrib)}
@@ -2140,7 +2160,9 @@ function BedsideScreen() {
                     <div className="flex-1 flex flex-row min-w-0 min-h-0" style={{ gap: CLASSIC.columnGap }}>
                       {/* Center — Engagement Grid */}
                       <div className="flex-1 min-w-0 flex flex-col gap-5 min-h-0">
+                        {layoutMode === 5 && <MomentsHeroCard onService={openMomentService} />}
                         <ServicesGrid
+                          grouped={layoutMode === 5 && momentsGrouped}
                           onOpenCategory={handleOpenCategory}
                           onLaunchTool={(id) => setActiveTool(id as any)}
                           visibility={v}
@@ -2469,7 +2491,7 @@ function BedsideScreen() {
           if (theme.screensaverStyle === "ambient") return <AmbientScreenSaver onClose={closeSaver} />;
           return theme.screensaverVideoUrl
             ? <VideoScreenSaver src={theme.screensaverVideoUrl} onClose={closeSaver} />
-            : <MomentsScreenSaver onClose={closeSaver} />;
+            : <MomentsScreenSaver onClose={closeSaver} onService={openMomentService} />;
         })()}
 
         <RemoteControl />

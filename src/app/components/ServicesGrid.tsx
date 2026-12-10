@@ -8,7 +8,7 @@ import { recordLaunch } from "../lib/continueActivity";
 import { useCanvasSize } from "../lib/canvasSize";
 import { useRipple } from "./useRipple";
 import svgPaths from "../../imports/svg-ca68x68c4i";
-import { type LucideIcon, BookMarked, Stethoscope, BookOpenText, MessageSquareMore, Utensils, LayoutGrid, X } from "lucide-react";
+import { type LucideIcon, BookMarked, Stethoscope, BookOpenText, MessageSquareMore, Utensils, LayoutGrid, X, MonitorPlay, GraduationCap, ChevronRight, ChevronLeft } from "lucide-react";
 import roomControlIcon from "@/assets/screens/room-control-2-alpha.webp";
 import quranIcon from "@/assets/5303963df7d14bbca33ccffa43f982a464344809.webp";
 import mirrorIcon from "@/assets/0ab7565691ddb8401a21da44af1864e8f4058536.webp";
@@ -965,6 +965,23 @@ function AboutUsButton({ onTap, onLongPress, isLocked }: { onTap: () => void; on
   );
 }
 
+/* Layout 5's large group card: icon and title, with a chevron to the end side. */
+function GroupCard({ icon: Icon, title, onTap }: { icon: LucideIcon; title: string; onTap: (e?: React.MouseEvent<HTMLElement>) => void }) {
+  const { theme } = useTheme();
+  const { fontFamily, isRTL } = useLocale();
+  const Chevron = isRTL ? ChevronLeft : ChevronRight;
+  return (
+    <button type="button" onClick={(e) => onTap(e)} className="relative flex flex-col items-center justify-center cursor-pointer h-full w-full active:scale-[0.98] transition-transform"
+      style={{ gap: SPACE[1], fontFamily, backgroundColor: theme.engagementSurface, backgroundImage: theme.engagementCardGradient, borderRadius: theme.radiusCard, boxShadow: SHADOW.md, border: theme.engagementCardBorder }}>
+      <Icon size={72} strokeWidth={1.5} color={theme.engagementIconColor} />
+      <span style={{ fontSize: TYPE_SCALE["2xl"], fontWeight: WEIGHT.bold, color: theme.textHeading, lineHeight: LEADING.tight }}>{title}</span>
+      <span className="absolute flex items-center justify-center" style={{ bottom: SPACE[3], insetInlineEnd: SPACE[3], width: SPACE[6], height: SPACE[6], borderRadius: "999px", background: theme.background, color: theme.textHeading, boxShadow: SHADOW.sm }}>
+        <Chevron size={26} />
+      </span>
+    </button>
+  );
+}
+
 /* ─── Engagement Grid: 4×2 hub + bottom row ─── */
 export function ServicesGrid({
   onOpenCategory,
@@ -977,7 +994,8 @@ export function ServicesGrid({
   lockMenu,
   onLockMenuChange: setLockMenu = () => {},
   guestMode,
-  onOpenSurvey
+  onOpenSurvey,
+  grouped
 }: {
   onOpenCategory?: (key: string) => void;
   onLaunchTool?: (id: string) => void;
@@ -991,10 +1009,13 @@ export function ServicesGrid({
   /** Guest session — personalized services move to the sidebar's locked card. */
   guestMode?: boolean;
   onOpenSurvey?: () => void;
+  /** Layout 5's second look: services on top, then Entertainment (every hub app but Education, in a pop-up) and Education. */
+  grouped?: boolean;
 }) {
   const { theme } = useTheme();
   const { t } = useLocale();
   const lockedIds = useLockedApps();
+  const [showEntertainment, setShowEntertainment] = useState(false);
 
   const { isGuest } = useGuestMode();
   const [tutorialTarget, setTutorialTarget] = useState<TargetTileInfo | null>(null);
@@ -1055,8 +1076,15 @@ export function ServicesGrid({
 
   return (
     <div className={`flex flex-col flex-1 min-h-0`}>
+      {grouped && (
+        <div data-tour="hub" className="grid grid-cols-2 flex-1 min-h-0" style={{ gap: gridGap, order: 2 }}>
+          <GroupCard icon={MonitorPlay} title={t("hub.entertainment")} onTap={() => setShowEntertainment(true)} />
+          <GroupCard icon={GraduationCap} title={t("hub.education")}
+            onTap={(e) => handleTileTap(e, "hub.education", t("hub.education"), <HubIcon label="Education" color={theme.primaryOn} />, lockedIds.has("hub.education"), () => onOpenCategory?.("Education"))} />
+        </div>
+      )}
       {/* 4×2 hub grid (data-tour: the portrait tour spotlights it by name) */}
-      <div data-tour="hub" className="grid grid-cols-4 flex-1 min-h-0" style={{ gap: gridGap }}>
+      {!grouped && <div data-tour="hub" className="grid grid-cols-4 flex-1 min-h-0" style={{ gap: gridGap }}>
         {[0, 1, 2, 3].map((col) => {
           const top = hubItems[col];
           const bottom = hubItems[col + 4];
@@ -1093,16 +1121,16 @@ export function ServicesGrid({
             </div>
           );
         })}
-      </div>
+      </div>}
 
       {/* Small fixed gap between hub grid and bottom row */}
-      <div className="shrink-0" style={{ height: compact ? SPACE[2] : SPACE[3] }} />
+      <div className="shrink-0" style={{ height: compact ? SPACE[2] : SPACE[3], order: grouped ? 1 : undefined }} />
 
       {/* Bottom row — services (default) or shortcuts (swapped) */}
       <div
         data-tour="services"
         className="grid grid-cols-4 shrink-0 items-center"
-        style={{ gap: gridGap, height: bottomHeight }}
+        style={{ gap: gridGap, height: bottomHeight, order: grouped ? 0 : undefined }}
       >
         {swapped
           ? (
@@ -1154,6 +1182,32 @@ export function ServicesGrid({
       </div>
 
       <GuestLoginPrompt visible={guestPrompt} onClose={() => setGuestPrompt(false)} />
+
+      {showEntertainment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: theme.overlay }} onClick={() => setShowEntertainment(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="flex flex-col" style={{ width: "1120px", padding: SPACE[4], gap: SPACE[3], background: theme.background, borderRadius: theme.radiusCard, boxShadow: SHADOW.xl }}>
+            <div className="flex items-center justify-between">
+              <span style={{ fontSize: TYPE_SCALE["2xl"], fontWeight: WEIGHT.bold, color: theme.textHeading }}>{t("hub.entertainment")}</span>
+              <button type="button" aria-label={t("general.close")} onClick={() => setShowEntertainment(false)} className="flex items-center justify-center cursor-pointer"
+                style={{ width: SPACE[6], height: SPACE[6], borderRadius: "999px", border: "none", background: theme.primaryLight, color: theme.primaryOn }}>
+                <X size={26} />
+              </button>
+            </div>
+            <div className="grid grid-cols-4" style={{ gap: gridGap }}>
+              {hubItems.filter((h) => h.label !== "Education" && isHubItemVisible(h.label)).map((item) => (
+                <div key={item.label} style={{ height: "190px" }}>
+                  <HubCard
+                    item={item}
+                    onTap={(e) => handleTileTap(e, item.labelKey, t(item.labelKey), <HubIcon label={item.label} color={theme.primaryOn} />, lockedIds.has(item.labelKey), () => { setShowEntertainment(false); onOpenCategory?.(item.label); })}
+                    onLongPress={() => handleTileLongPress(item.labelKey, t(item.labelKey), lockedIds.has(item.labelKey))}
+                    isLocked={lockedIds.has(item.labelKey)}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {lockMenu && (
         <AppLockMenu

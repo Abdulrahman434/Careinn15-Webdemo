@@ -35,6 +35,15 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.26.0",
+    date: "2026-12-10",
+    changes: [
+      { type: "new", area: "Home", text: "Layout 5 (Moments Layout): Layout 1 with a large Moments card on top that rotates the Moments due now; it disappears when there are none." },
+      { type: "new", area: "Home", text: "In Layout 5, tapping Fajr switches to a simpler look: services on top, then Entertainment & Apps and Patient Education; the choice is kept on the device." },
+      { type: "improved", area: "Screen saver", text: "Moments cards can be designed in the dashboard, open a service when tapped, and show staff photos from the hospital list." },
+    ],
+  },
+  {
     version: "1.25.4",
     date: "2026-12-09",
     changes: [
