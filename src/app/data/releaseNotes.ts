@@ -35,6 +35,14 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.30.0",
+    date: "2026-12-11",
+    changes: [
+      { type: "new", area: "Screen saver", text: "Moments cards follow the conditions set in the dashboard, such as days until discharge or room." },
+      { type: "new", area: "Screen saver", text: "Moments cards set to a time show in their window: daily, on chosen weekdays, on a date range, or once per stay." },
+    ],
+  },
+  {
     version: "1.29.1",
     date: "2026-12-11",
     changes: [
