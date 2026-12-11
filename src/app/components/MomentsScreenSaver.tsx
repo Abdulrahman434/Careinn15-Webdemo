@@ -9,7 +9,7 @@ import { MEAL_WINDOWS } from "./menuData";
 import { usePatientInfo } from "../lib/usePatientInfo";
 import { useGuestMode } from "../lib/guestMode";
 import { useCanvasSize } from "../lib/canvasSize";
-import { useMomentsFeed, type FeedDesign, type FeedMoment, type MomentsFeed } from "../lib/momentsFeed";
+import { useMomentsFeed, type FeedDesign, type FeedMoment, type MomentsFeed, pickImage } from "../lib/momentsFeed";
 import { apps, iptv, isAndroidApp, type IptvChannel } from "../utils/androidBridge";
 import { getPackagesCache } from "../lib/hospitalApi";
 import { evalCondition, timeTriggerOn } from "../lib/momentRules";
@@ -86,6 +86,8 @@ export interface Shown {
   title: string;
   subtitle: string;
   image?: string;
+  /** Images by shape; a wide spot asks for 3:1. */
+  images?: Record<string, string | undefined>;
   color?: string;
   badge?: BadgeView;
   people?: Person[];
@@ -366,7 +368,8 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
         video: m.video_url || d.defaults.video || undefined,
         title: fixed ? fixed.title : text(m.title, d.defaults.title),
         subtitle: fixed ? fixed.subtitle : text(m.subtitle, d.defaults.subtitle),
-        image: m.image_url || d.defaults.image || undefined,
+        images: m.images && Object.keys(m.images).length ? m.images : d.defaults.images,
+        image: pickImage(m.images && Object.keys(m.images).length ? m.images : d.defaults.images, "16:9", m.image_url || d.defaults.image || undefined),
         color: m.color,
         badge,
         people: shownPeople,

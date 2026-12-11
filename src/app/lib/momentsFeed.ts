@@ -54,7 +54,7 @@ export interface FeedCardType {
     };
     timing?: { time: string; days_of_week: number[]; show_before_min: number; show_for_min: number };
     prayer?: { prayers: string[]; show_before_min: number; show_for_min: number };
-    defaults: { title: Tri; subtitle: Tri; image: string; badge: "none" | "event-date" | "today" | "prayer" | "time" | "name"; cta?: FeedCta; video?: string };
+    defaults: { title: Tri; subtitle: Tri; image: string; images?: ImageSet; badge: "none" | "event-date" | "today" | "prayer" | "time" | "name"; cta?: FeedCta; video?: string };
     /** People card: up to two people; a person whose name comes back empty is left out. */
     people?: { name: Tri; role: Tri; image: string }[];
   };
@@ -80,6 +80,8 @@ export interface FeedMoment {
   title: Tri;
   subtitle: Tri;
   image_url: string | null;
+  /** Images by shape ("16:9", "4:3", "3:1", "3:4", "9:16", "1:3"); any one fills the others. */
+  images?: ImageSet;
   video_url?: string | null;
   /** The hospital's badge for this moment; falls back to the card's. */
   badge?: "none" | "event-date" | "today" | "prayer" | "time" | "name";
@@ -181,4 +183,14 @@ export function useMomentsFeed(): MomentsFeed | null {
     return () => { listeners.delete(setF); };
   }, []);
   return f;
+}
+
+export type ImageSet = Partial<Record<string, string>>;
+const RATIO: Record<string, number> = { "16:9": 16 / 9, "4:3": 4 / 3, "3:1": 3, "3:4": 3 / 4, "9:16": 9 / 16, "1:3": 1 / 3 };
+/** The image for a shape: the one uploaded for it, else the closest shape uploaded, else the fallback. */
+export function pickImage(set: ImageSet | undefined, want: string, fallback?: string): string | undefined {
+  const have = Object.keys(set ?? {}).filter((k) => set![k] && RATIO[k]);
+  if (!have.length) return fallback;
+  have.sort((a, b) => Math.abs(Math.log(RATIO[a] / RATIO[want])) - Math.abs(Math.log(RATIO[b] / RATIO[want])));
+  return set![have[0]];
 }

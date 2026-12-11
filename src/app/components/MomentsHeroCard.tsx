@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useTheme, MOMENT, WEIGHT, LEADING, SPACE, SHADOW } from "./ThemeContext";
 import { useLocale } from "./i18n";
 import { useMoments, useMomentRotation, useCardTheme, resolveService, type Shown } from "./MomentsScreenSaver";
-import { useMomentsFeed } from "../lib/momentsFeed";
+import { pickImage, useMomentsFeed } from "../lib/momentsFeed";
 import { apps } from "../utils/androidBridge";
 import { MOMENTS_HERO as H } from "./homeLayout";
 
@@ -26,7 +26,7 @@ function Slide({ moment }: { moment: Shown }) {
   return (
     <div className="absolute inset-0" style={{ background: people.length ? `linear-gradient(135deg, ${theme.primary}, ${theme.primaryDark})` : MOMENT.palette.photoBase }}>
       {!people.length && moment.image && !broken && (
-        <img src={moment.image} alt="" draggable={false} onError={() => setBroken(true)} className="absolute inset-0" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <img src={pickImage(moment.images, "3:1", moment.image)} alt="" draggable={false} onError={() => setBroken(true)} className="absolute inset-0" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       )}
       {!people.length && <div className="absolute inset-0" style={{ background: MOMENT.palette.photoFade }} />}
       {people.length > 0 && (
