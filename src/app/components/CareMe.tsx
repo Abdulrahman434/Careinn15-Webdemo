@@ -183,7 +183,9 @@ const SLIDE_TO_SECTION: Record<string, SectionKey> = {
 };
 
 /** True when a slide should be offered to the patient. */
-function slideVisible(key: string, visibility: Record<SectionKey, boolean>): boolean {
+function slideVisible(key: string, visibility: Record<SectionKey, boolean>, hospitalId: string): boolean {
+  // Person-Centered Care is a Fakeeh (dsfh) card only.
+  if (key === "preferences" && hospitalId !== "dsfh") return false;
   if (key === "tests") return visibility.labs !== false || visibility.imaging !== false;
   const section = SLIDE_TO_SECTION[key];
   return section ? visibility[section] !== false : true;
@@ -3705,8 +3707,8 @@ export function CareMe({ onExpand, onOpenPreferences }: { onExpand?: () => void;
 
   // Filter slides based on nurse store section visibility
   const slides = useMemo(() =>
-    ALL_SLIDES.filter((s) => slideVisible(s.key, nurseStore.sectionVisibility)),
-    [nurseStore.sectionVisibility]
+    ALL_SLIDES.filter((s) => slideVisible(s.key, nurseStore.sectionVisibility, theme.id)),
+    [nurseStore.sectionVisibility, theme.id]
   );
 
   // Reset activeIndex when slides change (sections toggled)
@@ -4118,8 +4120,8 @@ export function CareMeExpanded({ onClose, onOpenPreferences }: { onClose: () => 
 
   // Filter slides by nurse visibility
   const slides = useMemo(() =>
-    ALL_SLIDES.filter((s) => slideVisible(s.key, nurseStore.sectionVisibility)),
-    [nurseStore.sectionVisibility]
+    ALL_SLIDES.filter((s) => slideVisible(s.key, nurseStore.sectionVisibility, theme.id)),
+    [nurseStore.sectionVisibility, theme.id]
   );
 
   /* Portrait: a grid of equal cards, in as many columns as the screen is wide
