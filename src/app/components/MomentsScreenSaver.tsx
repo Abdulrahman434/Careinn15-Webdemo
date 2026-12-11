@@ -313,15 +313,15 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
       if (!inWindow(minute, ((from % 1440) + 1440) % 1440, ((to % 1440) + 1440) % 1440)) continue;
       const when = new Date(now);
       when.setHours(Math.floor(at / 60), at % 60, 0, 0);
-      if (d.defaults.badge === "time") badge = { icon: Clock, big: prayerTimeParts(when, locale, t).time };
+      if ((m.badge ?? d.defaults.badge) === "time") badge = { icon: Clock, big: prayerTimeParts(when, locale, t).time };
     }
 
-    if (!badge && d.defaults.badge === "event-date" && discharge) {
+    if (!badge && (m.badge ?? d.defaults.badge) === "event-date" && discharge) {
       const weekday = discharge.toLocaleDateString(loc, { weekday: "long" });
       badge = { icon: Home, big: discharge.toLocaleDateString(loc, { day: "numeric" }), pre: `${weekday} ·`, small: discharge.toLocaleDateString(loc, { month: "long" }) };
-    } else if (!badge && d.defaults.badge === "today") {
+    } else if (!badge && (m.badge ?? d.defaults.badge) === "today") {
       badge = { icon: CalendarDays, big: now.toLocaleDateString(loc, { day: "numeric" }), pre: `${now.toLocaleDateString(loc, { weekday: "long" })} ·`, small: now.toLocaleDateString(loc, { month: "long" }) };
-    } else if (!badge && d.defaults.badge === "name" && type.name) {
+    } else if (!badge && (m.badge ?? d.defaults.badge) === "name" && type.name) {
       const name = type.name[lang] || type.name.en || "";
       if (name) badge = { icon: Tag, big: name };
     }

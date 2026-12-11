@@ -68,6 +68,8 @@ export interface FeedMoment {
   subtitle: Tri;
   image_url: string | null;
   video_url?: string | null;
+  /** The hospital's badge for this moment; falls back to the card's. */
+  badge?: "none" | "event-date" | "today" | "prayer" | "time" | "name";
   cta?: FeedCta | null;
   /** "brand" (default), "accent" or a hex colour. */
   color?: string;
