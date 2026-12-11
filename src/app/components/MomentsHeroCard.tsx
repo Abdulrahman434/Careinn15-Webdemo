@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTheme, MOMENT, WEIGHT, LEADING, SPACE, SHADOW } from "./ThemeContext";
 import { useLocale } from "./i18n";
-import { useMoments, useCardTheme, resolveService, type Shown } from "./MomentsScreenSaver";
+import { useMoments, useMomentRotation, useCardTheme, resolveService, type Shown } from "./MomentsScreenSaver";
 import { useMomentsFeed } from "../lib/momentsFeed";
 import { apps } from "../utils/androidBridge";
 import { MOMENTS_HERO as H } from "./homeLayout";
@@ -11,8 +11,8 @@ import { MOMENTS_HERO as H } from "./homeLayout";
  * Layout 5's Moments card: the moments due now, from the same engine as the
  * Moments screensaver (useMoments), one at a time with a fade. Renders nothing
  * when none are due, so the hub grid below takes the space back.
- * The rotation time comes from the dashboard (feed settings.rotate_seconds),
- * else the screensaver's.
+ * Each card stays for its priority's rotation time from the dashboard
+ * (useMomentRotation); "Always on" pins it.
  */
 
 const clamp = (lines: number): CSSProperties => ({ display: "-webkit-box", WebkitLineClamp: lines, WebkitBoxOrient: "vertical", overflow: "hidden" });
@@ -66,20 +66,9 @@ function MomentsHeroCardInner({ onService }: { onService?: (key: string) => void
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const id = setInterval(() => setNow(new Date()), 15_000); return () => clearInterval(id); }, []);
 
-  const moments = useMoments(now);
+  const { list: moments, at, active, go } = useMomentRotation(useMoments(now));
   const count = moments.length;
-  const [index, setIndex] = useState(0);
-  const at = count ? index % count : 0;
-  const active = count ? moments[at] : null;
   const next = count > 1 ? moments[(at + 1) % count] : null;
-  const rotateMs = (feed?.settings?.rotate_seconds ?? 0) > 0 ? feed!.settings!.rotate_seconds! * 1000 : MOMENT.rotateMs;
-
-  // Restarts on every change, so a swipe gets a full turn before the next fade.
-  useEffect(() => {
-    if (count < 2) return;
-    const id = setTimeout(() => setIndex((i) => i + 1), rotateMs);
-    return () => clearTimeout(id);
-  }, [index, count, rotateMs]);
 
   useEffect(() => { if (next?.image) new Image().src = next.image; }, [next?.image]);
 
@@ -89,7 +78,6 @@ function MomentsHeroCardInner({ onService }: { onService?: (key: string) => void
 
   if (!active) return null;
 
-  const go = (step: number) => setIndex((i) => ((i % count) + step + count) % count);
   const onUp = (x: number) => {
     if (start.current == null) return;
     const dx = x - start.current;

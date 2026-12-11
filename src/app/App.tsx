@@ -607,6 +607,9 @@ function BedsideScreen() {
   // Saved on the device under "careinn-moments-grouped".
   const [momentsGrouped, setMomentsGrouped] = useState(() => { try { return localStorage.getItem("careinn-moments-grouped") === "true"; } catch { return false; } });
   useEffect(() => { try { localStorage.setItem("careinn-moments-grouped", String(momentsGrouped)); } catch { /* ignore */ } }, [momentsGrouped]);
+  /* Layout 5 grouped look: Asr swaps which comes first, the services row or the Entertainment/Education cards. Saved under "careinn-moments-groups-first". */
+  const [groupsFirst, setGroupsFirst] = useState(() => { try { return localStorage.getItem("careinn-moments-groups-first") === "true"; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem("careinn-moments-groups-first", String(groupsFirst)); } catch { /* ignore */ } }, [groupsFirst]);
   const [showWeather, setShowWeather] = useState(false);
   const [activeBroadcast, setActiveBroadcast] = useState<BroadcastNotification | null>(null);
   const [activeImageAd, setActiveImageAd] = useState<{ src: string; alt: string } | null>(null);
@@ -655,6 +658,8 @@ function BedsideScreen() {
   const [showPreferenceForm, setShowPreferenceForm] = useState(false);
   const [showBlankPage, setShowBlankPage] = useState(false);
   const [showIptv, setShowIptv] = useState(false);
+  /* The IPTV shortcut tile launches as a tool; it opens the IPTV screen. */
+  useEffect(() => { if (activeTool === "iptv") { setActiveTool(null); setShowIptv(true); } }, [activeTool]);
 
 
   /* Tomorrow's meals, reminded on the hour.
@@ -2040,7 +2045,7 @@ function BedsideScreen() {
             <TopBar
               onFajrTap={() => layoutMode === 5 ? setMomentsGrouped((g) => !g) : setLayoutVersion((v) => (v === 3 ? 1 : 3))}
               onDhuhrTap={() => setShowConfigurator(true)}
-              onAsrTap={() => setLayoutVersion((v) => (v === 1 ? 2 : 1))}
+              onAsrTap={() => layoutMode === 5 && momentsGrouped ? setGroupsFirst((g) => !g) : setLayoutVersion((v) => (v === 1 ? 2 : 1))}
               onMaghribTap={() => handlePrayerTimeReached(Prayer.Maghrib)}
               onIshaTap={() => setShowTasbih(true)}
               onWeatherTap={() => setShowWeather(true)}
@@ -2163,6 +2168,7 @@ function BedsideScreen() {
                         {layoutMode === 5 && <MomentsHeroCard onService={openMomentService} />}
                         <ServicesGrid
                           grouped={layoutMode === 5 && momentsGrouped}
+                          groupsFirst={groupsFirst}
                           onOpenCategory={handleOpenCategory}
                           onLaunchTool={(id) => setActiveTool(id as any)}
                           visibility={v}

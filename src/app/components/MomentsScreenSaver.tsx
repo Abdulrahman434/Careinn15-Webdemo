@@ -9,7 +9,7 @@ import { MEAL_WINDOWS } from "./menuData";
 import { usePatientInfo } from "../lib/usePatientInfo";
 import { useGuestMode } from "../lib/guestMode";
 import { useCanvasSize } from "../lib/canvasSize";
-import { useMomentsFeed, type FeedDesign, type MomentsFeed } from "../lib/momentsFeed";
+import { useMomentsFeed, type FeedDesign, type FeedMoment, type MomentsFeed } from "../lib/momentsFeed";
 import { apps, iptv, isAndroidApp, type IptvChannel } from "../utils/androidBridge";
 import { getPackagesCache } from "../lib/hospitalApi";
 import {
@@ -89,6 +89,7 @@ export interface Shown {
   badge?: BadgeView;
   people?: Person[];
   action?: { type: "screen" | "service" | "stream"; kind?: string; target: string; label: string };
+  priority?: FeedMoment["priority"];
 }
 
 /** "12 Dec 2026", "20261212" or ISO, as a local date. */
@@ -197,7 +198,7 @@ function useBuiltInMoments(now: Date): Shown[] {
 
 const hm = (v: string) => { const [h, m] = (v || "0:0").split(":").map(Number); return h * 60 + m; };
 const inWindow = (t: number, from: number, to: number) => (from <= to ? t >= from && t < to : t >= from || t < to);
-const PRIORITY = { high: 0, normal: 1, low: 2 } as const;
+const PRIORITY = { critical: 0, high: 1, normal: 2, low: 3 } as const;
 const PRAYER_KEY: Record<string, string> = { fajr: Prayer.Fajr, dhuhr: Prayer.Dhuhr, asr: Prayer.Asr, maghrib: Prayer.Maghrib, isha: Prayer.Isha };
 
 /** The moments this site's dashboard published, as due right now on this screen. */
@@ -350,6 +351,7 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
       at: m.updated_at,
       shown: {
         id: m.id,
+        priority: m.priority,
         layout: type.layout === "people" ? "people" : type.layout === "designed" && type.design ? "designed" : "photo",
         design: type.design,
         video: m.video_url || d.defaults.video || undefined,
@@ -364,6 +366,32 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
     });
   }
   return out.sort((a, b) => a.rank - b.rank || b.at.localeCompare(a.at)).map((x) => x.shown);
+}
+
+/**
+ * Which moment is on screen. Each stays for its priority's rotation time, set in the
+ * dashboard (Moments → Rotation; minutes); "always" pins it: while any pinned moment is
+ * due only those show. No rotation published: MOMENT.rotateMs for every card.
+ */
+export function useMomentRotation(moments: Shown[]) {
+  const rotation = useMomentsFeed()?.settings?.rotation;
+  const time = (m: Shown) => (m.priority && rotation?.[m.priority]) || MOMENT.rotateMs / 60_000;
+  const pinned = moments.filter((m) => time(m) === "always");
+  const list = pinned.length ? pinned : moments;
+  const [index, setIndex] = useState(0);
+  const n = list.length;
+  const at = n ? index % n : 0;
+  const active = n ? list[at] : null;
+  const t = active ? time(active) : "always";
+  const ms = t === "always" ? MOMENT.rotateMs : t * 60_000;
+  // Restarts on every change, so a swipe gets a full turn before the next one.
+  useEffect(() => {
+    if (n < 2) return;
+    const id = setTimeout(() => setIndex((i) => i + 1), ms);
+    return () => clearTimeout(id);
+  }, [index, n, ms]);
+  const go = (step: number) => setIndex((i) => ((i % n) + step + n) % n);
+  return { list, at, active, go };
 }
 
 export function useMoments(now: Date): Shown[] {
@@ -589,14 +617,7 @@ export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void
     return () => clearInterval(id);
   }, []);
 
-  const moments = useMoments(now);
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    if (moments.length < 2) return;
-    const id = setInterval(() => setIndex((i) => i + 1), MOMENT.rotateMs);
-    return () => clearInterval(id);
-  }, [moments.length]);
-  const active = moments.length ? moments[index % moments.length] : null;
+  const { list: moments, at: index, active } = useMomentRotation(useMoments(now));
 
   /* Exit, as on the ambient screensaver: a second tap within DOUBLE_TAP_MS,
      or a swipe. The close waits a turn so the click that follows the
@@ -728,10 +749,10 @@ export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void
                   <span
                     key={m.id}
                     style={{
-                      width: i === index % moments.length ? SPACE[4] : "10px",
+                      width: i === index ? SPACE[4] : "10px",
                       height: "10px",
                       borderRadius: "999px",
-                      background: i === index % moments.length ? theme.primary : MOMENT.palette.dot,
+                      background: i === index ? theme.primary : MOMENT.palette.dot,
                       transition: "width 0.4s ease",
                     }}
                   />

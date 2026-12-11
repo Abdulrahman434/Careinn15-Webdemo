@@ -8,9 +8,8 @@ import { recordLaunch } from "../lib/continueActivity";
 import { useCanvasSize } from "../lib/canvasSize";
 import { useRipple } from "./useRipple";
 import svgPaths from "../../imports/svg-ca68x68c4i";
-import { type LucideIcon, BookMarked, Stethoscope, BookOpenText, MessageSquareMore, Utensils, LayoutGrid, X, MonitorPlay, GraduationCap, ChevronRight, ChevronLeft } from "lucide-react";
+import { type LucideIcon, BookMarked, Stethoscope, BookOpenText, MessageSquareMore, Utensils, LayoutGrid, X, MonitorPlay, GraduationCap, ChevronRight, ChevronLeft, Tv } from "lucide-react";
 import roomControlIcon from "@/assets/screens/room-control-2-alpha.webp";
-import quranIcon from "@/assets/5303963df7d14bbca33ccffa43f982a464344809.webp";
 import mirrorIcon from "@/assets/0ab7565691ddb8401a21da44af1864e8f4058536.webp";
 import podcastIcon from "@/assets/5513479d879a8c3fcdd1f6832dd30ce350c81789.webp";
 import caremedicalicon from "@/assets/caremedicalicon.webp";
@@ -84,7 +83,8 @@ export const getShortcutItems = (hospitalId: string, patientGuidePdf?: string): 
     { labelKey: "shortcut.roomControl", icon: roomControlIcon, url: "roomcontrol" },
     hospitalId === "burjeel"
       ? { labelKey: "shortcut.patientPortal", icon: patientPortalIcon, url: "https://patientportal.vpshealth.com/home/login" }
-      : { labelKey: "shortcut.quran", icon: quranIcon, url: "https://app.quranflash.com/book/Medina1?ar#/reader/chapter/3" },
+      // Quran is replaced by IPTV on every site for now.
+      : { labelKey: "shortcut.iptv", icon: "", url: "iptv", lucideIcon: Tv },
     hospitalId === "caremed"
       ? { labelKey: "shortcut.academy", icon: caremedicalicon, url: "https://care.classera.com/explore/courses?lang=en" }
       : hospitalId === "dallah"
@@ -995,7 +995,8 @@ export function ServicesGrid({
   onLockMenuChange: setLockMenu = () => {},
   guestMode,
   onOpenSurvey,
-  grouped
+  grouped,
+  groupsFirst
 }: {
   onOpenCategory?: (key: string) => void;
   onLaunchTool?: (id: string) => void;
@@ -1011,6 +1012,8 @@ export function ServicesGrid({
   onOpenSurvey?: () => void;
   /** Layout 5's second look: services on top, then Entertainment (every hub app but Education, in a pop-up) and Education. */
   grouped?: boolean;
+  /** Grouped look only: the Entertainment/Education cards above the services row. */
+  groupsFirst?: boolean;
 }) {
   const { theme } = useTheme();
   const { t } = useLocale();
@@ -1077,7 +1080,7 @@ export function ServicesGrid({
   return (
     <div className={`flex flex-col flex-1 min-h-0`}>
       {grouped && (
-        <div data-tour="hub" className="grid grid-cols-2 flex-1 min-h-0" style={{ gap: gridGap, order: 2 }}>
+        <div data-tour="hub" className="grid grid-cols-2 flex-1 min-h-0" style={{ gap: gridGap, order: groupsFirst ? 0 : 2 }}>
           <GroupCard icon={MonitorPlay} title={t("hub.entertainment")} onTap={() => setShowEntertainment(true)} />
           <GroupCard icon={GraduationCap} title={t("hub.education")}
             onTap={(e) => handleTileTap(e, "hub.education", t("hub.education"), <HubIcon label="Education" color={theme.primaryOn} />, lockedIds.has("hub.education"), () => onOpenCategory?.("Education"))} />
@@ -1130,7 +1133,7 @@ export function ServicesGrid({
       <div
         data-tour="services"
         className="grid grid-cols-4 shrink-0 items-center"
-        style={{ gap: gridGap, height: bottomHeight, order: grouped ? 0 : undefined }}
+        style={{ gap: gridGap, height: bottomHeight, order: grouped ? (groupsFirst ? 2 : 0) : undefined }}
       >
         {swapped
           ? (
@@ -1151,7 +1154,7 @@ export function ServicesGrid({
                   item={item}
                   onTap={(e) => handleTileTap(e, item.labelKey, t(item.labelKey), undefined, lockedIds.has(item.labelKey), () => {
                     if (item.labelKey === "shortcut.mirror" && onLaunchTool) onLaunchTool("mirror");
-                    else if ((item.url === "roomcontrol" || item.url === "patientguide") && onLaunchTool) onLaunchTool(item.url);
+                    else if ((item.url === "roomcontrol" || item.url === "patientguide" || item.url === "iptv") && onLaunchTool) onLaunchTool(item.url);
                     else if (item.url) openShortcutUrl(item);
                   })}
                   onLongPress={() => handleTileLongPress(item.labelKey, t(item.labelKey), lockedIds.has(item.labelKey))}
@@ -1228,7 +1231,7 @@ export function ServicesGrid({
                 const sc = shortcutItems.find(s => s.labelKey === id);
                 if (sc) {
                   if (sc.labelKey === "shortcut.mirror" && onLaunchTool) onLaunchTool("mirror");
-                  else if ((sc.url === "roomcontrol" || sc.url === "patientguide") && onLaunchTool) onLaunchTool(sc.url);
+                  else if ((sc.url === "roomcontrol" || sc.url === "patientguide" || sc.url === "iptv") && onLaunchTool) onLaunchTool(sc.url);
                   else if (sc.url) openShortcutUrl(sc);
                 }
               } 
@@ -1291,7 +1294,7 @@ export function ShortcutsColumn({ contained, onOpenSurvey, onLaunchTool, swapped
 
   const launchShortcut = (item: ShortcutItem) => {
     if (item.labelKey === "shortcut.mirror" && onLaunchTool) onLaunchTool("mirror");
-    else if ((item.url === "roomcontrol" || item.url === "patientguide") && onLaunchTool) onLaunchTool(item.url);
+    else if ((item.url === "roomcontrol" || item.url === "patientguide" || item.url === "iptv") && onLaunchTool) onLaunchTool(item.url);
     else if (item.url) openShortcutUrl(item);
   };
 
@@ -1554,7 +1557,7 @@ export function ShortcutsColumn({ contained, onOpenSurvey, onLaunchTool, swapped
               const sc = shortcutItems.find(s => s.labelKey === id);
               if (sc) {
                 if (sc.labelKey === "shortcut.mirror" && onLaunchTool) onLaunchTool("mirror");
-                else if ((sc.url === "roomcontrol" || sc.url === "patientguide") && onLaunchTool) onLaunchTool(sc.url);
+                else if ((sc.url === "roomcontrol" || sc.url === "patientguide" || sc.url === "iptv") && onLaunchTool) onLaunchTool(sc.url);
                 else if (sc.url) openShortcutUrl(sc);
               }
             }

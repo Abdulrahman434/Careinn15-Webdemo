@@ -35,6 +35,15 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.28.0",
+    date: "2026-12-11",
+    changes: [
+      { type: "new", area: "Moments", text: "Moments follow the rotation time the hospital sets per priority (Critical, High, Medium, Low) in the dashboard; an Always on moment stays on screen while it is due." },
+      { type: "new", area: "Home", text: "In Layout 5's simpler look, tapping Asr swaps the services row with the Entertainment & Apps and Patient Education cards; the choice is kept on the device." },
+      { type: "improved", area: "Home", text: "The Quran shortcut is replaced by IPTV on every site for now." },
+    ],
+  },
+  {
     version: "1.27.0",
     date: "2026-12-11",
     changes: [

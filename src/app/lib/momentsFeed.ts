@@ -61,7 +61,7 @@ export interface FeedMoment {
   id: string;
   card_type_id: string;
   active: boolean;
-  priority: "high" | "normal" | "low";
+  priority: "critical" | "high" | "normal" | "low";
   platforms: string[];
   wards: string[];
   title: Tri;
@@ -83,7 +83,7 @@ export interface FeedMoment {
 export interface MomentsFeed {
   site: string;
   published_at: string;
-  settings: { quiet_hours_start: string; quiet_hours_end: string; nurse_role_codes?: string[]; rotate_seconds?: number } | null;
+  settings: { quiet_hours_start: string; quiet_hours_end: string; nurse_role_codes?: string[]; rotation?: Partial<Record<FeedMoment["priority"], number | "always">> } | null;
   /** The hospital's staff photos, by the staff ID the hospital system sends. */
   /** Hospital services in the production portal's package shape; an action opens one with target "package:<package_id>". */
   packages?: { package_id: string; package_name: string | null; type: "APK" | "URL" | "PDF"; url: string | null; package_locale: { language_id: "en" | "ar"; locale_name: string }[] }[];

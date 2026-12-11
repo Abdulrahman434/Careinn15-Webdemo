@@ -580,6 +580,7 @@ const translations: Record<string, TranslationEntry> = {
   /* ─── Shortcut Items ─── */
   "shortcut.whatsapp": { en: "WhatsApp", ar: "واتساب", ur: "واٹس ایپ" },
   "shortcut.quran": { en: "Quran", ar: "القرآن", ur: "قرآن" },
+  "shortcut.iptv": { en: "IPTV", ar: "التلفزيون", ur: "ٹی وی" },
   /* Tool screens. Their headers used to hardcode an English title and a
      left-pointing back arrow, so in Arabic the mirror said "Mirror" and the
      arrow pointed away from where "back" is. */
