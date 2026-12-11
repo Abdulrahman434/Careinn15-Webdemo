@@ -12,7 +12,7 @@ import {
 import { useIptvChannels, iptv, isAndroidApp, useAndroidEvent, IptvChannel, _setIptvPlayingId } from "../utils/androidBridge";
 import { ApiImage } from "./ApiImage";
 import { SearchField } from "./searchField";
-import { PREVIEW_CHANNELS } from "../data/tvChannels";
+import { PREVIEW_CHANNELS, FALLBACK_CHANNEL_LOGO } from "../data/tvChannels";
 
 /* The patient's favourites, as channel ids (strings). */
 const FAVOURITES_KEY = "careinn-iptv-favourites";
@@ -57,7 +57,7 @@ function withDefaults(ch: IptvChannel): IptvChannel {
   const known = KNOWN_BY_NAME.get(normName(ch.name)) ?? (ch.nameAr ? KNOWN_BY_NAME.get(normName(ch.nameAr)) : undefined);
   return {
     ...ch,
-    logo: ch.logo || known?.logo || "",
+    logo: ch.logo || known?.logo || FALLBACK_CHANNEL_LOGO,
     category: ch.category || known?.category || guessCategory(ch.name, ch.nameAr),
   };
 }
@@ -144,7 +144,7 @@ function ChannelLogo({ channel, size }: { channel: IptvChannel; size: "card" | "
   useEffect(() => {
     setFit(channel.logo ? logoFits.get(channel.logo) : undefined);
   }, [channel.logo]);
-  const noLogo = <Tv size={size === "player" ? 96 : 48} color={theme.primary} strokeWidth={1.6} aria-hidden />;
+  const noLogo = <img src={FALLBACK_CHANNEL_LOGO} alt={channel.name} draggable={false} className="w-full h-full object-contain" />;
   if (!channel.logo) return noLogo;
   const logoKey = channel.logo;
   if (fit) {
