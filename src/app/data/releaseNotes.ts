@@ -35,6 +35,14 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.32.0",
+    date: "2026-12-11",
+    changes: [
+      { type: "improved", area: "Screen saver", text: "Each prayer has its own Moments card, timed from the prayer times the dashboard publishes; with none, the screen works them out itself." },
+      { type: "improved", area: "Screen saver", text: "Prayer cards count down: \"in 7 minutes\", then \"now\", then \"since 3 minutes\"." },
+    ],
+  },
+  {
     version: "1.31.0",
     date: "2026-12-11",
     changes: [
