@@ -321,8 +321,8 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
       badge = { icon: Home, big: discharge.toLocaleDateString(loc, { day: "numeric" }), pre: `${weekday} ·`, small: discharge.toLocaleDateString(loc, { month: "long" }) };
     } else if (!badge && (m.badge ?? d.defaults.badge) === "today") {
       badge = { icon: CalendarDays, big: now.toLocaleDateString(loc, { day: "numeric" }), pre: `${now.toLocaleDateString(loc, { weekday: "long" })} ·`, small: now.toLocaleDateString(loc, { month: "long" }) };
-    } else if (!badge && (m.badge ?? d.defaults.badge) === "name" && type.name) {
-      const name = type.name[lang] || type.name.en || "";
+    } else if (!badge && (m.badge ?? d.defaults.badge) === "name") {
+      const name = m.name?.[lang] || type.name?.[lang] || m.name?.en || type.name?.en || "";
       if (name) badge = { icon: Tag, big: name };
     }
 
