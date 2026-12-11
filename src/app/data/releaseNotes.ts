@@ -35,6 +35,13 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.29.0",
+    date: "2026-12-11",
+    changes: [
+      { type: "improved", area: "Screen saver", text: "Each Moments card shows the badge the hospital chose for it, including the card's name." },
+    ],
+  },
+  {
     version: "1.28.0",
     date: "2026-12-11",
     changes: [
