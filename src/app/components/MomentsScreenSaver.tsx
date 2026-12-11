@@ -12,6 +12,7 @@ import { useCanvasSize } from "../lib/canvasSize";
 import { useMomentsFeed, type FeedDesign, type FeedMoment, type MomentsFeed } from "../lib/momentsFeed";
 import { apps, iptv, isAndroidApp, type IptvChannel } from "../utils/androidBridge";
 import { getPackagesCache } from "../lib/hospitalApi";
+import { evalCondition, timeTriggerOn } from "../lib/momentRules";
 import {
   getPrayerStatus,
   getRelativeTimeString,
@@ -270,7 +271,7 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
   for (const m of feed.moments) {
     const type = feed.cardTypes.find((x) => x.id === m.card_type_id);
     if (!type || !m.active || !m.platforms.includes("bedside") || !type.platforms_allowed.includes("bedside")) continue;
-    if (m.wards.length) continue;
+    if (m.wards.length || m.groups?.length) continue; // this screen does not know its ward or device groups yet
     const d = type.definition;
     let badge: BadgeView | undefined;
     let prayerName = "";
@@ -279,9 +280,17 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
 
     if (type.source === "his") {
       if (isGuest) continue;
+      const tr = d.trigger;
+      // Values a condition can use, from what this screen knows about the patient.
+      const vars = {
+        patientName: displayName, room: displayRoom, dischargeInDays: dischargeIn >= 0 ? dischargeIn : "",
+        dischargeDate: discharge ? `${discharge.getFullYear()}-${String(discharge.getMonth() + 1).padStart(2, "0")}-${String(discharge.getDate()).padStart(2, "0")}` : "", nurseName: staff.nurseName, doctorName: staff.doctorName, nurseId: staff.nurseId, doctorId: staff.doctorId,
+      };
+      if (tr && !evalCondition(tr.condition, vars)) continue;
       if (type.layout === "people") { if (!d.people?.length && !people.length) continue; }
-      else if (d.trigger?.his_event === "A16") { if (!discharge || dischargeIn !== 1) continue; }
-      else continue;
+      else if (tr?.start === "time") { if (!timeTriggerOn(tr, now, m.id)) continue; }
+      else if (tr?.his_event === "A16") { if (!discharge || dischargeIn !== 1) continue; }
+      else continue; // other hospital events need the event stream, which this screen doesn't receive yet
     } else if (type.source === "adhan-api") {
       // Standard card: fixed window and wording; the hospital only turns it on.
       const p = { prayers: d.prayer?.prayers ?? [], show_before_min: PRAYER_BEFORE, show_for_min: PRAYER_AFTER };

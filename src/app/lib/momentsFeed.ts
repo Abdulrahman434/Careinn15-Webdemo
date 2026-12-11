@@ -40,7 +40,18 @@ export interface FeedCardType {
   source: "manual-schedule" | "recurrence" | "adhan-api" | "his" | "external-feed";
   platforms_allowed: string[];
   definition: {
-    trigger?: { his_event: string };
+    trigger?: {
+      his_event: string;
+      /** event = when the event arrives; time = a fixed window each day (or on dates). */
+      start?: "event" | "time";
+      at?: string; end?: string;
+      repeat?: "daily" | "weekly" | "date" | "once";
+      days?: number[]; date?: string; date_end?: string;
+      /** e.g. "{dischargeInDays} = 1 & {room} != 12"; empty = always. */
+      condition?: string;
+      cancel_on?: string[];
+      cancel_condition?: string;
+    };
     timing?: { time: string; days_of_week: number[]; show_before_min: number; show_for_min: number };
     prayer?: { prayers: string[]; show_before_min: number; show_for_min: number };
     defaults: { title: Tri; subtitle: Tri; image: string; badge: "none" | "event-date" | "today" | "prayer" | "time" | "name"; cta?: FeedCta; video?: string };
@@ -64,6 +75,8 @@ export interface FeedMoment {
   priority: "critical" | "high" | "normal" | "low";
   platforms: string[];
   wards: string[];
+  /** Device groups this moment shows on; empty = every screen. */
+  groups?: string[];
   title: Tri;
   subtitle: Tri;
   image_url: string | null;
