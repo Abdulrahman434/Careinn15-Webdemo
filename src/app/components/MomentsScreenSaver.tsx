@@ -15,6 +15,7 @@ import { getPackagesCache } from "../lib/hospitalApi";
 import { evalCondition, timeTriggerOn } from "../lib/momentRules";
 import {
   getPrayerStatus,
+  getPrayerTimes,
   getRelativeTimeString,
   localizeDigits,
   prayerTimeParts,
@@ -48,6 +49,9 @@ type Lang = "en" | "ar" | "ur";
 type Tri = Record<Lang, string>;
 
 const TEXT = {
+  now: { en: "now", ar: "الآن", ur: "اب" },
+  inMinutes: { en: "in {minutes}", ar: "بعد {minutes}", ur: "{minutes} میں" },
+  sinceMinutes: { en: "since {minutes}", ar: "منذ {minutes}", ur: "{minutes} پہلے" },
   careTeamTitle: { en: "Meet your care team", ar: "تعرّف على فريق رعايتك", ur: "اپنی نگہداشت ٹیم سے ملیں" },
   careTeamSub: { en: "With you step by step on your way to recovery", ar: "يرافقانك خطوة بخطوة في رحلة تعافيك", ur: "صحت یابی کے سفر میں قدم بہ قدم آپ کے ساتھ" },
   dischargeToday: { en: "Your discharge is today", ar: "موعد خروجك اليوم بإذن الله", ur: "آپ کا ڈسچارج آج ہے" },
@@ -279,6 +283,7 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
     let prayerName = "";
     let minutes = 0;
     let fixed: { title: string; subtitle: string } | null = null;
+    let countdown = "";
 
     if (type.source === "his") {
       if (isGuest) continue;
@@ -310,6 +315,25 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
       fixed = hit.minutes > 0
         ? { title: (TEXT.prayerIn[lang] || TEXT.prayerIn.en).replace("{prayer}", prayerName).replace("{minutes}", localizeDigits(String(minutes), locale)), subtitle: (TEXT.prayerSub[lang] || TEXT.prayerSub.en) }
         : { title: (TEXT.prayerNow[lang] || TEXT.prayerNow.en).replace("{prayer}", prayerName), subtitle: (TEXT.prayerSince[lang] || TEXT.prayerSince.en).replace("{minutes}", minutesText(Math.max(1, since), locale)) };
+    } else if (type.source === "third-party") {
+      // Time from the published API values for today; for a prayer with none, this screen's own calculation.
+      const a = d.api; if (!a) continue;
+      let at = /^\d{1,2}:\d{2}$/.test(a.time_var) ? a.time_var : (feed.api_values?.[a.api_id]?.[today]?.[a.time_var] ?? "").match(/\d{1,2}:\d{2}/)?.[0] ?? "";
+      const key = (a.time_var.split(".").pop() ?? "").toLowerCase();
+      if (!at && ["fajr", "dhuhr", "asr", "maghrib", "isha"].includes(key)) {
+        const local = (getPrayerTimes(now, theme.location) as unknown as Record<string, Date>)[key];
+        if (local) at = `${local.getHours()}:${String(local.getMinutes()).padStart(2, "0")}`;
+      }
+      if (!at) continue;
+      const atMin = hm(at);
+      const from = atMin + a.offset_min, to = from + a.show_for_min;
+      if (!inWindow(minute, ((from % 1440) + 1440) % 1440, ((to % 1440) + 1440) % 1440)) continue;
+      const left = atMin - minute;
+      const n = Math.abs(left);
+      countdown = n === 0 ? (TEXT.now[lang] || TEXT.now.en)
+        : (left > 0 ? (TEXT.inMinutes[lang] || TEXT.inMinutes.en) : (TEXT.sinceMinutes[lang] || TEXT.sinceMinutes.en)).replace("{minutes}", minutesText(n, locale));
+      const when = new Date(now); when.setHours(Math.floor(atMin / 60), atMin % 60, 0, 0);
+      if ((m.badge ?? d.defaults.badge) === "time" || (m.badge ?? d.defaults.badge) === "prayer") badge = { icon: type.group ? Moon : Clock, big: prayerTimeParts(when, locale, t).time };
     } else if (type.source === "external-feed") {
       continue;
     } else {
@@ -366,8 +390,8 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
         layout: type.layout === "people" ? "people" : type.layout === "designed" && type.design ? "designed" : "photo",
         design: type.design,
         video: m.video_url || d.defaults.video || undefined,
-        title: fixed ? fixed.title : text(m.title, d.defaults.title),
-        subtitle: fixed ? fixed.subtitle : text(m.subtitle, d.defaults.subtitle),
+        title: fixed ? fixed.title : text(m.title, d.defaults.title).replace(/\{countdown\}/g, countdown),
+        subtitle: fixed ? fixed.subtitle : text(m.subtitle, d.defaults.subtitle).replace(/\{countdown\}/g, countdown),
         images: m.images && Object.keys(m.images).length ? m.images : d.defaults.images,
         image: pickImage(m.images && Object.keys(m.images).length ? m.images : d.defaults.images, "16:9", m.image_url || d.defaults.image || undefined),
         color: m.color,

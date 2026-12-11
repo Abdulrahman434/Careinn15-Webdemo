@@ -37,9 +37,13 @@ export interface FeedCardType {
   design?: FeedDesign;
   category: "automatic" | "scheduled";
   layout: string;
-  source: "manual-schedule" | "recurrence" | "adhan-api" | "his" | "external-feed";
+  source: "manual-schedule" | "recurrence" | "adhan-api" | "his" | "external-feed" | "third-party";
+  /** Cards listed and switched together, e.g. "Prayer times". */
+  group?: string;
   platforms_allowed: string[];
   definition: {
+    /** Source "third-party": shows around the time in a data API variable. offset_min < 0 = before, 0 = at, > 0 = after. */
+    api?: { api_id: string; time_var: string; offset_min: number; show_for_min: number };
     trigger?: {
       his_event: string;
       /** event = when the event arrives; time = a fixed window each day (or on dates). */
@@ -109,6 +113,8 @@ export interface MomentsFeed {
   staff?: { staff_id: string; role: "doctor" | "nurse" | "other"; name: Tri; photo: string }[];
   cardTypes: FeedCardType[];
   moments: FeedMoment[];
+  /** Data API values by API, then day (YYYY-MM-DD), then variable, e.g. api_values["api-aladhan"]["2026-12-11"]["data.timings.Isha"] = "19:07". */
+  api_values?: Record<string, Record<string, Record<string, string>>>;
 }
 
 const headers = () => ({ apikey: KEY!, Authorization: `Bearer ${KEY}` });
