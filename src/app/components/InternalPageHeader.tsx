@@ -9,6 +9,7 @@ interface InternalPageHeaderProps {
   subtitle?: string;
   icon: React.ReactNode;
   onClose: () => void;
+  leadingIcon?: React.ReactNode;
   rightAction?: React.ReactNode;
   /** Off only where the trio cannot work — a screen that owns the whole
    *  display, say. Every internal page shows them by default. */

@@ -283,10 +283,10 @@ export function MyPreferencesDialog({
   const [nfcUid1, setNfcUid1] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [verifyPinVal, setVerifyPinVal] = useState("");
-  const [layoutModeValue, setLayoutModeValue] = useState<1 | 2 | 3 | 4>(() => {
+  const [layoutModeValue, setLayoutModeValue] = useState<1 | 2 | 3 | 4 | 5>(() => {
     try {
       const v = localStorage.getItem('careinn-layout-mode');
-      return v === '2' ? 2 : v === '3' ? 3 : v === '4' ? 4 : 1;
+      return v === '2' ? 2 : v === '3' ? 3 : v === '4' ? 4 : v === '5' ? 5 : 1;
     } catch {
       return 1;
     }
@@ -329,7 +329,7 @@ export function MyPreferencesDialog({
       const config = getApiConfig();
       setServerIp(config.serverIp);
       setApiKey(config.apiKey);
-      setLayoutModeValue((() => { const v = localStorage.getItem('careinn-layout-mode'); return v === '2' ? 2 : v === '3' ? 3 : v === '4' ? 4 : 1; })());
+      setLayoutModeValue((() => { const v = localStorage.getItem('careinn-layout-mode'); return v === '2' ? 2 : v === '3' ? 3 : v === '4' ? 4 : v === '5' ? 5 : 1; })());
     }
   }, [open]);
 
@@ -441,7 +441,7 @@ export function MyPreferencesDialog({
     setTesting(false);
   };
 
-  const saveLayoutMode = (mode: 1 | 2 | 3 | 4) => {
+  const saveLayoutMode = (mode: 1 | 2 | 3 | 4 | 5) => {
     try {
       localStorage.setItem('careinn-layout-mode', mode.toString());
     } catch {
@@ -918,10 +918,11 @@ export function MyPreferencesDialog({
                 { id: 2, title: "Layout 2", subtitle: "CareInn15 design" },
                 { id: 3, title: "Layout 3", subtitle: "Kids mode — playful pediatric design" },
                 { id: 4, title: "Layout 4", subtitle: "Spotlight — full hospital photo with glass cards" },
+                { id: 5, title: "Layout 5", subtitle: "Moments Layout — Layout 1 with the Moments card on top" },
               ].map((option) => (
                 <button
                   key={option.id}
-                  onClick={() => saveLayoutMode(option.id as 1 | 2 | 3 | 4)}
+                  onClick={() => saveLayoutMode(option.id as 1 | 2 | 3 | 4 | 5)}
                   className="flex items-center gap-3 w-full text-left cursor-pointer active:scale-[0.98] transition-transform"
                   style={{ padding: "16px", borderRadius: t.radiusLg, backgroundColor: t.tileInactiveBg, border: "none" }}
                 >

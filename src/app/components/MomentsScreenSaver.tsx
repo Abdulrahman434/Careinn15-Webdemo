@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Prayer } from "adhan";
-import { CalendarDays, Clock, Home, Moon, type LucideIcon } from "lucide-react";
+import { CalendarDays, Clock, Home, Moon, Tag, X, type LucideIcon } from "lucide-react";
 import { useTheme, AMBIENT, MOMENT, TYPE_SCALE, WEIGHT, LEADING, SPACE } from "./ThemeContext";
 import { useLocale } from "./i18n";
 import { useNurseStore } from "./NurseDataStore";
@@ -9,9 +9,13 @@ import { MEAL_WINDOWS } from "./menuData";
 import { usePatientInfo } from "../lib/usePatientInfo";
 import { useGuestMode } from "../lib/guestMode";
 import { useCanvasSize } from "../lib/canvasSize";
-import { useMomentsFeed, type MomentsFeed } from "../lib/momentsFeed";
+import { useMomentsFeed, type FeedDesign, type FeedMoment, type MomentsFeed, pickImage } from "../lib/momentsFeed";
+import { apps, iptv, isAndroidApp, type IptvChannel } from "../utils/androidBridge";
+import { getPackagesCache } from "../lib/hospitalApi";
+import { evalCondition, timeTriggerOn } from "../lib/momentRules";
 import {
   getPrayerStatus,
+  getPrayerTimes,
   getRelativeTimeString,
   localizeDigits,
   prayerTimeParts,
@@ -45,6 +49,9 @@ type Lang = "en" | "ar" | "ur";
 type Tri = Record<Lang, string>;
 
 const TEXT = {
+  now: { en: "now", ar: "الآن", ur: "اب" },
+  inMinutes: { en: "in {minutes}", ar: "بعد {minutes}", ur: "{minutes} میں" },
+  sinceMinutes: { en: "since {minutes}", ar: "منذ {minutes}", ur: "{minutes} پہلے" },
   careTeamTitle: { en: "Meet your care team", ar: "تعرّف على فريق رعايتك", ur: "اپنی نگہداشت ٹیم سے ملیں" },
   careTeamSub: { en: "With you step by step on your way to recovery", ar: "يرافقانك خطوة بخطوة في رحلة تعافيك", ur: "صحت یابی کے سفر میں قدم بہ قدم آپ کے ساتھ" },
   dischargeToday: { en: "Your discharge is today", ar: "موعد خروجك اليوم بإذن الله", ur: "آپ کا ڈسچارج آج ہے" },
@@ -52,14 +59,16 @@ const TEXT = {
   dischargeOn: { en: "Your discharge is on {day}", ar: "موعد خروجك يوم {day} بإذن الله", ur: "آپ کا ڈسچارج {day} کو ہے" },
   dischargeSub: { en: "Before you leave: your medicines, nurse instructions and follow-up", ar: "قبل خروجك: أدويتك، وتعليمات الممرضة، وموعد المتابعة", ur: "جانے سے پہلے: دوائیں، نرس کی ہدایات اور فالو اپ" },
   prayerIn: { en: "{prayer} prayer in {minutes} min", ar: "صلاة {prayer} بعد {minutes} دقيقة", ur: "{prayer} کی نماز {minutes} منٹ میں" },
-  prayerNow: { en: "It's time for {prayer} prayer", ar: "حان الآن وقت صلاة {prayer}", ur: "{prayer} کی نماز کا وقت ہو گیا" },
+  prayerNow: { en: "{prayer} prayer time has started", ar: "دخل وقت صلاة {prayer}", ur: "{prayer} کی نماز کا وقت ہو گیا" },
+  prayerSince: { en: "{minutes} ago", ar: "منذ {minutes}", ur: "{minutes} پہلے" },
   prayerSub: { en: "Pray as you are able", ar: "صلِّ على قدر استطاعتك", ur: "اپنی استطاعت کے مطابق نماز ادا کریں" },
   mealTitle: { en: "Your meal is on its way", ar: "وجبتك في الطريق إليك", ur: "آپ کا کھانا آ رہا ہے" },
   mealSub: { en: "Lunch will be served in your room shortly", ar: "سيُقدَّم الغداء في غرفتك بعد قليل", ur: "دوپہر کا کھانا جلد آپ کے کمرے میں پیش کیا جائے گا" },
 } satisfies Record<string, Tri>;
 
 /* The dashboard's windows for these cards, in minutes. */
-const PRAYER_BEFORE = 15;
+/** The prayer card is standard: 10 min before the adhan and 10 min after. */
+const PRAYER_BEFORE = 10;
 const PRAYER_AFTER = 10;
 const MEAL_BEFORE = 10;
 const MEAL_AFTER = 20;
@@ -72,15 +81,22 @@ const DOUBLE_TAP_MS = 650;
 const SWIPE_PX = 80;
 
 interface Person { name: string; role: string; photo?: string }
-interface BadgeView { icon: LucideIcon; big: string; small?: string }
-interface Shown {
+interface BadgeView { icon: LucideIcon; pre?: string; big: string; small?: string }
+export interface Shown {
   id: string;
-  layout: "people" | "photo";
+  layout: "people" | "photo" | "designed";
+  design?: FeedDesign;
+  video?: string;
   title: string;
   subtitle: string;
   image?: string;
+  /** Images by shape; a wide spot asks for 3:1. */
+  images?: Record<string, string | undefined>;
+  color?: string;
   badge?: BadgeView;
   people?: Person[];
+  action?: { type: "screen" | "service" | "stream"; kind?: string; target: string; label: string };
+  priority?: FeedMoment["priority"];
 }
 
 /** "12 Dec 2026", "20261212" or ISO, as a local date. */
@@ -128,7 +144,8 @@ function useBuiltInMoments(now: Date): Shown[] {
       badge: {
         icon: Home,
         big: discharge.toLocaleDateString(loc, { day: "numeric" }),
-        small: `${weekday} · ${discharge.toLocaleDateString(loc, { month: "long" })}`,
+        pre: `${weekday} ·`,
+        small: discharge.toLocaleDateString(loc, { month: "long" }),
       },
     });
   }
@@ -141,7 +158,7 @@ function useBuiltInMoments(now: Date): Shown[] {
     toNext >= 0 && toNext <= PRAYER_BEFORE
       ? { key: status.next === Prayer.None ? Prayer.Fajr : status.next, at: status.targetTime, minutes: toNext }
       : status.current !== Prayer.None && sinceCurrent >= 0 && sinceCurrent < PRAYER_AFTER
-        ? { key: status.current, at: status.currentTime, minutes: 0 }
+        ? { key: status.current, at: status.currentTime, minutes: 0, since: sinceCurrent }
         : null;
   if (prayer) {
     const raw = t(PRAYER_NAMES[prayer.key]);
@@ -153,7 +170,7 @@ function useBuiltInMoments(now: Date): Shown[] {
       title: (prayer.minutes > 0 ? pick(TEXT.prayerIn) : pick(TEXT.prayerNow))
         .replace("{prayer}", name)
         .replace("{minutes}", localizeDigits(String(prayer.minutes), locale)),
-      subtitle: pick(TEXT.prayerSub),
+      subtitle: "since" in prayer ? pick(TEXT.prayerSince).replace("{minutes}", minutesText(Math.max(1, prayer.since as number), locale)) : pick(TEXT.prayerSub),
       badge: { icon: Moon, big: prayerTimeParts(prayer.at, locale, t).time, small: name },
     });
   }
@@ -188,10 +205,38 @@ function useBuiltInMoments(now: Date): Shown[] {
 
 const hm = (v: string) => { const [h, m] = (v || "0:0").split(":").map(Number); return h * 60 + m; };
 const inWindow = (t: number, from: number, to: number) => (from <= to ? t >= from && t < to : t >= from || t < to);
-const PRIORITY = { high: 0, normal: 1, low: 2 } as const;
+const PRIORITY = { critical: 0, high: 1, normal: 2, low: 3 } as const;
 const PRAYER_KEY: Record<string, string> = { fajr: Prayer.Fajr, dhuhr: Prayer.Dhuhr, asr: Prayer.Asr, maghrib: Prayer.Maghrib, isha: Prayer.Isha };
 
 /** The moments this site's dashboard published, as due right now on this screen. */
+/** A card's colour, set per moment in the dashboard: "brand" (default, the hospital theme), "accent", or a set colour. */
+export function useCardTheme(color?: string) {
+  const { theme } = useTheme();
+  if (!color || color === "brand") return theme;
+  const c = color === "accent" ? theme.accent : color;
+  return { ...theme, primary: c, primaryDark: c };
+}
+
+type Action = NonNullable<Shown["action"]>;
+/** "package:<package_id>" points to a hospital service. Match the terminal's app list by id, then Android package, then name. */
+export function resolveService(a: Action, packages: MomentsFeed["packages"]): Action | null {
+  const m = /^(?:package|service):(.+)$/.exec(a.target);
+  if (!m) return a;
+  const ref = packages?.find((x) => x.package_id === m[1]);
+  if (!ref) return null;
+  const n = (v: string | null | undefined) => (v ?? "").trim().toLowerCase();
+  const en = ref.package_locale.find((l) => l.language_id === "en")?.locale_name;
+  const ar = ref.package_locale.find((l) => l.language_id === "ar")?.locale_name;
+  const list = getPackagesCache().filter((p) => p.type === ref.type);
+  const pkg = list.find((p) => String(p.id) === ref.package_id)
+    ?? (ref.package_name ? list.find((p) => p.packageName === ref.package_name) : undefined)
+    ?? list.find((p) => (!!en && n(p.nameEn) === n(en)) || (!!ar && p.nameAr === ar));
+  if (ref.type === "APK") { const name = pkg?.packageName ?? ref.package_name; return name ? { ...a, kind: "apk", target: name } : null; }
+  if (ref.type === "PDF") return pkg?.pdfUrl ? { ...a, kind: "pdf", target: pkg.pdfUrl } : null;
+  const url = pkg?.url || ref.url;
+  return url ? { ...a, kind: "url", target: url } : null;
+}
+
 function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
   const { theme } = useTheme();
   const { t, locale } = useLocale();
@@ -207,6 +252,22 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
 
   const team = isGuest ? [] : careTeam.filter((m) => m.visible).slice(0, 2);
   const people = team.map((m) => ({ name: t(m.nameKey), role: t(m.roleKey), photo: m.img }));
+  // Who is the nurse and who is the doctor, by role rather than by order.
+  const nurse = team.find((m) => /nurse/i.test(m.roleKey));
+  const doctor = team.find((m) => /doctor|physician/i.test(m.roleKey));
+  // Photos come from the hospital's Staff photos list: by staff ID, else by name; none → initials.
+  const listed = (id: string, name: string) => {
+    const s = feed.staff?.find((x) => (id && x.staff_id === id) || (name && (x.name.en === name || x.name.ar === name)));
+    return s ? { name: s.name[lang] || s.name.en, photo: s.photo } : null;
+  };
+  const nurseName = nurse ? t(nurse.nameKey) : "";
+  const doctorName = doctor ? t(doctor.nameKey) : "";
+  const nurseListed = nurse ? listed(nurse.id, nurseName) : null;
+  const doctorListed = doctor ? listed(doctor.id, doctorName) : null;
+  const staff = {
+    nurseName: nurseListed?.name || nurseName, nurseImage: nurseListed?.photo || nurse?.img || "", nurseId: nurse?.id ?? "",
+    doctorName: doctorListed?.name || doctorName, doctorImage: doctorListed?.photo || doctor?.img || "", doctorId: doctor?.id ?? "",
+  };
   const discharge = isGuest ? null : parseDay(displayDischarge);
   const dischargeIn = discharge ? daysBetween(now, discharge) : -1;
   const status = getPrayerStatus(now, theme.location);
@@ -216,31 +277,63 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
   for (const m of feed.moments) {
     const type = feed.cardTypes.find((x) => x.id === m.card_type_id);
     if (!type || !m.active || !m.platforms.includes("bedside") || !type.platforms_allowed.includes("bedside")) continue;
-    if (m.wards.length) continue;
+    if (m.wards.length || m.groups?.length) continue; // this screen does not know its ward or device groups yet
     const d = type.definition;
     let badge: BadgeView | undefined;
     let prayerName = "";
     let minutes = 0;
+    let fixed: { title: string; subtitle: string } | null = null;
+    let countdown = "";
 
     if (type.source === "his") {
       if (isGuest) continue;
-      if (type.layout === "people") { if (!people.length) continue; }
-      else if (d.trigger?.his_event === "A16") { if (!discharge || dischargeIn !== 1) continue; }
-      else continue;
+      const tr = d.trigger;
+      // Values a condition can use, from what this screen knows about the patient.
+      const vars = {
+        patientName: displayName, room: displayRoom, dischargeInDays: dischargeIn >= 0 ? dischargeIn : "",
+        dischargeDate: discharge ? `${discharge.getFullYear()}-${String(discharge.getMonth() + 1).padStart(2, "0")}-${String(discharge.getDate()).padStart(2, "0")}` : "", nurseName: staff.nurseName, doctorName: staff.doctorName, nurseId: staff.nurseId, doctorId: staff.doctorId,
+      };
+      if (tr && !evalCondition(tr.condition, vars)) continue;
+      if (type.layout === "people") { if (!d.people?.length && !people.length) continue; }
+      else if (tr?.start === "time") { if (!timeTriggerOn(tr, now, m.id)) continue; }
+      else if (tr?.his_event === "A16") { if (!discharge || dischargeIn !== 1) continue; }
+      else continue; // other hospital events need the event stream, which this screen doesn't receive yet
     } else if (type.source === "adhan-api") {
-      const p = d.prayer;
-      if (!p) continue;
+      // Standard card: fixed window and wording; the hospital only turns it on.
+      const p = { prayers: d.prayer?.prayers ?? [], show_before_min: PRAYER_BEFORE, show_for_min: PRAYER_AFTER };
       const toNext = Math.floor((status.targetTime.getTime() - now.getTime()) / 60_000);
       const since = Math.floor((now.getTime() - status.currentTime.getTime()) / 60_000);
       const hit = toNext >= 0 && toNext <= p.show_before_min
         ? { key: status.next === Prayer.None ? Prayer.Fajr : status.next, at: status.targetTime, minutes: toNext }
         : status.current !== Prayer.None && since >= 0 && since < p.show_for_min
           ? { key: status.current, at: status.currentTime, minutes: 0 } : null;
-      if (!hit || !p.prayers.some((k) => PRAYER_KEY[k] === hit.key)) continue;
+      if (!hit || (p.prayers.length && !p.prayers.some((k) => PRAYER_KEY[k] === hit.key))) continue;
       const raw = t(PRAYER_NAMES[hit.key]);
       prayerName = locale === "en" ? raw.charAt(0) + raw.slice(1).toLowerCase() : raw;
       minutes = hit.minutes;
       badge = { icon: Moon, big: prayerTimeParts(hit.at, locale, t).time, small: prayerName };
+      fixed = hit.minutes > 0
+        ? { title: (TEXT.prayerIn[lang] || TEXT.prayerIn.en).replace("{prayer}", prayerName).replace("{minutes}", localizeDigits(String(minutes), locale)), subtitle: (TEXT.prayerSub[lang] || TEXT.prayerSub.en) }
+        : { title: (TEXT.prayerNow[lang] || TEXT.prayerNow.en).replace("{prayer}", prayerName), subtitle: (TEXT.prayerSince[lang] || TEXT.prayerSince.en).replace("{minutes}", minutesText(Math.max(1, since), locale)) };
+    } else if (type.source === "third-party") {
+      // Time from the published API values for today; for a prayer with none, this screen's own calculation.
+      const a = d.api; if (!a) continue;
+      let at = /^\d{1,2}:\d{2}$/.test(a.time_var) ? a.time_var : (feed.api_values?.[a.api_id]?.[today]?.[a.time_var] ?? "").match(/\d{1,2}:\d{2}/)?.[0] ?? "";
+      const key = (a.time_var.split(".").pop() ?? "").toLowerCase();
+      if (!at && ["fajr", "dhuhr", "asr", "maghrib", "isha"].includes(key)) {
+        const local = (getPrayerTimes(now, theme.location) as unknown as Record<string, Date>)[key];
+        if (local) at = `${local.getHours()}:${String(local.getMinutes()).padStart(2, "0")}`;
+      }
+      if (!at) continue;
+      const atMin = hm(at);
+      const from = atMin + a.offset_min, to = from + a.show_for_min;
+      if (!inWindow(minute, ((from % 1440) + 1440) % 1440, ((to % 1440) + 1440) % 1440)) continue;
+      const left = atMin - minute;
+      const n = Math.abs(left);
+      countdown = n === 0 ? (TEXT.now[lang] || TEXT.now.en)
+        : (left > 0 ? (TEXT.inMinutes[lang] || TEXT.inMinutes.en) : (TEXT.sinceMinutes[lang] || TEXT.sinceMinutes.en)).replace("{minutes}", minutesText(n, locale));
+      const when = new Date(now); when.setHours(Math.floor(atMin / 60), atMin % 60, 0, 0);
+      if ((m.badge ?? d.defaults.badge) === "time" || (m.badge ?? d.defaults.badge) === "prayer") badge = { icon: type.group ? Moon : Clock, big: prayerTimeParts(when, locale, t).time };
     } else if (type.source === "external-feed") {
       continue;
     } else {
@@ -255,23 +348,26 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
       if (!inWindow(minute, ((from % 1440) + 1440) % 1440, ((to % 1440) + 1440) % 1440)) continue;
       const when = new Date(now);
       when.setHours(Math.floor(at / 60), at % 60, 0, 0);
-      if (d.defaults.badge === "time") badge = { icon: Clock, big: prayerTimeParts(when, locale, t).time };
+      if ((m.badge ?? d.defaults.badge) === "time") badge = { icon: Clock, big: prayerTimeParts(when, locale, t).time };
     }
 
-    if (!badge && d.defaults.badge === "event-date" && discharge) {
+    if (!badge && (m.badge ?? d.defaults.badge) === "event-date" && discharge) {
       const weekday = discharge.toLocaleDateString(loc, { weekday: "long" });
-      badge = { icon: Home, big: discharge.toLocaleDateString(loc, { day: "numeric" }), small: `${weekday} · ${discharge.toLocaleDateString(loc, { month: "long" })}` };
-    } else if (!badge && d.defaults.badge === "today") {
-      badge = { icon: CalendarDays, big: now.toLocaleDateString(loc, { day: "numeric" }), small: `${now.toLocaleDateString(loc, { weekday: "long" })} · ${now.toLocaleDateString(loc, { month: "long" })}` };
+      badge = { icon: Home, big: discharge.toLocaleDateString(loc, { day: "numeric" }), pre: `${weekday} ·`, small: discharge.toLocaleDateString(loc, { month: "long" }) };
+    } else if (!badge && (m.badge ?? d.defaults.badge) === "today") {
+      badge = { icon: CalendarDays, big: now.toLocaleDateString(loc, { day: "numeric" }), pre: `${now.toLocaleDateString(loc, { weekday: "long" })} ·`, small: now.toLocaleDateString(loc, { month: "long" }) };
+    } else if (!badge && (m.badge ?? d.defaults.badge) === "name") {
+      const name = m.name?.[lang] || type.name?.[lang] || m.name?.en || type.name?.en || "";
+      if (name) badge = { icon: Tag, big: name };
     }
 
     // The dashboard's tokens, filled from this screen's own record.
+    const cta = m.cta ?? d.defaults.cta;
     const text = (own: Partial<Tri> | undefined, def: Partial<Tri> | undefined) =>
       (own?.[lang] || def?.[lang] || own?.en || def?.en || "")
         .replace(/\{patientName\}/g, displayName)
         .replace(/\{room\}/g, localizeDigits(displayRoom, locale))
-        .replace(/\{nurseName\}/g, people[0]?.name ?? "")
-        .replace(/\{doctorName\}/g, people[1]?.name ?? "")
+        .replace(/\{(nurseName|nurseImage|nurseId|doctorName|doctorImage|doctorId)\}/g, (_, k: keyof typeof staff) => staff[k])
         .replace(/\{dischargeDate\}/g, discharge ? discharge.toLocaleDateString(loc, { day: "numeric", month: "long" }) : "")
         .replace(/\{prayer\}/g, prayerName)
         .replace(/\{minutes\}/g, localizeDigits(String(minutes), locale))
@@ -279,25 +375,64 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
         .replace(/[\s،,]+$/, "")
         .trim();
 
+    // People card: each person from the card's slots; empty names are left out, and with nobody the card is skipped.
+    const shownPeople = type.layout !== "people" ? undefined
+      : d.people?.length
+        ? d.people.map((p) => ({ name: text(p.name, p.name).trim(), role: text(p.role, p.role).trim(), photo: text({ en: p.image }, { en: p.image }).trim() || undefined })).filter((p) => p.name)
+        : people;
+    if (shownPeople && !shownPeople.length) continue;
     out.push({
       rank: PRIORITY[m.priority] * 10 + (type.category === "automatic" ? 0 : 1),
       at: m.updated_at,
       shown: {
         id: m.id,
-        layout: type.layout === "people" ? "people" : "photo",
-        title: text(m.title, d.defaults.title),
-        subtitle: text(m.subtitle, d.defaults.subtitle),
-        image: m.image_url || d.defaults.image || undefined,
+        priority: m.priority,
+        layout: type.layout === "people" ? "people" : type.layout === "designed" && type.design ? "designed" : "photo",
+        design: type.design,
+        video: m.video_url || d.defaults.video || undefined,
+        title: fixed ? fixed.title : text(m.title, d.defaults.title).replace(/\{countdown\}/g, countdown),
+        subtitle: fixed ? fixed.subtitle : text(m.subtitle, d.defaults.subtitle).replace(/\{countdown\}/g, countdown),
+        images: m.images && Object.keys(m.images).length ? m.images : d.defaults.images,
+        image: pickImage(m.images && Object.keys(m.images).length ? m.images : d.defaults.images, "16:9", m.image_url || d.defaults.image || undefined),
+        color: m.color,
         badge,
-        people: type.layout === "people" ? people : undefined,
+        people: shownPeople,
+        action: cta && cta.type !== "none" && cta.target ? { type: cta.type, kind: cta.kind, target: cta.target, label: text(cta.label, cta.label) } : undefined,
       },
     });
   }
   return out.sort((a, b) => a.rank - b.rank || b.at.localeCompare(a.at)).map((x) => x.shown);
 }
 
-function useMoments(now: Date): Shown[] {
-  const fromFeed = useFeedMoments(useMomentsFeed(), now);
+/**
+ * Which moment is on screen. Each stays for its priority's rotation time, set in the
+ * dashboard (Moments → Rotation; minutes); "always" pins it: while any pinned moment is
+ * due only those show. No rotation published: MOMENT.rotateMs for every card.
+ */
+export function useMomentRotation(moments: Shown[]) {
+  const rotation = useMomentsFeed()?.settings?.rotation;
+  const time = (m: Shown) => (m.priority && rotation?.[m.priority]) || MOMENT.rotateMs / 60_000;
+  const pinned = moments.filter((m) => time(m) === "always");
+  const list = pinned.length ? pinned : moments;
+  const [index, setIndex] = useState(0);
+  const n = list.length;
+  const at = n ? index % n : 0;
+  const active = n ? list[at] : null;
+  const t = active ? time(active) : "always";
+  const ms = t === "always" ? MOMENT.rotateMs : t * 60_000;
+  // Restarts on every change, so a swipe gets a full turn before the next one.
+  useEffect(() => {
+    if (n < 2) return;
+    const id = setTimeout(() => setIndex((i) => i + 1), ms);
+    return () => clearTimeout(id);
+  }, [index, n, ms]);
+  const go = (step: number) => setIndex((i) => ((i % n) + step + n) % n);
+  return { list, at, active, go };
+}
+
+export function useMoments(now: Date): Shown[] {
+  const feed = useMomentsFeed();
+  const fromFeed = useFeedMoments(feed, now);
   const builtIn = useBuiltInMoments(now);
   return fromFeed ?? builtIn;
 }
@@ -328,8 +463,8 @@ function Avatar({ person, size }: { person: Person; size: number }) {
 }
 
 /** One moment at the card's own 675 × 380. */
-function MomentCard({ moment }: { moment: Shown }) {
-  const { theme } = useTheme();
+function MomentCard({ moment, onAction }: { moment: Shown; onAction: (a: NonNullable<Shown["action"]>) => void }) {
+  const theme = useCardTheme(moment.color);
   const { fontFamily, dir } = useLocale();
   const P = MOMENT.palette;
   const S = MOMENT.size;
@@ -348,10 +483,28 @@ function MomentCard({ moment }: { moment: Shown }) {
       {moment.title}
     </div>
   );
-  const subtitle = (size: string) => moment.subtitle && (
-    <div style={{ color: P.textSoft, fontSize: size, lineHeight: LEADING.compact, marginTop: SPACE[1], ...clamp(2) }}>
-      {moment.subtitle}
-    </div>
+  const action = moment.action;
+  const button = action && action.label && (
+    <button
+      type="button"
+      // Own the press, so it doesn't count as a tap toward closing the screen saver.
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+      onClick={(e) => { e.stopPropagation(); onAction(action); }}
+      style={{ alignSelf: "flex-start", marginTop: SPACE[2], padding: `${SPACE[1]} ${SPACE[3]}`, borderRadius: "999px", border: "none", background: theme.primary, color: P.text, fontFamily, fontSize: S.badgeBig, fontWeight: WEIGHT.bold, boxShadow: P.lift, cursor: "pointer" }}
+    >
+      {action.label}
+    </button>
+  );
+  const subtitle = (size: string) => (
+    <>
+      {moment.subtitle && (
+        <div style={{ color: P.textSoft, fontSize: size, lineHeight: LEADING.compact, marginTop: SPACE[1], ...clamp(2) }}>
+          {moment.subtitle}
+        </div>
+      )}
+      {button}
+    </>
   );
 
   if (moment.layout === "people") {
@@ -379,6 +532,44 @@ function MomentCard({ moment }: { moment: Shown }) {
   }
 
   const Icon = moment.badge?.icon;
+  if (moment.layout === "designed" && moment.design) {
+    // Positions and sizes come from the dashboard's layout designer (card pixels), not from this file.
+    const D = moment.design;
+    const col = (c: string) => (c === "brand" ? theme.primary : c);
+    return (
+      <div dir={dir} style={{ ...base, background: D.background === "color" ? col(D.color) : P.photoBase }}>
+        {D.background === "image" && moment.image && <CardPhoto key={moment.image} src={moment.image} />}
+        {D.background === "video" && moment.video && (
+          <video key={moment.video} src={moment.video} autoPlay muted loop playsInline className="absolute inset-0" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        )}
+        {D.background !== "color" && D.shade > 0 && <div className="absolute inset-0" style={{ background: `rgba(8,12,20,${D.shade})` }} />}
+        {D.boxes.filter((b) => b.show).map((b) => {
+          const pos: CSSProperties = { position: "absolute", left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, display: "flex",
+            justifyContent: b.align === "center" ? "center" : b.align === "end" ? "flex-end" : "flex-start", textAlign: b.align === "center" ? "center" : b.align };
+          if (b.key === "title") return moment.title ? <div key={b.key} style={pos}><div style={{ color: col(b.color), fontSize: b.size, fontWeight: WEIGHT.bold, lineHeight: LEADING.tight, ...clamp(2) }}>{moment.title}</div></div> : null;
+          if (b.key === "subtitle") return moment.subtitle ? <div key={b.key} style={pos}><div style={{ color: col(b.color), fontSize: b.size, lineHeight: LEADING.compact, ...clamp(2) }}>{moment.subtitle}</div></div> : null;
+          if (b.key === "badge") return moment.badge && Icon ? (
+            <div key={b.key} style={pos}>
+              <div className="flex items-center" style={{ gap: SPACE[1], height: b.size * 2, padding: `0 ${b.size * 0.8}px`, borderRadius: "999px", background: theme.primary, color: col(b.color), boxShadow: P.lift }}>
+                <Icon size={b.size * 0.9} />
+                {moment.badge.pre && <span style={{ fontSize: b.size * 0.75, fontWeight: WEIGHT.medium }}>{moment.badge.pre}</span>}
+                <span style={{ fontSize: b.size, fontWeight: WEIGHT.bold }}>{moment.badge.big}</span>
+                {moment.badge.small && <span style={{ fontSize: b.size * 0.75, fontWeight: WEIGHT.medium }}>{moment.badge.small}</span>}
+              </div>
+            </div>
+          ) : null;
+          return action && action.label ? (
+            <div key={b.key} style={pos}>
+              <button type="button" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onAction(action); }}
+                style={{ padding: `${SPACE[1]} ${SPACE[3]}`, borderRadius: "999px", border: "none", background: col(b.color), color: P.text, fontFamily, fontSize: b.size, fontWeight: WEIGHT.bold, boxShadow: P.lift, cursor: "pointer" }}>
+                {action.label}
+              </button>
+            </div>
+          ) : null;
+        })}
+      </div>
+    );
+  }
   return (
     <div dir={dir} style={{ ...base, background: P.photoBase }}>
       {moment.image && <CardPhoto key={moment.image} src={moment.image} />}
@@ -399,6 +590,7 @@ function MomentCard({ moment }: { moment: Shown }) {
           }}
         >
           <Icon size={S.badgeIcon} />
+          {moment.badge.pre && <span style={{ fontSize: S.badgeSmall, fontWeight: WEIGHT.medium }}>{moment.badge.pre}</span>}
           <span style={{ fontSize: S.badgeBig, fontWeight: WEIGHT.bold }}>{moment.badge.big}</span>
           {moment.badge.small && <span style={{ fontSize: S.badgeSmall, fontWeight: WEIGHT.medium }}>{moment.badge.small}</span>}
         </div>
@@ -420,7 +612,31 @@ function CardPhoto({ src }: { src: string }) {
   );
 }
 
-export function MomentsScreenSaver({ onClose }: { onClose: () => void }) {
+/** Full-screen image, video, PDF or web page opened from a card's action. */
+function ActionViewer({ action, onClose }: { action: NonNullable<Shown["action"]>; onClose: () => void }) {
+  const isVideo = action.kind === "video" || action.kind === "live";
+  const isImage = action.kind === "image";
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+  return (
+    <div className="absolute inset-0 z-10 flex items-center justify-center" style={{ background: AMBIENT.palette.background }}
+      onPointerDown={stop} onPointerUp={stop} onPointerMove={stop}>
+      {isVideo || isImage
+        ? isVideo
+          ? <video src={action.target} autoPlay controls playsInline style={{ maxWidth: "100%", maxHeight: "100%" }} />
+          : <img src={action.target} alt="" draggable={false} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+        : <iframe src={action.target} title={action.label} style={{ width: "100%", height: "100%", border: "none", background: "#fff" }} />}
+      <button type="button" onClick={onClose} aria-label="Close"
+        className="absolute flex items-center justify-center"
+        style={{ top: SPACE[4], insetInlineEnd: SPACE[4], width: "64px", height: "64px", borderRadius: "999px", border: "none", background: AMBIENT.palette.clock, color: AMBIENT.palette.background, cursor: "pointer" }}>
+        <X size={32} />
+      </button>
+    </div>
+  );
+}
+
+export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void; onService?: (key: string) => void }) {
+  const packages = useMomentsFeed()?.packages;
+  const [viewer, setViewer] = useState<NonNullable<Shown["action"]> | null>(null);
   const { theme } = useTheme();
   const { t, locale, fontFamily, dir } = useLocale();
   const { portrait, width } = useCanvasSize();
@@ -437,14 +653,7 @@ export function MomentsScreenSaver({ onClose }: { onClose: () => void }) {
     return () => clearInterval(id);
   }, []);
 
-  const moments = useMoments(now);
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    if (moments.length < 2) return;
-    const id = setInterval(() => setIndex((i) => i + 1), MOMENT.rotateMs);
-    return () => clearInterval(id);
-  }, [moments.length]);
-  const active = moments.length ? moments[index % moments.length] : null;
+  const { list: moments, at: index, active } = useMomentRotation(useMoments(now));
 
   /* Exit, as on the ambient screensaver: a second tap within DOUBLE_TAP_MS,
      or a swipe. The close waits a turn so the click that follows the
@@ -558,7 +767,14 @@ export function MomentsScreenSaver({ onClose }: { onClose: () => void }) {
                   className="absolute inset-0"
                 >
                   <div style={{ width: MOMENT.card.width, height: MOMENT.card.height, transform: `scale(${scale})`, transformOrigin: "top left", position: "absolute", top: 0, left: 0 }}>
-                    <MomentCard moment={active} />
+                    <MomentCard moment={active} onAction={(raw) => {
+                      const a = resolveService(raw, packages);
+                      if (!a) return;
+                      if (a.type === "screen") { onService?.(a.target); close(); }
+                      else if (a.kind === "apk") { apps.launch(a.target); close(); }
+                      else if (a.kind === "udp" || (a.kind === "live" && isAndroidApp())) { iptv.play({ id: 0, name: a.label, url: a.target } as IptvChannel); close(); }
+                      else setViewer(a);
+                    }} />
                   </div>
                 </motion.div>
               </AnimatePresence>
@@ -569,10 +785,10 @@ export function MomentsScreenSaver({ onClose }: { onClose: () => void }) {
                   <span
                     key={m.id}
                     style={{
-                      width: i === index % moments.length ? SPACE[4] : "10px",
+                      width: i === index ? SPACE[4] : "10px",
                       height: "10px",
                       borderRadius: "999px",
-                      background: i === index % moments.length ? theme.primary : MOMENT.palette.dot,
+                      background: i === index ? theme.primary : MOMENT.palette.dot,
                       transition: "width 0.4s ease",
                     }}
                   />
@@ -586,6 +802,15 @@ export function MomentsScreenSaver({ onClose }: { onClose: () => void }) {
       <div className="absolute inset-x-0 text-center" style={{ bottom: SPACE[5], fontSize: TYPE_SCALE.md, color: palette.subtle }}>
         {t("screensaver.exitHint")}
       </div>
+      {viewer && <ActionViewer action={viewer} onClose={() => setViewer(null)} />}
     </div>
   );
+}
+
+/** "1 minute", "5 minutes"; Arabic: دقيقة / دقيقتان / دقائق / دقيقة. */
+function minutesText(n: number, locale: string): string {
+  const d = localizeDigits(String(n), locale);
+  if (locale === "ar") return n === 1 ? "دقيقة" : n === 2 ? "دقيقتين" : n >= 3 && n <= 10 ? `${d} دقائق` : `${d} دقيقة`;
+  if (locale === "ur") return `${d} منٹ`;
+  return n === 1 ? "1 minute" : `${d} minutes`;
 }

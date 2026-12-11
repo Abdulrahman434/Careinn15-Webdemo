@@ -35,6 +35,61 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.33.0",
+    date: "2026-12-11",
+    changes: [
+      { type: "improved", area: "Live TV", text: "Every channel now shows its logo, using the new channel logos, and any channel without one shows the CareInn logo." },
+      { type: "new", area: "Live TV", text: "More channels in the preview line-up, such as Thmanyah, Euronews, France 24 and MBC Persia." },
+    ],
+  },
+  {
+    version: "1.32.0",
+    date: "2026-12-11",
+    changes: [
+      { type: "improved", area: "Screen saver", text: "Each prayer has its own Moments card, timed from the prayer times the dashboard publishes; with none, the screen works them out itself." },
+      { type: "improved", area: "Screen saver", text: "Prayer cards count down: \"in 7 minutes\", then \"now\", then \"since 3 minutes\"." },
+    ],
+  },
+  {
+    version: "1.31.0",
+    date: "2026-12-11",
+    changes: [
+      { type: "improved", area: "Home", text: "The Layout 5 Moments card shows the wide (3:1) image when the hospital uploaded one." },
+      { type: "improved", area: "Screen saver", text: "Moments cards show the 16:9 image, or the closest shape uploaded." },
+    ],
+  },
+  {
+    version: "1.30.0",
+    date: "2026-12-11",
+    changes: [
+      { type: "new", area: "Screen saver", text: "Moments cards follow the conditions set in the dashboard, such as days until discharge or room." },
+      { type: "new", area: "Screen saver", text: "Moments cards set to a time show in their window: daily, on chosen weekdays, on a date range, or once per stay." },
+    ],
+  },
+  {
+    version: "1.29.1",
+    date: "2026-12-11",
+    changes: [
+      { type: "improved", area: "Screen saver", text: "The card-name badge shows the name the hospital gave the card." },
+    ],
+  },
+  {
+    version: "1.29.0",
+    date: "2026-12-11",
+    changes: [
+      { type: "improved", area: "Screen saver", text: "Each Moments card shows the badge the hospital chose for it, including the card's name." },
+    ],
+  },
+  {
+    version: "1.28.0",
+    date: "2026-12-11",
+    changes: [
+      { type: "new", area: "Moments", text: "Moments follow the rotation time the hospital sets per priority (Critical, High, Medium, Low) in the dashboard; an Always on moment stays on screen while it is due." },
+      { type: "new", area: "Home", text: "In Layout 5's simpler look, tapping Asr swaps the services row with the Entertainment & Apps and Patient Education cards; the choice is kept on the device." },
+      { type: "improved", area: "Home", text: "The Quran shortcut is replaced by IPTV on every site for now." },
+    ],
+  },
+  {
     version: "1.27.0",
     date: "2026-12-11",
     changes: [
@@ -54,6 +109,9 @@ export const RELEASES: Release[] = [
       { type: "improved", area: "Home", text: "The reel is in English, Arabic and Urdu, and mirrors for Arabic." },
       { type: "improved", area: "Home", text: "Screen pictures are a third of their old size in memory, and the reel drops to a still frame if the screen runs short." },
       { type: "fixed", area: "Login", text: "Removed an old welcome slideshow that could never open and pointed at missing files." },
+      { type: "new", area: "Home", text: "Layout 5 (Moments Layout): Layout 1 with a large Moments card on top that rotates the Moments due now; it disappears when there are none." },
+      { type: "new", area: "Home", text: "In Layout 5, tapping Fajr switches to a simpler look: services on top, then Entertainment & Apps and Patient Education; the choice is kept on the device." },
+      { type: "improved", area: "Screen saver", text: "Moments cards can be designed in the dashboard, open a service when tapped, and show staff photos from the hospital list." },
     ],
   },
   {

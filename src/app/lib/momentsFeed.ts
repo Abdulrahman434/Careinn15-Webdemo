@@ -21,30 +21,79 @@ const CACHE_KEY = "careinn-moments-feed";
 export type Lang = "en" | "ar" | "ur";
 export type Tri = Partial<Record<Lang, string>>;
 
+/** A card drawn in the dashboard's layout designer: background plus pieces placed in % of the card. */
+export interface FeedDesign {
+  background: "image" | "video" | "color";
+  color: string;
+  shade: number;
+  boxes: { key: "title" | "subtitle" | "badge" | "action"; show: boolean; x: number; y: number; w: number; size: number; align: "start" | "center" | "end"; color: string }[];
+}
+
 export interface FeedCardType {
   id: string;
+  /** The card's name in each language; the "name" badge shows it. */
+  name?: Tri;
+  /** Only for layout "designed". */
+  design?: FeedDesign;
   category: "automatic" | "scheduled";
   layout: string;
-  source: "manual-schedule" | "recurrence" | "adhan-api" | "his" | "external-feed";
+  source: "manual-schedule" | "recurrence" | "adhan-api" | "his" | "external-feed" | "third-party";
+  /** Cards listed and switched together, e.g. "Prayer times". */
+  group?: string;
   platforms_allowed: string[];
   definition: {
-    trigger?: { his_event: string };
+    /** Source "third-party": shows around the time in a data API variable. offset_min < 0 = before, 0 = at, > 0 = after. */
+    api?: { api_id: string; time_var: string; offset_min: number; show_for_min: number };
+    trigger?: {
+      his_event: string;
+      /** event = when the event arrives; time = a fixed window each day (or on dates). */
+      start?: "event" | "time";
+      at?: string; end?: string;
+      repeat?: "daily" | "weekly" | "date" | "once";
+      days?: number[]; date?: string; date_end?: string;
+      /** e.g. "{dischargeInDays} = 1 & {room} != 12"; empty = always. */
+      condition?: string;
+      cancel_on?: string[];
+      cancel_condition?: string;
+    };
     timing?: { time: string; days_of_week: number[]; show_before_min: number; show_for_min: number };
     prayer?: { prayers: string[]; show_before_min: number; show_for_min: number };
-    defaults: { title: Tri; subtitle: Tri; image: string; badge: "none" | "event-date" | "today" | "prayer" | "time" };
+    defaults: { title: Tri; subtitle: Tri; image: string; images?: ImageSet; badge: "none" | "event-date" | "today" | "prayer" | "time" | "name"; cta?: FeedCta; video?: string };
+    /** People card: up to two people; a person whose name comes back empty is left out. */
+    people?: { name: Tri; role: Tri; image: string }[];
   };
+}
+
+/** A card's one action. screen = open a CareInn service by key (careme, call, meal-ordering, …). */
+export interface FeedCta {
+  type: "none" | "screen" | "service" | "stream";
+  kind?: "apk" | "url" | "pdf" | "image" | "udp" | "live" | "video";
+  target: string;
+  label: Tri;
 }
 
 export interface FeedMoment {
   id: string;
   card_type_id: string;
   active: boolean;
-  priority: "high" | "normal" | "low";
+  priority: "critical" | "high" | "normal" | "low";
   platforms: string[];
   wards: string[];
+  /** Device groups this moment shows on; empty = every screen. */
+  groups?: string[];
   title: Tri;
   subtitle: Tri;
   image_url: string | null;
+  /** Images by shape ("16:9", "4:3", "3:1", "3:4", "9:16", "1:3"); any one fills the others. */
+  images?: ImageSet;
+  video_url?: string | null;
+  /** The hospital's badge for this moment; falls back to the card's. */
+  badge?: "none" | "event-date" | "today" | "prayer" | "time" | "name";
+  /** The hospital's own name for the card, for the "name" badge. */
+  name?: Tri;
+  cta?: FeedCta | null;
+  /** "brand" (default), "accent" or a hex colour. */
+  color?: string;
   time?: string;
   days_of_week?: number[];
   start_date?: string | null;
@@ -57,9 +106,15 @@ export interface FeedMoment {
 export interface MomentsFeed {
   site: string;
   published_at: string;
-  settings: { quiet_hours_start: string; quiet_hours_end: string } | null;
+  settings: { quiet_hours_start: string; quiet_hours_end: string; nurse_role_codes?: string[]; rotation?: Partial<Record<FeedMoment["priority"], number | "always">> } | null;
+  /** The hospital's staff photos, by the staff ID the hospital system sends. */
+  /** Hospital services in the production portal's package shape; an action opens one with target "package:<package_id>". */
+  packages?: { package_id: string; package_name: string | null; type: "APK" | "URL" | "PDF"; url: string | null; package_locale: { language_id: "en" | "ar"; locale_name: string }[] }[];
+  staff?: { staff_id: string; role: "doctor" | "nurse" | "other"; name: Tri; photo: string }[];
   cardTypes: FeedCardType[];
   moments: FeedMoment[];
+  /** Data API values by API, then day (YYYY-MM-DD), then variable, e.g. api_values["api-aladhan"]["2026-12-11"]["data.timings.Isha"] = "19:07". */
+  api_values?: Record<string, Record<string, Record<string, string>>>;
 }
 
 const headers = () => ({ apikey: KEY!, Authorization: `Bearer ${KEY}` });
@@ -134,4 +189,14 @@ export function useMomentsFeed(): MomentsFeed | null {
     return () => { listeners.delete(setF); };
   }, []);
   return f;
+}
+
+export type ImageSet = Partial<Record<string, string>>;
+const RATIO: Record<string, number> = { "16:9": 16 / 9, "4:3": 4 / 3, "3:1": 3, "3:4": 3 / 4, "9:16": 9 / 16, "1:3": 1 / 3 };
+/** The image for a shape: the one uploaded for it, else the closest shape uploaded, else the fallback. */
+export function pickImage(set: ImageSet | undefined, want: string, fallback?: string): string | undefined {
+  const have = Object.keys(set ?? {}).filter((k) => set![k] && RATIO[k]);
+  if (!have.length) return fallback;
+  have.sort((a, b) => Math.abs(Math.log(RATIO[a] / RATIO[want])) - Math.abs(Math.log(RATIO[b] / RATIO[want])));
+  return set![have[0]];
 }
