@@ -35,6 +35,14 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.31.0",
+    date: "2026-12-11",
+    changes: [
+      { type: "improved", area: "Home", text: "The Layout 5 Moments card shows the wide (3:1) image when the hospital uploaded one." },
+      { type: "improved", area: "Screen saver", text: "Moments cards show the 16:9 image, or the closest shape uploaded." },
+    ],
+  },
+  {
     version: "1.30.0",
     date: "2026-12-11",
     changes: [
