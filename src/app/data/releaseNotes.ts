@@ -35,6 +35,15 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.34.0",
+    date: "2026-12-13",
+    changes: [
+      { type: "new", area: "Settings", text: "Site key: links this screen to its hospital, so the dashboard sees it live and its Moments come from that hospital." },
+      { type: "new", area: "Dashboard link", text: "The screen reports online, in use or screen saver, patient admitted and the patient's first sign-in." },
+      { type: "new", area: "Dashboard link", text: "Exact time in each app, CareInn screen, TV channel and PDF, sent when the dashboard asks with Sync." },
+    ],
+  },
+  {
     version: "1.33.0",
     date: "2026-12-11",
     changes: [
