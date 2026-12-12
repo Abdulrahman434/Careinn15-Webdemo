@@ -31,10 +31,12 @@ const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.st
 export const getSiteKey = () => localStorage.getItem(SITE_KEY) ?? "";
 export const getLinkedSite = () => localStorage.getItem(SITE) ?? "";
 
+/** Same serial the device registry uses (admin → Device Inventory). */
 function serial(): string {
-  const s = getDeviceInfo()?.serial;
-  if (s) return s;
-  const test = new URLSearchParams(location.search).get("remote-test");
+  const info = getDeviceInfo();
+  if (info?.serial) return info.serial;
+  if (isAndroidApp() && info?.androidId) return info.androidId;
+  const test = new URLSearchParams(location.search).get("remote-test") || sessionStorage.getItem("careinn-remote-test");
   return test || (isAndroidApp() ? "unknown" : "browser");
 }
 
@@ -64,7 +66,25 @@ export async function linkSite(key: string): Promise<string> {
   return res.site;
 }
 
-export function unlinkSite() { localStorage.removeItem(SITE_KEY); localStorage.removeItem(SITE); }
+export function unlinkSite() { localStorage.removeItem(SITE_KEY); localStorage.removeItem(SITE); ws?.close(); }
+
+/**
+ * Automatic registration: the tablet reports itself to the registry on first open; once an
+ * admin marks it Registered in Device Inventory, the server hands over that site's key.
+ * The site comes from the registry, whatever hospital is chosen on the tablet.
+ */
+async function claim() {
+  if (getSiteKey() || serial() === "browser" || serial() === "unknown") return;
+  try {
+    const r = await rpc<{ status: string; site?: string; key?: string }>("tablet_claim", { p_serial: serial() });
+    if (r?.status !== "registered" || !r.key || !r.site) return;
+    localStorage.setItem(SITE_KEY, r.key);
+    localStorage.setItem(SITE, r.site);
+    window.dispatchEvent(new CustomEvent("careinn-site-linked", { detail: { site: r.site } }));
+    void heartbeat();
+    listen();
+  } catch { /* offline: try again next round */ }
+}
 
 // ── Usage spans ──────────────────────────────────────────────────────────────
 type Open = Record<string, { kind: UsageKind; name: string; package: string; start: number; seen: number }>;
@@ -172,7 +192,11 @@ async function heartbeat() {
       p_first_login_at: fl && fl.ref === admitRef ? fl.at : null, p_room: room,
       p_app_version: (() => { try { return JSON.parse(window.AndroidSystem?.getAppVersion?.() || "{}").versionName ?? null; } catch { return null; } })(),
     });
-  } catch { /* offline: the dashboard shows it offline after 90 s */ }
+  } catch (e) {
+    // The site key was replaced or the tablet moved site: drop it and ask again.
+    if (/key/i.test(String((e as Error)?.message))) { unlinkSite(); void claim(); }
+    /* otherwise offline: the dashboard shows it offline after 90 s */
+  }
 }
 
 // ── Sync requests from the dashboard ─────────────────────────────────────────
@@ -204,7 +228,8 @@ export function startTabletLink() {
   started = true;
   closeStale();
   try { window.AndroidSystem?.hasUsageAccess?.(); } catch { /* old app */ }
-  if (getSiteKey()) { void heartbeat(); listen(); }
+  if (getSiteKey()) { void heartbeat(); listen(); } else void claim();
+  window.setInterval(() => void claim(), 60_000);
   // TV: the native player reports every channel change (including zapping on the remote) and the stop.
   let tv: (() => void) | null = null;
   window.addEventListener("iptv-playing", (e) => {

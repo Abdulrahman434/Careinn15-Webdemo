@@ -16,6 +16,7 @@
  * Off unless VITE_POC_SUPABASE_URL and VITE_POC_SUPABASE_ANON_KEY are set at build time.
  * Site defaults to "org-demo" (VITE_POC_SITE). Demo devices only.
  */
+import { getLinkedSite } from "./tabletLink";
 import { brightness, getDeviceInfo, getNativeAppVersion, isAndroidApp, remote, UI_VERSION, volume } from "../utils/androidBridge";
 
 const URL_ = import.meta.env.VITE_POC_SUPABASE_URL as string | undefined;
@@ -47,13 +48,18 @@ function deviceDetails() {
   };
 }
 
-/** Insert or refresh this device in the shared registry (keeps an admin-set status). */
+/** Add this device to the shared registry on first open, then refresh its details.
+ *  The site and status are the admin's: only a new row gets the default site. */
 function upsertRegistry(serial: string) {
+  const headers = { apikey: KEY!, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" };
+  const now = new Date().toISOString();
   fetch(`${URL_}/rest/v1/devices?on_conflict=serial`, {
-    method: "POST",
-    headers: { apikey: KEY!, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({ serial, site: SITE, info: deviceDetails(), last_seen: new Date().toISOString() }),
-  }).catch(() => { /* offline — next heartbeat retries */ });
+    method: "POST", headers: { ...headers, Prefer: "resolution=ignore-duplicates,return=minimal" },
+    body: JSON.stringify({ serial, site: SITE, info: deviceDetails(), last_seen: now }),
+  }).then(() => fetch(`${URL_}/rest/v1/devices?serial=eq.${encodeURIComponent(serial)}`, {
+    method: "PATCH", headers: { ...headers, Prefer: "return=minimal" },
+    body: JSON.stringify({ info: deviceDetails(), last_seen: now }),
+  })).catch(() => { /* offline — next heartbeat retries */ });
 }
 
 /** Fallback "screenshot" when the APK can't capture: a status card of this terminal. */
@@ -80,7 +86,9 @@ export function startRemoteLink(): void {
   const found = deviceSerial();
   if (!found) return; // plain web visitor — not a device
   const serial = found;
-  const topic = `realtime:careinn-devices:${SITE}`;
+  // The site the admin registered this tablet to; until then the default demo site.
+  let topic = `realtime:careinn-devices:${getLinkedSite() || SITE}`;
+  window.addEventListener("careinn-site-linked", () => ws?.close()); // reconnect on the new site
   let ws: WebSocket | null = null;
   let ref = 0;
   let joinRef = "";
@@ -121,6 +129,7 @@ export function startRemoteLink(): void {
 
   const connect = () => {
     const url = `${URL_.replace(/^http/, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(KEY)}&vsn=1.0.0`;
+    topic = `realtime:careinn-devices:${getLinkedSite() || SITE}`;
     ws = new WebSocket(url);
     ws.onopen = () => {
       joinRef = String(++ref);
