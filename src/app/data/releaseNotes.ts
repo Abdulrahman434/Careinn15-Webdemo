@@ -35,6 +35,14 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.33.0",
+    date: "2026-12-11",
+    changes: [
+      { type: "improved", area: "Live TV", text: "Every channel now shows its logo, using the new channel logos, and any channel without one shows the CareInn logo." },
+      { type: "new", area: "Live TV", text: "More channels in the preview line-up, such as Thmanyah, Euronews, France 24 and MBC Persia." },
+    ],
+  },
+  {
     version: "1.32.0",
     date: "2026-12-11",
     changes: [
