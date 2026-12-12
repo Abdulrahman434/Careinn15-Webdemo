@@ -702,6 +702,18 @@ const translations: Record<string, TranslationEntry> = {
   "caremed.edu.medications": { en: "Questions About\nMedications", ar: "أسئلة بخصوص\nالأدوية", ur: "ادویات کے متعلق سوالات" },
 
   /* ─── Burjeel Education Items ─── */
+  "burjeel.edu.diabetes": { en: "Living with Diabetes", ar: "التعايش مع السكري", ur: "ذیابیطس کے ساتھ زندگی" },
+  "burjeel.edu.bp": { en: "High Blood Pressure", ar: "ارتفاع ضغط الدم", ur: "ہائی بلڈ پریشر" },
+  "burjeel.edu.asthma": { en: "Asthma", ar: "الربو", ur: "دمہ" },
+  "burjeel.edu.heart": { en: "Heart Failure", ar: "قصور القلب", ur: "دل کی ناکامی" },
+  "burjeel.edu.stroke": { en: "Stroke", ar: "السكتة الدماغية", ur: "فالج" },
+  "burjeel.edu.kidney": { en: "Chronic Kidney Disease", ar: "مرض الكلى المزمن", ur: "گردے کی دائمی بیماری" },
+  "burjeel.edu.reflux": { en: "Acid Reflux (GERD)", ar: "ارتجاع المريء", ur: "تیزابیت کی واپسی (جی ای آر ڈی)" },
+  "burjeel.edu.osteo": { en: "Osteoporosis", ar: "هشاشة العظام", ur: "ہڈیوں کی بھربھراہٹ" },
+  "burjeel.edu.thyroid": { en: "Thyroid Disorders", ar: "اضطرابات الغدة الدرقية", ur: "تھائیرائیڈ کے امراض" },
+  "burjeel.edu.anaemia": { en: "Anaemia", ar: "فقر الدم", ur: "خون کی کمی" },
+  "burjeel.edu.migraine": { en: "Migraine", ar: "الصداع النصفي", ur: "آدھے سر کا درد" },
+  "burjeel.edu.weight": { en: "Weight & Nutrition", ar: "الوزن والتغذية", ur: "وزن اور غذائیت" },
   "burjeel.edu.fertility": { en: "Trust Fertility Education", ar: "تثقيف الخصوبة - ترست", ur: "ٹرسٹ فرٹیلٹی ایجوکیشن" },
   "burjeel.edu.guide": { en: "Patient Education Video", ar: "فيديو تثقيف المرضى", ur: "مریض کی تعلیم کی ویڈیو" },
 

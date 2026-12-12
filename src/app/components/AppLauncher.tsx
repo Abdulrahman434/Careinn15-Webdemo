@@ -1157,8 +1157,23 @@ function getCategories(theme: any, locale: string = "en", t: any): Record<string
         : theme.id === "burjeel"
         ? /* ── Burjeel Hospital educational materials ── */
           [
-            { id: "bj-edu-trust", name: "burjeel.edu.fertility", url: "https://trustfertility.com/patients-educational-material/" },
+            /* Condition-by-condition material. Demo placeholders: each opens
+               Burjeel's own site filtered on the condition, so nothing 404s
+               until the hospital hands over its real PDFs. */
+            { id: "bj-edu-diabetes", name: "burjeel.edu.diabetes", url: "https://burjeel.com/?s=Diabetes" },
+            { id: "bj-edu-bp",       name: "burjeel.edu.bp",       url: "https://burjeel.com/?s=High+Blood+Pressure" },
+            { id: "bj-edu-asthma",   name: "burjeel.edu.asthma",   url: "https://burjeel.com/?s=Asthma" },
+            { id: "bj-edu-heart",    name: "burjeel.edu.heart",    url: "https://burjeel.com/?s=Heart+Failure" },
+            { id: "bj-edu-stroke",   name: "burjeel.edu.stroke",   url: "https://burjeel.com/?s=Stroke" },
+            { id: "bj-edu-kidney",   name: "burjeel.edu.kidney",   url: "https://burjeel.com/?s=Chronic+Kidney+Disease" },
+            { id: "bj-edu-reflux",   name: "burjeel.edu.reflux",   url: "https://burjeel.com/?s=Acid+Reflux" },
+            { id: "bj-edu-osteo",    name: "burjeel.edu.osteo",    url: "https://burjeel.com/?s=Osteoporosis" },
+            { id: "bj-edu-thyroid",  name: "burjeel.edu.thyroid",  url: "https://burjeel.com/?s=Thyroid" },
+            { id: "bj-edu-anaemia",  name: "burjeel.edu.anaemia",  url: "https://burjeel.com/?s=Anemia" },
+            { id: "bj-edu-migraine", name: "burjeel.edu.migraine", url: "https://burjeel.com/?s=Migraine" },
+            { id: "bj-edu-weight",   name: "burjeel.edu.weight",   url: "https://burjeel.com/?s=Nutrition" },
             { id: "bj-edu-video", name: "burjeel.edu.guide", url: "https://www.youtube.com/watch?v=ifnyskCCV0g", isVideo: true },
+            { id: "bj-edu-trust", name: "burjeel.edu.fertility", url: "https://trustfertility.com/patients-educational-material/" },
           ].map((item) => ({
             id: item.id,
             name: t(item.name),
