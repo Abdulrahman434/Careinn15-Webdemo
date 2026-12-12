@@ -51,6 +51,10 @@ interface AndroidSystemInterface {
   // Apps
   launchApp(componentName: string): void;
   isAppInstalled(packageName: string): boolean;
+  /** Exact foreground visits of other Android apps since epoch ms (string), as JSON [{package,name,source,start,end}]. */
+  getAppUsage?(sinceMs: string): string;
+  /** True when the app may read Android's usage log (granted to itself as a platform app). */
+  hasUsageAccess?(): boolean;
   installApk?(apkUrl: string, packageName: string): void;
   /** Install an APK bundled inside the kiosk app's assets (offline). */
   installBundledApk?(assetName: string, packageName: string): void;

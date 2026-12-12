@@ -1,3 +1,4 @@
+import { getSiteKey, getLinkedSite, linkSite, unlinkSite } from "../lib/tabletLink";
 import React, { useState, useEffect } from "react";
 import { useTheme, TEXT_STYLE } from "./ThemeContext";
 import { PIN_METRICS, PIN_TYPE } from "./pinMetrics";
@@ -306,6 +307,8 @@ export function MyPreferencesDialog({
   // Server Config state
   const [serverIp, setServerIp] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [siteKey, setSiteKey] = useState(getSiteKey());
+  const [siteMsg, setSiteMsg] = useState<{ ok: boolean; text: string } | null>(getLinkedSite() ? { ok: true, text: `Linked to ${getLinkedSite()}` } : null);
   const [adminPin, setAdminPin] = useState("");
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
 
@@ -378,11 +381,19 @@ export function MyPreferencesDialog({
     return s.trim().length > 0 && !/\s/.test(s) && /^(https?:\/\/)?([a-zA-Z0-9.-]+)(:[0-9]+)?(\/.*)?$/.test(s);
   }
 
-  const handleSaveServer = () => {
+  const handleSaveServer = async () => {
     if (!isValidServerUrl(serverIp) || !apiKey.trim()) {
       setError(true);
       setTimeout(() => setError(false), 2000);
       return;
+    }
+    if (siteKey.trim() !== getSiteKey()) {
+      if (!siteKey.trim()) unlinkSite();
+      else {
+        setSiteMsg({ ok: true, text: "Checking site key…" });
+        try { const site = await linkSite(siteKey); setSiteMsg({ ok: true, text: `Linked to ${site}` }); }
+        catch (e) { setSiteMsg({ ok: false, text: e instanceof Error ? e.message : String(e) }); return; }
+      }
     }
     saveApiConfig({ serverIp, apiKey });
     window.location.reload();
@@ -566,6 +577,19 @@ export function MyPreferencesDialog({
                 backgroundColor: t.surfaceElevated, fontFamily: t.fontFamily, fontSize: "15px", marginBottom: "16px", outline: "none",
               }}
             />
+
+            <label style={{ fontFamily: t.fontFamily, fontSize: "13px", fontWeight: 600, color: t.textMuted, marginBottom: 4 }}>Site key</label>
+            <input
+              type="text"
+              value={siteKey}
+              onChange={(e) => { setSiteKey(e.target.value); setSiteMsg(null); }}
+              placeholder="ck_hospital_..."
+              style={{
+                width: "100%", padding: "12px", borderRadius: t.radiusMd, border: `1px solid ${siteMsg && !siteMsg.ok ? t.error : t.borderDefault}`,
+                backgroundColor: t.surfaceElevated, fontFamily: t.fontFamily, fontSize: "15px", marginBottom: siteMsg ? "4px" : "16px", outline: "none",
+              }}
+            />
+            {siteMsg && <div style={{ fontFamily: t.fontFamily, fontSize: "13px", color: siteMsg.ok ? t.success : t.error, marginBottom: "16px" }}>{siteMsg.text}</div>}
 
             <div className="flex items-center gap-2 mb-5 overflow-x-auto pb-1">
               <button

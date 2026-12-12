@@ -1,0 +1,216 @@
+/**
+ * Tablet link: this tablet's connection to its site (dashboard → admin → Sites → Tablet key).
+ *
+ * - Handshake: the site key, entered once in Settings → server, tells the server which site this tablet belongs to.
+ * - Live status (every 30 s and on every change): online, active or standby, patient admitted, first patient login.
+ * - Usage: exact open/close times of CareInn screens, TV channels, PDFs (timed here) and of every other Android app
+ *   (from Android's own usage log, via the bridge). Kept on the tablet and uploaded only when the dashboard
+ *   asks (its Sync button broadcasts "sync" on careinn-usage:<site>), or from Settings.
+ *
+ * Server side: supabase/sql/tablet_api.sql in the dashboard repo (tablet_handshake / tablet_heartbeat / tablet_upload_usage).
+ * Off unless the Supabase keys are set and a site key is entered.
+ */
+import { getDeviceInfo, isAndroidApp } from "../utils/androidBridge";
+
+const URL_ = import.meta.env.VITE_POC_SUPABASE_URL as string | undefined;
+const KEY = import.meta.env.VITE_POC_SUPABASE_ANON_KEY as string | undefined;
+
+const SITE_KEY = "careinn-site-key";
+const SITE = "careinn-site";
+const LOG = "careinn-usage-log";
+const OPEN = "careinn-usage-open";
+const ANDROID_SINCE = "careinn-usage-android-since";
+const FIRST_LOGIN = "careinn-first-login";
+
+export type UsageKind = "app" | "module" | "channel" | "pdf";
+export interface UsageRow { kind: UsageKind; source: "system" | "third-party" | "careinn"; name: string; package: string; started_at: string; ended_at: string }
+
+const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) as T : d; } catch { return d; } };
+const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full */ } };
+
+export const getSiteKey = () => localStorage.getItem(SITE_KEY) ?? "";
+export const getLinkedSite = () => localStorage.getItem(SITE) ?? "";
+
+function serial(): string {
+  const s = getDeviceInfo()?.serial;
+  if (s) return s;
+  const test = new URLSearchParams(location.search).get("remote-test");
+  return test || (isAndroidApp() ? "unknown" : "browser");
+}
+
+async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  if (!URL_ || !KEY) throw new Error("Server not configured");
+  const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  const body = await r.text();
+  if (!r.ok) {
+    let msg = body; try { msg = JSON.parse(body).message ?? body; } catch { /* text */ }
+    throw new Error(msg);
+  }
+  return (body ? JSON.parse(body) : null) as T;
+}
+
+/** Checks a site key with the server and saves it. Returns the site id. */
+export async function linkSite(key: string): Promise<string> {
+  const k = key.trim();
+  const res = await rpc<{ site: string }>("tablet_handshake", { p_key: k, p_serial: serial() });
+  localStorage.setItem(SITE_KEY, k);
+  localStorage.setItem(SITE, res.site);
+  void heartbeat();
+  listen();
+  return res.site;
+}
+
+export function unlinkSite() { localStorage.removeItem(SITE_KEY); localStorage.removeItem(SITE); }
+
+// ── Usage spans ──────────────────────────────────────────────────────────────
+type Open = Record<string, { kind: UsageKind; name: string; package: string; start: number; seen: number }>;
+
+/** Starts timing something; call the returned function when it closes. */
+export function openSpan(kind: UsageKind, name: string, pkg = ""): () => void {
+  const id = `${kind}:${pkg}:${name}:${Date.now()}`;
+  const open = read<Open>(OPEN, {});
+  open[id] = { kind, name, package: pkg, start: Date.now(), seen: Date.now() };
+  write(OPEN, open);
+  return () => closeSpan(id);
+}
+
+function closeSpan(id: string, at = Date.now()) {
+  const open = read<Open>(OPEN, {});
+  const s = open[id]; if (!s) return;
+  delete open[id]; write(OPEN, open);
+  if (at - s.start < 1000) return; // ignore taps that open and close at once
+  const log = read<UsageRow[]>(LOG, []);
+  log.push({ kind: s.kind, source: "careinn", name: s.name, package: s.package, started_at: new Date(s.start).toISOString(), ended_at: new Date(at).toISOString() });
+  write(LOG, log.slice(-5000));
+}
+
+/** Spans left open by a reload or power cut end at the last moment the app was seen running. */
+function closeStale() {
+  const open = read<Open>(OPEN, {});
+  Object.entries(open).forEach(([id, s]) => { if (Date.now() - s.seen > 90_000) closeSpan(id, s.seen); });
+}
+function touchOpen() {
+  const open = read<Open>(OPEN, {});
+  Object.values(open).forEach((s) => { s.seen = Date.now(); });
+  write(OPEN, open);
+}
+
+/** Everything not yet uploaded: finished spans, still-open spans up to now, and Android apps since the last upload. */
+function collect(): { rows: UsageRow[]; androidUntil: number; logged: number } {
+  const now = Date.now();
+  const rows = [...read<UsageRow[]>(LOG, [])];
+  const logged = rows.length;
+  Object.values(read<Open>(OPEN, {})).forEach((s) => rows.push({ kind: s.kind, source: "careinn", name: s.name, package: s.package, started_at: new Date(s.start).toISOString(), ended_at: new Date(now).toISOString() }));
+  const since = Number(localStorage.getItem(ANDROID_SINCE) || now - 7 * 864e5);
+  try {
+    const raw = window.AndroidSystem?.getAppUsage?.(String(since));
+    const visits = raw ? JSON.parse(raw) as { package: string; name: string; source: string; start: number; end: number }[] : [];
+    visits.forEach((v) => rows.push({ kind: "app", source: v.source === "system" ? "system" : "third-party", name: v.name || v.package, package: v.package, started_at: new Date(v.start).toISOString(), ended_at: new Date(v.end).toISOString() }));
+  } catch { /* bridge without usage support */ }
+  return { rows, androidUntil: now, logged };
+}
+
+export interface SyncResult { ok: boolean; rows: number; error?: string }
+let syncing: Promise<SyncResult> | null = null;
+
+/** Uploads the usage log. Android apps still open are re-read next time (the server extends the same visit). */
+export function syncUsage(): Promise<SyncResult> {
+  if (syncing) return syncing;
+  syncing = (async () => {
+    const key = getSiteKey();
+    if (!key) return { ok: false, rows: 0, error: "No site key" };
+    const { rows, androidUntil, logged } = collect();
+    try {
+      for (let i = 0; i < rows.length; i += 500) await rpc<number>("tablet_upload_usage", { p_key: key, p_serial: serial(), p_rows: rows.slice(i, i + 500) });
+      write(LOG, read<UsageRow[]>(LOG, []).slice(logged)); // finished spans are on the server now; open ones are sent again until they close
+      // Keep a 10-minute overlap so an app open across two syncs is read again whole.
+      localStorage.setItem(ANDROID_SINCE, String(androidUntil - 10 * 60_000));
+      return { ok: true, rows: rows.length };
+    } catch (e) {
+      return { ok: false, rows: 0, error: e instanceof Error ? e.message : String(e) };
+    } finally { syncing = null; }
+  })();
+  return syncing;
+}
+
+// ── Live status ──────────────────────────────────────────────────────────────
+let state: "active" | "standby" = "active";
+let admitted = false;
+let admitRef = "";
+let room: string | null = null;
+
+/** The screen saver is standby; anything else is active. */
+export function setStandby(standby: boolean) { const s = standby ? "standby" : "active"; if (s !== state) { state = s; void heartbeat(); } }
+
+/** The patient on this bed: admitted or not, and an id for the admission (first login is kept per admission). */
+export function setPatient(isAdmitted: boolean, admissionId: string, roomNo?: string) {
+  const changed = isAdmitted !== admitted || admissionId !== admitRef;
+  admitted = isAdmitted; admitRef = admissionId; room = roomNo ?? room;
+  if (changed) void heartbeat();
+}
+
+/** The patient's first sign-in on this tablet for the current admission (onboarding finished). */
+export function markFirstLogin() {
+  if (!admitted) return;
+  const fl = read<{ ref: string; at: string } | null>(FIRST_LOGIN, null);
+  if (fl?.ref === admitRef) return;
+  write(FIRST_LOGIN, { ref: admitRef, at: new Date().toISOString() });
+  void heartbeat();
+}
+
+async function heartbeat() {
+  const key = getSiteKey(); if (!key) return;
+  touchOpen();
+  const fl = read<{ ref: string; at: string } | null>(FIRST_LOGIN, null);
+  try {
+    await rpc("tablet_heartbeat", {
+      p_key: key, p_serial: serial(), p_state: state, p_admitted: admitted,
+      p_first_login_at: fl && fl.ref === admitRef ? fl.at : null, p_room: room,
+      p_app_version: (() => { try { return JSON.parse(window.AndroidSystem?.getAppVersion?.() || "{}").versionName ?? null; } catch { return null; } })(),
+    });
+  } catch { /* offline: the dashboard shows it offline after 90 s */ }
+}
+
+// ── Sync requests from the dashboard ─────────────────────────────────────────
+let ws: WebSocket | null = null;
+function listen() {
+  const site = getLinkedSite();
+  if (!site || !URL_ || !KEY || ws) return;
+  const topic = `realtime:careinn-usage:${site}`;
+  ws = new WebSocket(`${URL_.replace(/^http/, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(KEY)}&vsn=1.0.0`);
+  let beat: number | undefined;
+  ws.onopen = () => {
+    ws?.send(JSON.stringify({ topic, event: "phx_join", ref: "1", join_ref: "1", payload: { config: { broadcast: { self: false }, private: false }, access_token: KEY } }));
+    beat = window.setInterval(() => ws?.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: "hb" })), 25_000);
+  };
+  ws.onmessage = (e) => {
+    try {
+      const m = JSON.parse(e.data);
+      const target = m.payload?.payload?.serial as string | undefined;
+      if (m.event === "broadcast" && m.payload?.event === "sync" && (!target || target === serial())) void syncUsage();
+    } catch { /* ignore */ }
+  };
+  ws.onclose = () => { clearInterval(beat); ws = null; setTimeout(listen, 5_000); };
+}
+
+let started = false;
+/** Start at app start. */
+export function startTabletLink() {
+  if (started || !URL_ || !KEY) return;
+  started = true;
+  closeStale();
+  try { window.AndroidSystem?.hasUsageAccess?.(); } catch { /* old app */ }
+  if (getSiteKey()) { void heartbeat(); listen(); }
+  // TV: the native player reports every channel change (including zapping on the remote) and the stop.
+  let tv: (() => void) | null = null;
+  window.addEventListener("iptv-playing", (e) => {
+    const name = ((e as CustomEvent).detail?.channel as string | undefined) || "TV";
+    tv?.(); tv = openSpan("channel", name);
+  });
+  window.addEventListener("iptv-stopped", () => { tv?.(); tv = null; });
+  window.setInterval(() => void heartbeat(), 30_000);
+}

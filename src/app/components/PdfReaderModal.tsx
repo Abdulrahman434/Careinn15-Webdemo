@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { getApiConfig } from "../lib/apiConfig";
 import { isAggressiveMemoryMode } from "../lib/deviceCapability";
 import { isAndroidApp } from "../utils/androidBridge";
+import { openSpan } from "../lib/tabletLink";
 import { useCanvasSize } from "../lib/canvasSize";
 import * as pdfjsLib from "pdfjs-dist";
 // ?url makes Vite emit the worker as its own asset and hand back its hashed
@@ -55,6 +56,8 @@ function getResolvablePdfUrl(source: string): string {
 // Component
 // ═══════════════════════════════════════════════════════════
 export function PdfReaderModal({ onClose, pdfSource, title }: Props) {
+  // Usage for the dashboard: how long this document was open.
+  useEffect(() => openSpan("pdf", title || "Document"), [title]);
   // ═══════════════════════════════════════════════════════════
   // Adaptive memory caps (low-RAM devices only). On high-RAM
   // devices every value below is the original behavior, so nothing

@@ -110,6 +110,8 @@ import { startDataLifecycleWatchers } from "./lib/dataLifecycle";
 import { matchBinding } from "./lib/handsetConfig";
 import { CanvasSizeProvider, canvasSize } from "./lib/canvasSize";
 import { sip, iptv, _getIptvChannels, _getIptvPlayingId, isAndroidApp, IptvChannel } from "./utils/androidBridge";
+import { startTabletLink, openSpan, setStandby, setPatient, markFirstLogin } from "./lib/tabletLink";
+import { usePatientInfo } from "./lib/usePatientInfo";
 
 
 /* A portrait screen gets its own 1080×1920 canvas rather than the landscape
@@ -928,6 +930,29 @@ function BedsideScreen() {
     showSettings, showNotifications, showCareMeExpanded, showCall, showFoodOrder,
     showNeedSomething, showIptv, showPreferenceForm, !!ctaPdfConfig, !!ctaMediaConfig,
   ]);
+
+  /* Usage for the dashboard: exact open/close time of each CareInn screen (lib/tabletLink). */
+  const usageScreens: Record<string, string | null> = {
+    category: openCategory, game: activeGame, tool: activeTool, app: lockMenuApp ? String(lockMenuApp) : null,
+    survey: showSurvey ? "Patient feedback" : null, about: showAboutUs ? "About us" : null, settings: showSettings ? "Settings" : null,
+    notifications: showNotifications ? "Notifications" : null, careme: showCareMeExpanded ? "CareMe" : null, call: showCall ? "Call nurse" : null,
+    food: showFoodOrder ? "Food order" : null, need: showNeedSomething ? "Need something" : null, tv: showIptv ? "TV channels" : null,
+    preferences: showPreferenceForm ? "Preferences" : null, media: ctaMediaConfig ? "Media" : null,
+  };
+  const usageOpen = useRef<Record<string, { name: string; close: () => void }>>({});
+  useEffect(() => {
+    Object.entries(usageScreens).forEach(([slot, name]) => {
+      const cur = usageOpen.current[slot];
+      if (cur && cur.name !== name) { cur.close(); delete usageOpen.current[slot]; }
+      if (name && !usageOpen.current[slot]) usageOpen.current[slot] = { name, close: openSpan("module", name) };
+    });
+  }, [screenKey]);
+  useEffect(() => { startTabletLink(); }, []);
+  useEffect(() => { setStandby(showTasbih); }, [showTasbih]);
+  const usagePatient = usePatientInfo();
+  useEffect(() => {
+    setPatient(!!patientAdmitted && !isGuest, currentAdmitRef ?? "", usagePatient?.displayRoom || undefined);
+  }, [patientAdmitted, isGuest, currentAdmitRef, usagePatient?.displayRoom]);
 
   const [iptvOsd, setIptvOsd] = useState<{
     name: string;
@@ -2791,6 +2816,7 @@ function BedsideScreen() {
             /* The Consent step already offered the tour, so the first-visit
                auto-tour must not start it again after "Start now". */
             setShowOnboarding(false);
+            markFirstLogin();
             setTourDismissed(true);
             try { localStorage.setItem("hbs-tour-seen", "1"); } catch { }
           }}

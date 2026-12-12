@@ -10,6 +10,7 @@
  * localStorage under "careinn-moments-feed" so the screensaver works offline.
  * Off (null) unless VITE_POC_SUPABASE_URL / VITE_POC_SUPABASE_ANON_KEY are set.
  */
+import { getLinkedSite } from "./tabletLink";
 import { useEffect, useState } from "react";
 import { getDeviceInfo } from "../utils/androidBridge";
 
@@ -127,6 +128,9 @@ let feed: MomentsFeed | null = cached();
 const listeners = new Set<(f: MomentsFeed | null) => void>();
 
 async function siteForDevice(): Promise<string> {
+  // The site from the tablet key handshake (Settings → Site key) wins over the device registry.
+  const linked = getLinkedSite();
+  if (linked) return linked;
   const serial = getDeviceInfo()?.serial;
   if (!serial) return DEFAULT_SITE;
   try {
