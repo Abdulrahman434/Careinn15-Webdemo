@@ -39,7 +39,7 @@ export const RELEASES: Release[] = [
     date: "2026-12-13",
     changes: [
       { type: "new", area: "Dashboard link", text: "Automatic registration: once an admin registers this screen in Device Inventory, it gets its hospital's key by itself, with nothing to type." },
-      { type: "fix", area: "Dashboard link", text: "The screen no longer resets the hospital an admin assigned to it." },
+      { type: "fixed", area: "Dashboard link", text: "The screen no longer resets the hospital an admin assigned to it." },
     ],
   },
   {
