@@ -35,6 +35,14 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.35.0",
+    date: "2026-12-13",
+    changes: [
+      { type: "new", area: "Dashboard link", text: "Automatic registration: once an admin registers this screen in Device Inventory, it gets its hospital's key by itself, with nothing to type." },
+      { type: "fix", area: "Dashboard link", text: "The screen no longer resets the hospital an admin assigned to it." },
+    ],
+  },
+  {
     version: "1.34.0",
     date: "2026-12-13",
     changes: [
