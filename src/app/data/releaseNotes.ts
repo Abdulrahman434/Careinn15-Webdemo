@@ -35,6 +35,14 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.36.0",
+    date: "2026-12-14",
+    changes: [
+      { type: "new", area: "Moments", text: "Ordering tomorrow's meals is now a Moment, shown from 4 pm to 8 pm daily with a food photo; tapping it opens Meal Ordering." },
+      { type: "improved", area: "Meal ordering", text: "The tomorrow's-meals reminder no longer pops up as a Hospital Notice." },
+    ],
+  },
+  {
     version: "1.35.0",
     date: "2026-12-13",
     changes: [

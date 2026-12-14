@@ -23,6 +23,8 @@ import {
 } from "../utils/prayerUtils";
 import roomPhoto from "../../assets/luxury-patient-room.png";
 import corridorPhoto from "../../assets/moments-corridor.webp";
+import mealOrderPhoto from "../../assets/moments-meal-order.webp";
+import { ORDER_WINDOW_END } from "./orderWindow";
 
 /**
  * The Moments screensaver: the clock and next prayer beside the moment cards
@@ -73,6 +75,8 @@ const PRAYER_AFTER = 10;
 const MEAL_BEFORE = 10;
 const MEAL_AFTER = 20;
 const DISCHARGE_DAYS = 3;
+/** Meal-ordering moment: from 4 pm until the order window closes (ORDER_WINDOW_END). */
+const MEAL_ORDER_FROM = 16;
 
 /* Burn-in guard: the clock and the card swap sides every 3 minutes. */
 const SWAP_EVERY_MS = 180_000;
@@ -183,6 +187,23 @@ function useBuiltInMoments(now: Date): Shown[] {
       title: pick(TEXT.careTeamTitle),
       subtitle: pick(TEXT.careTeamSub),
       people: team.map((m) => ({ name: t(m.nameKey), role: t(m.roleKey), photo: m.img })),
+    });
+  }
+
+  /* Tomorrow's meal ordering, while the kitchen's window is open (4 pm until it closes at 8 pm). */
+  const hour = now.getHours();
+  if (!isGuest && hour >= MEAL_ORDER_FROM && hour < ORDER_WINDOW_END) {
+    const closes = new Date(now);
+    closes.setHours(ORDER_WINDOW_END, 0, 0, 0);
+    const at = prayerTimeParts(closes, locale, t);
+    list.push({
+      id: "meal-order",
+      layout: "photo",
+      image: mealOrderPhoto,
+      title: t("food.remind.open.title"),
+      subtitle: t("food.remind.open.body", `${at.time} ${at.period}`),
+      badge: { icon: Clock, big: at.time, small: at.period },
+      action: { type: "screen", target: "meal-ordering", label: t("toast.meal.orderNow") },
     });
   }
 

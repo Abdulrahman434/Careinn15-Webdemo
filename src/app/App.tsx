@@ -52,8 +52,6 @@ import { OrderProvider, useOrders } from "./components/OrderStore";
 import { ToastProvider } from "./components/ToastNotifications";
 import { ImageNotice, imageAdFor, adNumberOf } from "./components/ImageNotice";
 import { WeatherPanel } from "./components/WeatherPanel";
-import { dueReminder, reminderText, alreadyFired, markFired } from "./components/mealReminders";
-import { windowClock } from "./components/orderWindow";
 import { AuthProvider, useAuth } from "./components/AuthContext";
 import { PasswordGate } from "./components/PasswordGate";
 import { HospitalBroadcast, SAMPLE_BROADCAST } from "./components/HospitalBroadcast";
@@ -664,54 +662,7 @@ function BedsideScreen() {
   useEffect(() => { if (activeTool === "iptv") { setActiveTool(null); setShowIptv(true); } }, [activeTool]);
 
 
-  /* Tomorrow's meals, reminded on the hour.
-   *
-   * The kitchen's window is the whole of the patient's chance to choose: it
-   * opens in the afternoon and shuts at eight, and nothing they do after that
-   * changes tomorrow's tray. So the screen speaks up when the window opens,
-   * again on each hour while meals are still unchosen, once more when the last
-   * hour starts, and once when it has shut on something.
-   *
-   * Every reminder is fired at most once, remembered across reloads — see
-   * mealReminders.ts — and the whole set goes quiet the moment all three of
-   * tomorrow's meals are with the kitchen. */
-  const mealClock = useCallback(
-    (hour: number) => windowClock(hour).toLocaleTimeString(
-      locale === "ar" ? "ar" : locale === "ur" ? "ur-PK" : "en-US",
-      { hour: "numeric", minute: "2-digit", hour12: true },
-    ),
-    [locale],
-  );
-
-  useEffect(() => {
-    const check = () => {
-      /* Not while they are on the meal screen: the reminder would be telling
-         someone already ordering to go and order. It is not consumed either —
-         the next tick after they leave will still find it due. */
-      if (showFoodOrder) return;
-      const due = dueReminder(new Date(), orders as any[]);
-      if (!due || alreadyFired(due.slot)) return;
-      markFired(due.slot);
-      const { title, body } = reminderText(due, t, mealClock);
-      /* A Hospital Notice, like every other notice: "Order Now" opens Meal
-         Ordering. Text is already in the screen's language, so it fills both
-         slots. */
-      const orderNow = t("toast.meal.orderNow");
-      setBroadcastQueue((prev) => [...prev, {
-        id: `meal-reminder-${due.slot}`,
-        title: { en: title, ar: title },
-        body: { en: body, ar: body },
-        priority: "info",
-        timestamp: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }),
-        createdAt: Date.now(),
-        cta: { en: orderNow, ar: orderNow },
-        ctaAction: "open-meal-ordering",
-      }]);
-    };
-    check();
-    const id = setInterval(check, 60 * 1000);
-    return () => clearInterval(id);
-  }, [orders, t, mealClock, showFoodOrder]);
+  /* Tomorrow's meal ordering is a Moment now (4–8 pm, Meal Ordering action), not a pop-up notice. */
 
   // Queue of immediate alerts to show as broadcast popups
   const [broadcastQueue, setBroadcastQueue] = useState<BroadcastNotification[]>([]);
