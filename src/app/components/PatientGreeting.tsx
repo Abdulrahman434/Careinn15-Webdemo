@@ -5,7 +5,7 @@ import { isAndroidApp, getDeviceInfo } from "../utils/androidBridge";
 import { useTheme, WEIGHT, SHADOW, TEXT_STYLE, SPACE, LEADING } from "./ThemeContext";
 import { useLocale } from "./i18n";
 import { useRipple } from "./useRipple";
-import { HelpCircle, LogOut } from "lucide-react";
+import { HelpCircle, LogOut, User } from "lucide-react";
 import { AutoCarousel } from "./AutoCarousel";
 import { useNurseStore } from "./NurseDataStore";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -16,7 +16,6 @@ import svgPaths from "../../imports/svg-ca68x68c4i";
 import { getSavedHeroImage, isSlideshowEnabled } from "../lib/backgroundPrefs";
 import { usePatientInfo } from "../lib/usePatientInfo";
 import { clearAllDataAndReload } from "../lib/clearAllData";
-import { GuestLoginButton, cardSecondaryButtonStyle, CARD_SECONDARY_PRESS } from "./GuestHome";
 
 function AboutUsIcon({ color }: { color?: string }) {
   const { theme } = useTheme();
@@ -77,7 +76,6 @@ export function PatientGreeting({
   guest?: boolean;
   onImageTap?: (url: string, images: string[], index: number, origin?: { x: number; y: number }) => void;
 }) {
-  const [pressed, setPressed] = useState(false);
   /* Two very different things live behind the ?: the short reel that plays on
      the login screen, and the eleven-step tour. Asking is shorter than
      guessing wrong. */
@@ -152,9 +150,51 @@ export function PatientGreeting({
     };
   }, [theme.heroImageUrls]);
 
+  const cardActions: { key: string; icon: React.ReactNode; label: string; onClick: () => void }[] = [];
+  if (showAboutUs) {
+    cardActions.push({
+      key: "about",
+      icon: <AboutUsIcon color={theme.primaryOn} />,
+      label: t("general.aboutUs"),
+      onClick: () => onOpenAboutUs?.(),
+    });
+  }
+  cardActions.push({
+    key: "help",
+    icon: <HelpCircle size={20} strokeWidth={2} />,
+    label: t("greeting.action.help"),
+    onClick: () => {
+      if (onOpenReel) setShowHelpChoice(true);
+      else onOpenTour?.();
+    },
+  });
+  if (guest) {
+    cardActions.push({
+      key: "login",
+      icon: <User size={20} strokeWidth={2} />,
+      label: t("guest.home.patientLogin"),
+      onClick: () => logout(),
+    });
+  } else {
+    cardActions.push({
+      key: "clear",
+      icon: <BrushCleaningIcon size={20} />,
+      label: t("greeting.action.clearData"),
+      onClick: () => setShowSignOutAppsConfirm(true),
+    });
+    if (!isGuest) {
+      cardActions.push({
+        key: "signout",
+        icon: <LogOut size={20} strokeWidth={2} style={{ transform: isRTL ? "scaleX(-1)" : undefined }} />,
+        label: t("greeting.action.signOut"),
+        onClick: () => setShowLogoutConfirm(true),
+      });
+    }
+  }
+
   return (
     <div
-      className={`relative overflow-hidden w-full ${fillImage ? "flex-1 flex flex-col min-h-0" : "shrink-0"}`}
+      className={`relative overflow-hidden w-full flex flex-col ${fillImage ? "flex-1 min-h-0" : "shrink-0"}`}
       style={{
         textAlign: isRTL ? "right" : "left",
         backgroundColor: theme.engagementSurface,
@@ -166,64 +206,39 @@ export function PatientGreeting({
     >
       {rippleElements}
 
-      {/* Help / App Tour + Log out (Log out is also in Settings) */}
+      {/* Hospital photo — full bleed across the top of the card; the card's
+          own overflow-hidden rounds its top corners. It takes the card's
+          spare height and gives way first (down to 96) so the text and the
+          action row below keep their size. */}
       <div
-        className="absolute flex items-center z-10"
-        style={{ [isRTL ? "left" : "right"]: SPACE[2], top: SPACE[2], gap: SPACE[1] }}
-      >
-      <button
-        className="flex items-center justify-center rounded-full cursor-pointer active:scale-90 transition-transform"
+        ref={photoRef}
+        className={`overflow-hidden ${fillImage ? "flex-1 min-h-[96px]" : "shrink-0"} ${
+          onImageTap ? "cursor-pointer active:scale-[0.99] transition-all duration-200" : ""
+        }`}
         style={{
-          width: theme.touchTargetMin,
-          height: theme.touchTargetMin,
-          backgroundColor: theme.primarySubtle,
-          border: "none",
-          outline: "none",
+          height: fillImage ? undefined : SPACE[12],
+          position: "relative",
         }}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (onOpenReel) setShowHelpChoice(true);
-          else onOpenTour?.();
-        }}
-        aria-label="Application Tour"
       >
-        <HelpCircle size={20} style={{ color: theme.primaryOn }} strokeWidth={2} />
-      </button>
-      {!isGuest && !guest && (
-        <button
-          className="flex items-center justify-center rounded-full cursor-pointer active:scale-90 transition-transform"
-          style={{
-            width: theme.touchTargetMin,
-            height: theme.touchTargetMin,
-            backgroundColor: theme.errorSubtle,
-            border: "none",
-            outline: "none",
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowLogoutConfirm(true);
-          }}
-          aria-label={t("general.logout")}
-          title={t("general.logout")}
-        >
-          <LogOut size={20} style={{ color: theme.errorOn, transform: isRTL ? "scaleX(-1)" : undefined }} strokeWidth={2} />
-        </button>
-      )}
+        <AutoCarousel
+          images={heroImages}
+          objectPosition={theme.welcomeImagePosition || theme.heroCropPosition || "50% 15%"}
+          objectFit="cover"
+          intervalSeconds={theme.slideshowInterval}
+          onImageClick={onImageTap ? (url, i) => onImageTap(url, heroImages, i, photoOrigin()) : undefined}
+          showDots={!!onImageTap}
+          drift
+        />
       </div>
 
-      {/* Text content */}
-      <div style={{ padding: `${theme.cardPadding} ${theme.cardPadding} ${SPACE[2]} ${theme.cardPadding}` }}>
-        {/* "Hello" shares the row with the corner buttons, centred on them, so
-            the name below starts clear of them and can use the card's full
-            width. The row is just tall enough to put its centre on theirs. */}
+      {/* Who the screen belongs to */}
+      <div className="shrink-0" style={{ padding: `${theme.cardPadding} ${theme.cardPadding} ${SPACE[3]} ${theme.cardPadding}` }}>
         <p
-          className="flex items-center"
           style={{
             fontFamily: fontFamily,
             ...TEXT_STYLE.subtitle,
             fontWeight: WEIGHT.medium,
             color: theme.textMuted,
-            minHeight: `calc((${SPACE[2]} + ${theme.touchTargetMin} / 2 - ${theme.cardPadding}) * 2)`,
           }}
         >
           {t("general.hello")}
@@ -274,9 +289,9 @@ export function PatientGreeting({
           </p>
         )}
         {/* Guest: one chip saying which mode the screen is in, where the
-            patient's MRN / Room / Bed would be. */}
+            patient's Room / MRN / Bed would be. */}
         {guest && (
-          <div className="flex items-center flex-wrap gap-2" style={{ paddingTop: SPACE[1] }}>
+          <div className="flex items-center flex-wrap gap-2" style={{ paddingTop: SPACE[2] }}>
             <div
               className="flex items-center px-3 py-1.5"
               style={{ backgroundColor: theme.primarySubtle, borderRadius: theme.radiusFull }}
@@ -287,26 +302,11 @@ export function PatientGreeting({
             </div>
           </div>
         )}
-        {/* Badges: [MRN] [Room] [Bed]. Burjeel shows no Bed chip: its room
+        {/* Badges: [Room] [MRN] [Bed]. Burjeel shows no Bed chip: its room
             and bed codes (BUHDR506 / BUHDS506) are too long for three chips
             on one row, and Burjeel asked for one row. */}
         {!isGuest && !guest && (
-          <div className="flex items-center flex-wrap gap-2" style={{ paddingTop: SPACE[1] }}>
-            <div
-              className="flex items-center px-3 py-1.5 cursor-pointer active:scale-95 transition-transform"
-              style={{ backgroundColor: theme.primarySubtle, borderRadius: theme.radiusFull }}
-              onClick={() => (window as any).__demoHkToast?.()}
-            >
-              <span
-                style={{
-                  fontFamily: fontFamily,
-                  ...TEXT_STYLE.pill,
-                  color: theme.primaryOn,
-                }}
-              >
-                {t("greeting.mrn")} {displayMrn}
-              </span>
-            </div>
+          <div className="flex items-center flex-wrap gap-2" style={{ paddingTop: SPACE[2] }}>
             <div
               className="flex items-center px-3 py-1.5 cursor-pointer active:scale-95 transition-transform"
               style={{ backgroundColor: theme.primarySubtle, borderRadius: theme.radiusFull }}
@@ -320,6 +320,21 @@ export function PatientGreeting({
                 }}
               >
                 {t("greeting.room", displayRoom)}
+              </span>
+            </div>
+            <div
+              className="flex items-center px-3 py-1.5 cursor-pointer active:scale-95 transition-transform"
+              style={{ backgroundColor: theme.primarySubtle, borderRadius: theme.radiusFull }}
+              onClick={() => (window as any).__demoHkToast?.()}
+            >
+              <span
+                style={{
+                  fontFamily: fontFamily,
+                  ...TEXT_STYLE.pill,
+                  color: theme.primaryOn,
+                }}
+              >
+                {t("greeting.mrn")} {displayMrn}
               </span>
             </div>
             {displayBed && activeConfigId !== "burjeel" && (
@@ -344,99 +359,51 @@ export function PatientGreeting({
         )}
       </div>
 
-      {/* Hospital image — takes the card's spare height, and gives way first
-          (down to 96) so the buttons under it keep their bottom margin. */}
+      {/* Everything the card can do, as one row under a hairline: About Us,
+          Help, and the two ways out. Built from a list so a hidden About Us
+          or a guest session drops a column instead of giving this card its
+          own arrangement. */}
+      <div className="shrink-0" style={{ height: "1px", backgroundColor: theme.borderSubtle }} />
       <div
-        ref={photoRef}
-        className={`overflow-hidden mx-4 mb-4 ${fillImage ? "flex-1 min-h-[96px]" : "shrink-0"} ${
-          onImageTap ? "cursor-pointer active:scale-[0.99] transition-all duration-200" : ""
-        }`}
-        style={{
-          height: fillImage ? undefined : SPACE[12],
-          borderRadius: theme.radiusLg,
-          position: "relative",
-        }}
+        className="flex items-start shrink-0"
+        style={{ padding: `${SPACE[1]} ${SPACE[1]}` }}
+        dir={isRTL ? "rtl" : "ltr"}
       >
-        <AutoCarousel
-          images={heroImages}
-          objectPosition={theme.welcomeImagePosition || theme.heroCropPosition || "50% 15%"}
-          objectFit="cover"
-          intervalSeconds={theme.slideshowInterval}
-          onImageClick={onImageTap ? (url, i) => onImageTap(url, heroImages, i, photoOrigin()) : undefined}
-          showDots={!!onImageTap}
-          drift
-        />
-      </div>
-
-      {/* About Us — pill below image */}
-      {/* mb-2: the two buttons read as one pair; the photo takes the space */}
-      {showAboutUs && (
-        <div className="mx-4 mb-2" style={{ position: "relative", zIndex: 10 }}>
+        {cardActions.map((a) => (
           <button
+            key={a.key}
             data-nav="true"
-            className="flex items-center justify-center gap-2.5 w-full py-3 cursor-pointer transition-transform duration-150"
+            className="flex-1 min-w-0 flex flex-col items-center cursor-pointer active:scale-[0.94] active:bg-[var(--greeting-action-press)] transition-[transform,background-color] duration-150"
             style={{
-              backgroundColor: pressed ? theme.primaryDark : theme.primary,
-              transform: pressed ? "scale(0.96)" : "scale(1)",
+              ["--greeting-action-press" as string]: theme.primarySubtle,
+              gap: SPACE[1],
+              paddingTop: SPACE[1],
+              paddingBottom: SPACE[1],
+              backgroundColor: "transparent",
               border: "none",
               outline: "none",
               borderRadius: theme.radiusMd,
+              color: theme.primaryOn,
             }}
             onClick={(e) => {
               e.stopPropagation();
-              onOpenAboutUs?.();
+              a.onClick();
             }}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              setPressed(true);
-            }}
-            onPointerUp={(e) => {
-              e.stopPropagation();
-              setPressed(false);
-            }}
-            onPointerLeave={() => setPressed(false)}
+            aria-label={a.label}
           >
-            <AboutUsIcon color={theme.brandOnPrimary} />
+            {a.icon}
             <span
+              className="w-full text-center"
               style={{
                 fontFamily: fontFamily,
-                ...TEXT_STYLE.buttonSm,
-                color: theme.brandOnPrimary,
-                letterSpacing: "0.3px",
+                ...TEXT_STYLE.caption,
+                color: theme.textBody,
               }}
             >
-              {t("general.aboutUs")}
+              {a.label}
             </span>
           </button>
-        </div>
-      )}
-
-      {/* Clear My Data — the patient-facing clear, as the quiet partner of
-          About Us. Only the light clear (apps, browser, logins); the factory
-          reset stays staff-only in Settings. */}
-      <div className="mx-4 mb-4" style={{ position: "relative", zIndex: 10 }}>
-        {guest ? <GuestLoginButton /> : (
-        <button
-          data-nav="true"
-          className={`flex items-center justify-center gap-2.5 w-full py-3 cursor-pointer active:scale-[0.96] ${CARD_SECONDARY_PRESS}`}
-          style={cardSecondaryButtonStyle(theme)}
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowSignOutAppsConfirm(true);
-          }}
-        >
-          <BrushCleaningIcon size={20} />
-          <span
-            style={{
-              fontFamily: fontFamily,
-              ...TEXT_STYLE.buttonSm,
-              letterSpacing: "0.3px",
-            }}
-          >
-            {t("settings.clearData.btn.clearMyData")}
-          </span>
-        </button>
-        )}
+        ))}
       </div>
 
       <ConfirmDialog

@@ -408,6 +408,11 @@ const translations: Record<string, TranslationEntry> = {
   "greeting.ext": { en: "Ext. {0}", ar: "تحويلة {0}", ur: "ایکسٹینشن {0}" },
   "greeting.bed": { en: "Bed", ar: "سرير", ur: "بستر" },
   "greeting.admitted": { en: "Admitted", ar: "تاريخ الدخول", ur: "داخلہ" },
+  /* Short labels for the welcome card's action row — one word under each icon,
+     so four fit across the card. The long forms stay in Settings. */
+  "greeting.action.help": { en: "Help", ar: "مساعدة", ur: "مدد" },
+  "greeting.action.clearData": { en: "Clear Data", ar: "مسح البيانات", ur: "ڈیٹا صاف کریں" },
+  "greeting.action.signOut": { en: "Sign Out", ar: "تسجيل الخروج", ur: "لاگ آؤٹ" },
 
   /* ─── Top Bar ─── */
   "topbar.am": { en: "AM", ar: "ص", ur: "AM" },
