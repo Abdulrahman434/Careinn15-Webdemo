@@ -1172,7 +1172,10 @@ import imcHero from "../../assets/IMC-e1556123324461.webp";
 
 import careinnLogo from "../../assets/careinn-hospital-logo.webp";
 import careinnLogoDark from "../../assets/logos/careinn-logo-dark.svg";
-import careinnHero from "../../assets/careinn-hospital-hero.webp";
+import careinnHero from "../../assets/careinn-hospital-corridor.webp";
+import careinnHeroPediatric from "../../assets/careinn-hospital-pediatric-room.webp";
+import careinnHeroBedside from "../../assets/careinn-hospital-nurse-bedside.webp";
+import careinnHeroBabyCam from "../../assets/careinn-hospital-baby-camera.webp";
 
 import primeLogo from "../../assets/prime-hospital-logo.webp";
 import primeHero from "../../assets/prime-hospital-hero.webp";
@@ -1323,7 +1326,8 @@ export const CAREINN_CORE: HospitalCoreConfig = {
   logoUrlDark: careinnLogoDark,
   hospitalWebsiteUrl: "",
   heroImageUrl: careinnHero,
-  heroCropPosition: "50% 40%",
+  heroImageUrls: [careinnHero, careinnHeroPediatric, careinnHeroBedside, careinnHeroBabyCam],
+  heroCropPosition: "50% 50%",
   // Brand guide: Pantone 534C navy and 305C light blue. Tonal variants are
   // left out on purpose so buildTheme derives them from these two.
   primary: "#16274D",
