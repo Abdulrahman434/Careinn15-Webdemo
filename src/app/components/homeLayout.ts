@@ -44,6 +44,18 @@ export const MOMENTS_HERO = {
   swipePx: 80,
 } as const;
 
+/** The same card design on the Moments screen saver (MOMENT.card, 675×380). */
+export const MOMENTS_SAVER_CARD = {
+  title: "34px",
+  subtitle: "18px",
+  badgeHeight: "44px",
+  badgeText: "20px",
+  badgeIcon: 22,
+  inset: "20px",
+  textPad: "0 28px 30px",
+  avatar: 96,
+} as const;
+
 /** Layout 1 on a portrait screen (PortraitHome). Call is the last service card,
  *  directly above the shortcuts row. */
 export const PORTRAIT = {

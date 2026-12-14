@@ -23,6 +23,8 @@ import {
 } from "../utils/prayerUtils";
 import roomPhoto from "../../assets/luxury-patient-room.png";
 import corridorPhoto from "../../assets/moments-corridor.webp";
+import { MomentSlide } from "./MomentsHeroCard";
+import { MOMENTS_SAVER_CARD } from "./homeLayout";
 import mealOrderPhoto from "../../assets/moments-meal-order.webp";
 import { ORDER_WINDOW_END } from "./orderWindow";
 
@@ -465,26 +467,27 @@ const clamp = (lines: number): CSSProperties => ({
   overflow: "hidden",
 });
 
-function Avatar({ person, size }: { person: Person; size: number }) {
-  const { theme } = useTheme();
-  const [broken, setBroken] = useState(false);
-  const initials = person.name.replace(/^(Dr\.?|د\.)\s*/i, "").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+/** One moment at the card's own 675 × 380.
+ *  A card with an action is tapped as a whole (no button), the same as the home Moments card;
+ *  the press is the card's own, so it doesn't count as a tap toward closing the screen saver. */
+function MomentCard({ moment, onAction }: { moment: Shown; onAction: (a: NonNullable<Shown["action"]>) => void }) {
+  const action = moment.action;
+  if (!action) return <MomentCardBody moment={moment} />;
   return (
     <div
-      className="flex items-center justify-center overflow-hidden shrink-0"
-      style={{ width: size, height: size, borderRadius: "50%", border: MOMENT.palette.ring, background: MOMENT.palette.text, boxShadow: MOMENT.palette.lift }}
+      role="button"
+      aria-label={action.label || moment.title}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
+      onClick={(e) => { e.stopPropagation(); onAction(action); }}
+      style={{ cursor: "pointer" }}
     >
-      {person.photo && !broken ? (
-        <img src={person.photo} alt="" onError={() => setBroken(true)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-      ) : (
-        <span style={{ color: theme.primary, fontWeight: WEIGHT.bold, fontSize: size * 0.34 }}>{initials}</span>
-      )}
+      <MomentCardBody moment={moment} />
     </div>
   );
 }
 
-/** One moment at the card's own 675 × 380. */
-function MomentCard({ moment, onAction }: { moment: Shown; onAction: (a: NonNullable<Shown["action"]>) => void }) {
+function MomentCardBody({ moment }: { moment: Shown }) {
   const theme = useCardTheme(moment.color);
   const { fontFamily, dir } = useLocale();
   const P = MOMENT.palette;
@@ -499,59 +502,6 @@ function MomentCard({ moment, onAction }: { moment: Shown; onAction: (a: NonNull
     boxShadow: P.shadow,
     textAlign: "start",
   };
-  const title = (
-    <div style={{ color: P.text, fontSize: S.title, fontWeight: WEIGHT.bold, lineHeight: LEADING.tight, ...clamp(2) }}>
-      {moment.title}
-    </div>
-  );
-  const action = moment.action;
-  const button = action && action.label && (
-    <button
-      type="button"
-      // Own the press, so it doesn't count as a tap toward closing the screen saver.
-      onPointerDown={(e) => e.stopPropagation()}
-      onPointerUp={(e) => e.stopPropagation()}
-      onClick={(e) => { e.stopPropagation(); onAction(action); }}
-      style={{ alignSelf: "flex-start", marginTop: SPACE[2], padding: `${SPACE[1]} ${SPACE[3]}`, borderRadius: "999px", border: "none", background: theme.primary, color: P.text, fontFamily, fontSize: S.badgeBig, fontWeight: WEIGHT.bold, boxShadow: P.lift, cursor: "pointer" }}
-    >
-      {action.label}
-    </button>
-  );
-  const subtitle = (size: string) => (
-    <>
-      {moment.subtitle && (
-        <div style={{ color: P.textSoft, fontSize: size, lineHeight: LEADING.compact, marginTop: SPACE[1], ...clamp(2) }}>
-          {moment.subtitle}
-        </div>
-      )}
-      {button}
-    </>
-  );
-
-  if (moment.layout === "people") {
-    const people = moment.people ?? [];
-    return (
-      <div dir={dir} className="flex" style={base}>
-        <div
-          className="flex flex-col items-center justify-center"
-          style={{ width: S.panel, gap: SPACE[2], padding: SPACE[2], background: `linear-gradient(160deg, ${theme.primary}, ${theme.primaryDark})` }}
-        >
-          {people.map((p) => (
-            <div key={p.name} className="flex flex-col items-center text-center">
-              <Avatar person={p} size={people.length > 1 ? S.avatar : S.avatarSolo} />
-              <div style={{ color: P.text, fontWeight: WEIGHT.bold, fontSize: S.personName, marginTop: SPACE[1], lineHeight: LEADING.snug }}>{p.name}</div>
-              <div style={{ color: P.textSoft, fontSize: S.personRole, lineHeight: LEADING.snug }}>{p.role}</div>
-            </div>
-          ))}
-        </div>
-        <div className="flex-1 flex flex-col" style={{ background: P.glass, padding: S.panelPad }}>
-          {title}
-          {subtitle(S.peopleSubtitle)}
-        </div>
-      </div>
-    );
-  }
-
   const Icon = moment.badge?.icon;
   if (moment.layout === "designed" && moment.design) {
     // Positions and sizes come from the dashboard's layout designer (card pixels), not from this file.
@@ -579,47 +529,15 @@ function MomentCard({ moment, onAction }: { moment: Shown; onAction: (a: NonNull
               </div>
             </div>
           ) : null;
-          return action && action.label ? (
-            <div key={b.key} style={pos}>
-              <button type="button" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onAction(action); }}
-                style={{ padding: `${SPACE[1]} ${SPACE[3]}`, borderRadius: "999px", border: "none", background: col(b.color), color: P.text, fontFamily, fontSize: b.size, fontWeight: WEIGHT.bold, boxShadow: P.lift, cursor: "pointer" }}>
-                {action.label}
-              </button>
-            </div>
-          ) : null;
+          return null;
         })}
       </div>
     );
   }
+  // Photo and people cards look the same as the home Moments card.
   return (
-    <div dir={dir} style={{ ...base, background: P.photoBase }}>
-      {moment.image && <CardPhoto key={moment.image} src={moment.image} />}
-      <div className="absolute inset-0" style={{ background: P.photoFade }} />
-      {moment.badge && Icon && (
-        <div
-          className="absolute flex items-center"
-          style={{
-            top: S.badgeTop,
-            insetInlineStart: S.badgeStart,
-            gap: SPACE[1],
-            height: S.badgeHeight,
-            padding: S.badgePad,
-            borderRadius: "999px",
-            background: theme.primary,
-            color: P.text,
-            boxShadow: P.lift,
-          }}
-        >
-          <Icon size={S.badgeIcon} />
-          {moment.badge.pre && <span style={{ fontSize: S.badgeSmall, fontWeight: WEIGHT.medium }}>{moment.badge.pre}</span>}
-          <span style={{ fontSize: S.badgeBig, fontWeight: WEIGHT.bold }}>{moment.badge.big}</span>
-          {moment.badge.small && <span style={{ fontSize: S.badgeSmall, fontWeight: WEIGHT.medium }}>{moment.badge.small}</span>}
-        </div>
-      )}
-      <div className="absolute" style={{ insetInline: 0, bottom: 0, padding: S.textPad }}>
-        {title}
-        {subtitle(S.subtitle)}
-      </div>
+    <div dir={dir} style={base}>
+      <MomentSlide moment={moment} size={MOMENTS_SAVER_CARD} ratio="16:9" />
     </div>
   );
 }

@@ -35,6 +35,13 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.37.0",
+    date: "2026-12-14",
+    changes: [
+      { type: "improved", area: "Moments", text: "Screen saver cards look the same as the home Moments card, with no button: tapping a card opens what it's about." },
+    ],
+  },
+  {
     version: "1.36.0",
     date: "2026-12-14",
     changes: [

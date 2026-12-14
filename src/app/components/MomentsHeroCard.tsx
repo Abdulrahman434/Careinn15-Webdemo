@@ -16,9 +16,12 @@ import { MOMENTS_HERO as H } from "./homeLayout";
  */
 
 const clamp = (lines: number): CSSProperties => ({ display: "-webkit-box", WebkitLineClamp: lines, WebkitBoxOrient: "vertical", overflow: "hidden" });
-const pill: CSSProperties = { height: H.badgeHeight, padding: `0 ${SPACE[3]}`, borderRadius: "999px", gap: SPACE[1], color: MOMENT.palette.text, fontSize: H.badgeText, fontWeight: WEIGHT.semibold, boxShadow: MOMENT.palette.lift };
+type SlideSize = { title: string; subtitle: string; badgeHeight: string; badgeText: string; badgeIcon: number; inset: string; textPad: string; avatar?: number };
 
-function Slide({ moment }: { moment: Shown }) {
+/** One Moment card's look, shared by this card and the Moments screen saver (sized by `size`). */
+export function MomentSlide({ moment, size = H, ratio = "3:1" }: { moment: Shown; size?: SlideSize; ratio?: "3:1" | "16:9" }) {
+  const pill: CSSProperties = { height: size.badgeHeight, padding: `0 ${SPACE[3]}`, borderRadius: "999px", gap: SPACE[1], color: MOMENT.palette.text, fontSize: size.badgeText, fontWeight: WEIGHT.semibold, boxShadow: MOMENT.palette.lift };
+  const avatar = size.avatar ?? MOMENT.size.avatarSolo;
   const theme = useCardTheme(moment.color);
   const [broken, setBroken] = useState(false);
   const Icon = moment.badge?.icon;
@@ -26,14 +29,14 @@ function Slide({ moment }: { moment: Shown }) {
   return (
     <div className="absolute inset-0" style={{ background: people.length ? `linear-gradient(135deg, ${theme.primary}, ${theme.primaryDark})` : MOMENT.palette.photoBase }}>
       {!people.length && moment.image && !broken && (
-        <img src={pickImage(moment.images, "3:1", moment.image)} alt="" draggable={false} onError={() => setBroken(true)} className="absolute inset-0" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <img src={pickImage(moment.images, ratio, moment.image)} alt="" draggable={false} onError={() => setBroken(true)} className="absolute inset-0" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       )}
       {!people.length && <div className="absolute inset-0" style={{ background: MOMENT.palette.photoFade }} />}
       {people.length > 0 && (
         <div className="absolute flex" style={{ insetInlineEnd: SPACE[6], top: 0, bottom: 0, alignItems: "center", gap: SPACE[3] }}>
           {people.map((p) => (
             <div key={p.name} className="flex flex-col items-center text-center" style={{ color: MOMENT.palette.text }}>
-              <div style={{ width: MOMENT.size.avatarSolo, height: MOMENT.size.avatarSolo, borderRadius: "50%", overflow: "hidden", border: MOMENT.palette.ring, background: MOMENT.palette.textSoft }}>
+              <div style={{ width: avatar, height: avatar, borderRadius: "50%", overflow: "hidden", border: MOMENT.palette.ring, background: MOMENT.palette.textSoft }}>
                 {p.photo && <img src={p.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
               </div>
               <div style={{ fontSize: MOMENT.size.personName, fontWeight: WEIGHT.bold, marginTop: SPACE[1] }}>{p.name}</div>
@@ -43,16 +46,16 @@ function Slide({ moment }: { moment: Shown }) {
         </div>
       )}
       {moment.badge && Icon && (
-        <div className="absolute flex items-center" style={{ ...pill, top: H.inset, insetInlineEnd: H.inset, background: theme.primary }}>
-          <Icon size={H.badgeIcon} />
+        <div className="absolute flex items-center" style={{ ...pill, top: size.inset, insetInlineEnd: size.inset, background: theme.primary }}>
+          <Icon size={size.badgeIcon} />
           <span style={{ fontWeight: WEIGHT.bold }}>{moment.badge.big}</span>
           {moment.badge.small && <span>· {moment.badge.small}</span>}
         </div>
       )}
-      <div className="absolute" style={{ insetInline: 0, bottom: 0, padding: H.textPad, maxWidth: people.length ? "60%" : "75%" }}>
-        <div style={{ color: MOMENT.palette.text, fontSize: H.title, fontWeight: WEIGHT.bold, lineHeight: LEADING.tight, ...clamp(2) }}>{moment.title}</div>
+      <div className="absolute" style={{ insetInline: 0, bottom: 0, padding: size.textPad, maxWidth: people.length ? "60%" : "75%" }}>
+        <div style={{ color: MOMENT.palette.text, fontSize: size.title, fontWeight: WEIGHT.bold, lineHeight: LEADING.tight, ...clamp(2) }}>{moment.title}</div>
         {moment.subtitle && (
-          <div style={{ color: MOMENT.palette.textSoft, fontSize: H.subtitle, lineHeight: LEADING.compact, marginTop: SPACE[1], ...clamp(2) }}>{moment.subtitle}</div>
+          <div style={{ color: MOMENT.palette.textSoft, fontSize: size.subtitle, lineHeight: LEADING.compact, marginTop: SPACE[1], ...clamp(2) }}>{moment.subtitle}</div>
         )}
       </div>
     </div>
@@ -103,7 +106,7 @@ function MomentsHeroCardInner({ onService }: { onService?: (key: string) => void
     >
       <AnimatePresence initial={false}>
         <motion.div key={active.id} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: H.fadeMs / 1000 }}>
-          <Slide moment={active} />
+          <MomentSlide moment={active} />
         </motion.div>
       </AnimatePresence>
       {count > 1 && (
