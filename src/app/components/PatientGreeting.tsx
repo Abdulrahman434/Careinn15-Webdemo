@@ -150,7 +150,9 @@ export function PatientGreeting({
     };
   }, [theme.heroImageUrls]);
 
-  const cardActions: { key: string; icon: React.ReactNode; label: string; onClick: () => void }[] = [];
+  /* `danger` marks the way out of the session: it wears the error colour
+     here as it does in Settings and in its own confirm dialog. */
+  const cardActions: { key: string; icon: React.ReactNode; label: string; onClick: () => void; danger?: boolean }[] = [];
   if (showAboutUs) {
     cardActions.push({
       key: "about",
@@ -188,6 +190,7 @@ export function PatientGreeting({
         icon: <LogOut size={20} strokeWidth={2} style={{ transform: isRTL ? "scaleX(-1)" : undefined }} />,
         label: t("greeting.action.signOut"),
         onClick: () => setShowLogoutConfirm(true),
+        danger: true,
       });
     }
   }
@@ -375,7 +378,7 @@ export function PatientGreeting({
             data-nav="true"
             className="flex-1 min-w-0 flex flex-col items-center cursor-pointer active:scale-[0.94] active:bg-[var(--greeting-action-press)] transition-[transform,background-color] duration-150"
             style={{
-              ["--greeting-action-press" as string]: theme.primarySubtle,
+              ["--greeting-action-press" as string]: a.danger ? theme.errorSubtle : theme.primarySubtle,
               gap: SPACE[1],
               paddingTop: SPACE[1],
               paddingBottom: SPACE[1],
@@ -383,7 +386,7 @@ export function PatientGreeting({
               border: "none",
               outline: "none",
               borderRadius: theme.radiusMd,
-              color: theme.primaryOn,
+              color: a.danger ? theme.errorOn : theme.primaryOn,
             }}
             onClick={(e) => {
               e.stopPropagation();
@@ -397,7 +400,7 @@ export function PatientGreeting({
               style={{
                 fontFamily: fontFamily,
                 ...TEXT_STYLE.caption,
-                color: theme.textBody,
+                color: a.danger ? theme.errorOn : theme.textBody,
               }}
             >
               {a.label}
