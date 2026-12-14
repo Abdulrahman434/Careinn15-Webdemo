@@ -366,7 +366,7 @@ export function PatientGreeting({
       <div className="shrink-0" style={{ height: "1px", backgroundColor: theme.borderSubtle }} />
       <div
         className="flex items-start shrink-0"
-        style={{ padding: `${SPACE[1]} ${SPACE[1]}` }}
+        style={{ padding: `${SPACE[2]} ${SPACE[1]}` }}
         dir={isRTL ? "rtl" : "ltr"}
       >
         {cardActions.map((a) => (
