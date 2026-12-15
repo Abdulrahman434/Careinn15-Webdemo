@@ -35,6 +35,16 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.38.0",
+    date: "2026-12-15",
+    changes: [
+      { type: "new", area: "Home", text: "Wallpapers set in the dashboard show behind the home screen, each between its own start and end; either can be a time or a prayer." },
+      { type: "new", area: "Screen saver", text: "Screen saver images set in the dashboard fill the screen at their times, with the clock above them." },
+      { type: "new", area: "Screen saver", text: "The hospital can show or hide the clock and the Moments on the screen saver." },
+      { type: "fixed", area: "Screen saver", text: "The care team card no longer has its title running into the names under the photos." },
+    ],
+  },
+  {
     version: "1.37.0",
     date: "2026-12-14",
     changes: [

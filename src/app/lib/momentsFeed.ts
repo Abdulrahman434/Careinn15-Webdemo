@@ -104,10 +104,24 @@ export interface FeedMoment {
   updated_at: string;
 }
 
+/** A Wallpapers or Screen saver moment: images with a start and an end (HH:MM or a prayer key). */
+export interface FeedTimedImages {
+  kind: "wallpapers" | "screen-saver";
+  groups: string[];
+  slots: { id: string; image: string; start: string; end: string }[];
+  updated_at: string;
+}
+
 export interface MomentsFeed {
   site: string;
   published_at: string;
-  settings: { quiet_hours_start: string; quiet_hours_end: string; nurse_role_codes?: string[]; rotation?: Partial<Record<FeedMoment["priority"], number | "always">> } | null;
+  settings: { quiet_hours_start: string; quiet_hours_end: string; nurse_role_codes?: string[]; rotation?: Partial<Record<FeedMoment["priority"], number | "always">>;
+    /** Wallpaper → Configure, and the library images in use. */
+    wallpaper?: { show_clock: boolean; show_moments: boolean; slideshow_seconds?: number; library?: { id: string; url: string; groups: string[]; is_default: boolean }[] };
+    /** Device groups by tablet serial. */
+    device_groups?: Record<string, { id: string; name: string }>;
+  } | null;
+  timed_images?: FeedTimedImages[];
   /** The hospital's staff photos, by the staff ID the hospital system sends. */
   /** Hospital services in the production portal's package shape; an action opens one with target "package:<package_id>". */
   packages?: { package_id: string; package_name: string | null; type: "APK" | "URL" | "PDF"; url: string | null; package_locale: { language_id: "en" | "ar"; locale_name: string }[] }[];

@@ -8,6 +8,7 @@ import {
 import { TopBar } from "./TopBar";
 import { NewsTicker } from "./NewsTicker";
 import { AutoCarousel } from "./AutoCarousel";
+import { useTimedImages } from "../lib/timedImages";
 import { useTheme, TYPE_SCALE, WEIGHT, LEADING, SHADOW, SPACE } from "./ThemeContext";
 import { SPOTLIGHT } from "./homeLayout";
 import { useLocale } from "./i18n";
@@ -58,6 +59,7 @@ export default function SpotlightHomescreen({
   const { theme, darkMode } = useTheme();
   const { t, isRTL } = useLocale();
   const { displayName, displayMrn, displayRoom } = usePatientInfo();
+  const wallpaper = useTimedImages("wallpapers");
 
   const glass = (strength: number): CSSProperties => ({
     background: `color-mix(in srgb, ${theme.surface} ${strength}%, transparent)`,
@@ -97,9 +99,9 @@ export default function SpotlightHomescreen({
     <div className="size-full relative flex flex-col overflow-hidden">
       {/* Hospital photo, full bleed, with a soft veil so text and glass stay legible. */}
       <AutoCarousel
-        images={theme.heroImageUrls?.length ? theme.heroImageUrls : [theme.heroImageUrl]}
-        opacity={darkMode ? 0.45 : 0.85}
-        objectPosition={theme.heroCropPosition}
+        images={wallpaper.length ? wallpaper : theme.heroImageUrls?.length ? theme.heroImageUrls : [theme.heroImageUrl]}
+        opacity={wallpaper.length ? 1 : darkMode ? 0.45 : 0.85}
+        objectPosition={wallpaper.length ? "center" : theme.heroCropPosition}
         intervalSeconds={theme.slideshowInterval || 8}
         style={{ zIndex: 0 }}
       />

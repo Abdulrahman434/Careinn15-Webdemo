@@ -16,7 +16,7 @@ import { MOMENTS_HERO as H } from "./homeLayout";
  */
 
 const clamp = (lines: number): CSSProperties => ({ display: "-webkit-box", WebkitLineClamp: lines, WebkitBoxOrient: "vertical", overflow: "hidden" });
-type SlideSize = { title: string; subtitle: string; badgeHeight: string; badgeText: string; badgeIcon: number; inset: string; textPad: string; avatar?: number };
+type SlideSize = { title: string; subtitle: string; badgeHeight: string; badgeText: string; badgeIcon: number; inset: string; textPad: string; avatar?: number; peopleTop?: string };
 
 /** One Moment card's look, shared by this card and the Moments screen saver (sized by `size`). */
 export function MomentSlide({ moment, size = H, ratio = "3:1" }: { moment: Shown; size?: SlideSize; ratio?: "3:1" | "16:9" }) {
@@ -33,7 +33,7 @@ export function MomentSlide({ moment, size = H, ratio = "3:1" }: { moment: Shown
       )}
       {!people.length && <div className="absolute inset-0" style={{ background: MOMENT.palette.photoFade }} />}
       {people.length > 0 && (
-        <div className="absolute flex" style={{ insetInlineEnd: SPACE[6], top: 0, bottom: 0, alignItems: "center", gap: SPACE[3] }}>
+        <div className="absolute flex" style={{ insetInlineEnd: SPACE[6], top: size.peopleTop ?? 0, bottom: 0, alignItems: size.peopleTop ? "flex-start" : "center", gap: SPACE[3] }}>
           {people.map((p) => (
             <div key={p.name} className="flex flex-col items-center text-center" style={{ color: MOMENT.palette.text }}>
               <div style={{ width: avatar, height: avatar, borderRadius: "50%", overflow: "hidden", border: MOMENT.palette.ring, background: MOMENT.palette.textSoft }}>
@@ -52,7 +52,7 @@ export function MomentSlide({ moment, size = H, ratio = "3:1" }: { moment: Shown
           {moment.badge.small && <span>· {moment.badge.small}</span>}
         </div>
       )}
-      <div className="absolute" style={{ insetInline: 0, bottom: 0, padding: size.textPad, maxWidth: people.length ? "60%" : "75%" }}>
+      <div className="absolute" style={{ insetInline: 0, bottom: 0, padding: size.textPad, maxWidth: !people.length ? "75%" : size.peopleTop ? "100%" : "60%" }}>
         <div style={{ color: MOMENT.palette.text, fontSize: size.title, fontWeight: WEIGHT.bold, lineHeight: LEADING.tight, ...clamp(2) }}>{moment.title}</div>
         {moment.subtitle && (
           <div style={{ color: MOMENT.palette.textSoft, fontSize: size.subtitle, lineHeight: LEADING.compact, marginTop: SPACE[1], ...clamp(2) }}>{moment.subtitle}</div>

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Bell, Settings } from "lucide-react";
 import { NewsTicker } from "./NewsTicker";
 import { ApiImage } from "./ApiImage";
+import { AutoCarousel } from "./AutoCarousel";
+import { useTimedImages } from "../lib/timedImages";
 import { Pressable } from "./SpotlightHomescreen";
 import { PatientGreeting } from "./PatientGreeting";
 import { ServicesGrid, ShortcutsColumn, type SectionVisibility } from "./ServicesGrid";
@@ -79,6 +81,7 @@ export default function PortraitHome({
 }: PortraitHomeProps) {
   const { theme, locale } = useTheme();
   const { t, fontFamily } = useLocale();
+  const wallpaper = useTimedImages("wallpapers");
   const compact = width < 700;
   /* The 1080×1920 bedside screen has far more height than the summary card
      needs, so there CareMe shows in full — the same card as landscape. */
@@ -160,7 +163,8 @@ export default function PortraitHome({
   const clockHold = useLongPress(onDhuhrTap, 1500);
 
   return (
-    <div className="absolute inset-0 flex flex-col overflow-hidden" style={{ background: theme.gradientCanvas, fontFamily }}>
+    <div className="absolute inset-0 flex flex-col overflow-hidden" style={{ background: theme.gradientCanvas, fontFamily, isolation: "isolate" }}>
+      <AutoCarousel images={wallpaper} objectPosition="center" style={{ zIndex: -1 }} />
       {/* ── Header ── */}
       <div className="shrink-0 relative" style={{ backgroundColor: theme.surface, boxShadow: SHADOW.lg, padding: `${compact ? SPACE[1] : SPACE[2]} ${pad}`, zIndex: 2 }}>
         <div className="flex items-center" style={{ gap: compact ? SPACE[1] : SPACE[2] }}>

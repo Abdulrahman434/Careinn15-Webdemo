@@ -2,6 +2,8 @@ import { CSSProperties, useEffect, useRef, useState, type TouchEvent as ReactTou
 import { TopBar } from "./TopBar";
 import { NewsTicker } from "./NewsTicker";
 import { useTheme } from "./ThemeContext";
+import { AutoCarousel } from "./AutoCarousel";
+import { useTimedImages } from "../lib/timedImages";
 import { KIDS } from "./homeLayout";
 import { useCoversHome } from "../lib/coversHome";
 import { useLocale, translateWithLocale } from "./i18n";
@@ -130,6 +132,7 @@ export default function KidsHomescreen({
   unreadCount,
 }: KidsHomescreenProps) {
   const { theme } = useTheme();
+  const wallpaper = useTimedImages("wallpapers");
   const { t, isRTL, fontFamily: localeFont } = useLocale();
   const nurseStore = useNurseStore();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -396,6 +399,8 @@ export default function KidsHomescreen({
             {s.char}
           </span>
         ))}
+        {/* The hospital's wallpaper covers the drawn decoration */}
+        <AutoCarousel images={wallpaper} objectPosition="center" />
       </div>
 
       {/* Header — hospital logo, prayer times, greeting. Settings gear shown

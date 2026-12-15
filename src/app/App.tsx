@@ -33,6 +33,7 @@ import { NotificationsPanel } from "./components/NotificationsPanel";
 import { AppTour } from "./components/AppTour";
 import { CallScreen } from "./components/CallScreen";
 import { AutoCarousel } from "./components/AutoCarousel";
+import { useTimedImages } from "./lib/timedImages";
 import fakeehSymbol from "../assets/7b9b440667ca2ce8678111ec37e1fb104ae88026.webp";
 import caremedicalicon from "../assets/caremedicalicon.webp";
 import careinnliteVideo from "../assets/careinnlite.mp4";
@@ -490,6 +491,8 @@ function BedsideScreen() {
     }
   });
   const [layoutMode, setLayoutMode] = useState<1 | 2 | 3 | 4 | 5>(getSavedLayoutMode);
+  const wallpaper = useTimedImages("wallpapers");
+  const saverPhotos = useTimedImages("screen-saver");
   /* Portrait is Layout 1 only; the other layouts keep their landscape canvas. */
   const screenPortrait = useIsPortrait();
   const portrait = screenPortrait && layoutMode === 1;
@@ -1899,9 +1902,9 @@ function BedsideScreen() {
                 a 0–100 percent); dark mode dims it to ~57% of that value to
                 preserve the original 0.35→0.20 relationship. */}
             <AutoCarousel
-              images={[theme.heroImageUrl]}
+              images={wallpaper.length ? wallpaper : [theme.heroImageUrl]}
               opacity={(darkMode ? 0.57 : 1) * (theme.heroOpacity / 100)}
-              objectPosition={theme.heroCropPosition}
+              objectPosition={wallpaper.length ? "center" : theme.heroCropPosition}
               style={{ zIndex: 0 }}
             />
             <CiHomescreen
@@ -1980,13 +1983,13 @@ function BedsideScreen() {
                 the top bar and news tape too, which have no z-index of their
                 own — at 0 they washed both a shade off their true colours. */}
             <AutoCarousel
-              images={[theme.heroImageUrl]}
-              opacity={darkMode ? 0.03 : 0.08}
-              objectPosition={theme.heroCropPosition}
+              images={wallpaper.length ? wallpaper : [theme.heroImageUrl]}
+              opacity={wallpaper.length ? 1 : darkMode ? 0.03 : 0.08}
+              objectPosition={wallpaper.length ? "center" : theme.heroCropPosition}
               style={{ zIndex: -1 }}
             />
-            {/* Decorative hospital symbol watermarks */}
-            <img
+            {/* Decorative hospital symbol watermarks — not over a wallpaper */}
+            {!wallpaper.length && <><img
               src={theme.id === "caremed" ? caremedicalicon : fakeehSymbol}
               alt=""
               aria-hidden="true"
@@ -2015,7 +2018,7 @@ function BedsideScreen() {
                 transform: "rotate(160deg)",
                 zIndex: -1,
               }}
-            />
+            /></>}
 
             {/* System Header */}
             <TopBar
@@ -2468,6 +2471,8 @@ function BedsideScreen() {
               setShowTasbih(false);
             }
           };
+          // The hospital's own Screen saver images come first.
+          if (saverPhotos.length) return <MomentsScreenSaver onClose={closeSaver} onService={openMomentService} />;
           // A brand can choose the ambient clock or supply a video; otherwise Moments.
           // The tasbih is a tool now (Tools → Tasbih).
           if (theme.screensaverStyle === "ambient") return <AmbientScreenSaver onClose={closeSaver} />;

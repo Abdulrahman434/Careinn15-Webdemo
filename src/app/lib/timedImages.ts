@@ -1,0 +1,70 @@
+/**
+ * The dashboard's Wallpapers and Screen saver moments: full-screen images, each
+ * between a start and an end. Either end is a clock time or a prayer, taken from
+ * the times the dashboard published for today, else this screen's own calculation.
+ *
+ * With no image for the moment, the library wallpaper of this screen's device
+ * group is used, then the hospital's default one; with none, the theme's own.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { useTheme } from "../components/ThemeContext";
+import { getPrayerTimes } from "../utils/prayerUtils";
+import { deviceSerial } from "./tabletLink";
+import { useMomentsFeed, type MomentsFeed } from "./momentsFeed";
+
+type Kind = "wallpapers" | "screen-saver";
+
+const minutes = (v: string) => { const [h, m] = v.split(":").map(Number); return h * 60 + (m || 0); };
+
+/** "HH:MM" or a prayer key (fajr, dhuhr, asr, maghrib, isha) as minutes of the day. */
+function at(v: string, feed: MomentsFeed, now: Date, city: string | undefined): number | null {
+  if (/^\d/.test(v)) return minutes(v);
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  for (const days of Object.values(feed.api_values ?? {})) {
+    const hit = Object.entries(days[day] ?? {}).find(([k]) => k.toLowerCase().endsWith(`.${v}`))?.[1].match(/\d{1,2}:\d{2}/)?.[0];
+    if (hit) return minutes(hit);
+  }
+  const local = (getPrayerTimes(now, city) as unknown as Record<string, Date | undefined>)[v];
+  return local ? local.getHours() * 60 + local.getMinutes() : null;
+}
+
+/** The images to show now for a kind. Empty = the theme's own look. */
+export function imagesNow(kind: Kind, feed: MomentsFeed | null, now: Date, city: string | undefined, serial: string): string[] {
+  if (!feed) return [];
+  const group = feed.settings?.device_groups?.[serial];
+  const mine = (feed.timed_images ?? [])
+    .filter((x) => x.kind === kind && (!x.groups.length || (!!group && x.groups.includes(group.id))))
+    // One set for this screen's group wins over one for every screen; then the latest saved.
+    .sort((a, b) => Number(!!b.groups.length) - Number(!!a.groups.length) || b.updated_at.localeCompare(a.updated_at));
+  const minute = now.getHours() * 60 + now.getMinutes();
+  for (const x of mine) {
+    // Where two images overlap, the one that started last shows.
+    let best: { image: string; since: number } | null = null;
+    for (const s of x.slots) {
+      const from = at(s.start, feed, now, city), to = at(s.end, feed, now, city);
+      if (from == null || to == null) continue;
+      const since = (minute - from + 1440) % 1440;
+      const length = (to - from + 1440) % 1440;
+      if (since < length && (!best || since < best.since)) best = { image: s.image, since };
+    }
+    if (best) return [best.image];
+  }
+  // The usual screen saver stays unless this screen has one of its own.
+  if (kind === "screen-saver" && !mine.length) return [];
+  const library = feed.settings?.wallpaper?.library ?? [];
+  const forGroup = group ? library.filter((w) => w.groups.includes(group.name)) : [];
+  return (forGroup.length ? forGroup : library.filter((w) => w.is_default)).map((w) => w.url);
+}
+
+/** Images for a kind, kept current as the time passes and the dashboard publishes. */
+export function useTimedImages(kind: Kind): string[] {
+  const feed = useMomentsFeed();
+  const { theme } = useTheme();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(id);
+  }, []);
+  const key = imagesNow(kind, feed, now, theme.location, deviceSerial()).join("\n");
+  return useMemo(() => (key ? key.split("\n") : []), [key]);
+}

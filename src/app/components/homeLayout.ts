@@ -54,6 +54,8 @@ export const MOMENTS_SAVER_CARD = {
   inset: "20px",
   textPad: "0 28px 30px",
   avatar: 96,
+  /** People sit at the top, clear of the title below them. */
+  peopleTop: "32px",
 } as const;
 
 /** Layout 1 on a portrait screen (PortraitHome). Call is the last service card,

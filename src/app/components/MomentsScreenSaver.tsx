@@ -23,6 +23,8 @@ import {
 } from "../utils/prayerUtils";
 import roomPhoto from "../../assets/luxury-patient-room.png";
 import corridorPhoto from "../../assets/moments-corridor.webp";
+import { AutoCarousel } from "./AutoCarousel";
+import { useTimedImages } from "../lib/timedImages";
 import { MomentSlide } from "./MomentsHeroCard";
 import { MOMENTS_SAVER_CARD } from "./homeLayout";
 import mealOrderPhoto from "../../assets/moments-meal-order.webp";
@@ -574,7 +576,12 @@ function ActionViewer({ action, onClose }: { action: NonNullable<Shown["action"]
 }
 
 export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void; onService?: (key: string) => void }) {
-  const packages = useMomentsFeed()?.packages;
+  const feed = useMomentsFeed();
+  const packages = feed?.packages;
+  const photos = useTimedImages("screen-saver");
+  const onPhoto = photos.length > 0;
+  const showClock = feed?.settings?.wallpaper?.show_clock ?? true;
+  const showMoments = feed?.settings?.wallpaper?.show_moments ?? true;
   const [viewer, setViewer] = useState<NonNullable<Shown["action"]> | null>(null);
   const { theme } = useTheme();
   const { t, locale, fontFamily, dir } = useLocale();
@@ -592,7 +599,8 @@ export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void
     return () => clearInterval(id);
   }, []);
 
-  const { list: moments, at: index, active } = useMomentRotation(useMoments(now));
+  const due = useMoments(now);
+  const { list: moments, at: index, active } = useMomentRotation(showMoments ? due : []);
 
   /* Exit, as on the ambient screensaver: a second tap within DOUBLE_TAP_MS,
      or a swipe. The close waits a turn so the click that follows the
@@ -621,7 +629,10 @@ export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void
     if (Math.hypot(e.clientX - touchStart.current.x, e.clientY - touchStart.current.y) > SWIPE_PX) close();
   };
 
-  const palette = AMBIENT.palette;
+  // Over a photo the dim night colours would disappear.
+  const palette = onPhoto
+    ? { ...AMBIENT.palette, clock: MOMENT.palette.text, body: MOMENT.palette.text, subtle: MOMENT.palette.textSoft, accent: MOMENT.palette.textSoft }
+    : AMBIENT.palette;
   const hours12 = now.getHours() % 12 || 12;
   const clock = localizeDigits(`${hours12}:${String(now.getMinutes()).padStart(2, "0")}`, locale);
   const period = t(now.getHours() >= 12 ? "topbar.pm" : "topbar.am");
@@ -650,6 +661,7 @@ export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void
       onPointerCancel={() => { touchStart.current = null; }}
       onPointerMove={movePress}
     >
+      <AutoCarousel images={photos} objectPosition="center" intervalSeconds={feed?.settings?.wallpaper?.slideshow_seconds || 30} />
       <div
         className="absolute inset-0 flex items-center justify-center"
         style={{
@@ -658,11 +670,11 @@ export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void
           padding: SPACE[6],
         }}
       >
-        <div
+        {showClock && <div
           className="flex flex-col"
-          style={{ alignItems: portrait || !active ? "center" : "flex-start", textAlign: portrait || !active ? "center" : "start", color: palette.body }}
+          style={{ textShadow: onPhoto ? MOMENT.palette.onPhotoShadow : undefined, alignItems: portrait || !active ? "center" : "flex-start", textAlign: portrait || !active ? "center" : "start", color: palette.body }}
         >
-          {logo && (
+          {logo && !onPhoto && (
             <img
               src={logo}
               alt={theme.hospitalName}
@@ -691,7 +703,7 @@ export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void
           <div style={{ fontSize: TYPE_SCALE.md, color: palette.subtle, lineHeight: LEADING.normal }}>
             {tomorrow ? `${t("screensaver.tomorrow")}${locale === "en" ? " · " : "، "}${relative}` : relative}
           </div>
-        </div>
+        </div>}
 
         {active && (
           <div className="flex flex-col items-center" style={{ gap: SPACE[3] }}>
@@ -738,9 +750,9 @@ export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void
         )}
       </div>
 
-      <div className="absolute inset-x-0 text-center" style={{ bottom: SPACE[5], fontSize: TYPE_SCALE.md, color: palette.subtle }}>
+      {!onPhoto && <div className="absolute inset-x-0 text-center" style={{ bottom: SPACE[5], fontSize: TYPE_SCALE.md, color: palette.subtle }}>
         {t("screensaver.exitHint")}
-      </div>
+      </div>}
       {viewer && <ActionViewer action={viewer} onClose={() => setViewer(null)} />}
     </div>
   );

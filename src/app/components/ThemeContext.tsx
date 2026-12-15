@@ -195,6 +195,8 @@ export const MOMENT = {
     lift: "0 6px 16px rgba(0,0,0,0.25)",
     ring: "3px solid #FFFFFF",
     dot: "rgba(255,255,255,0.3)",
+    /** Clock over a full-screen photo. */
+    onPhotoShadow: "0 1px 3px rgba(0,0,0,0.65), 0 2px 18px rgba(0,0,0,0.6)",
     backdropOpacity: 0.32,
   },
   size: {

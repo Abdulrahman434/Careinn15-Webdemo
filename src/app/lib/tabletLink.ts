@@ -40,6 +40,8 @@ function serial(): string {
   return test || (isAndroidApp() ? "unknown" : "browser");
 }
 
+export const deviceSerial = serial;
+
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   if (!URL_ || !KEY) throw new Error("Server not configured");
   const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
