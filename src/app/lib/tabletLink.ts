@@ -4,8 +4,8 @@
  * - Handshake: the site key, entered once in Settings → server, tells the server which site this tablet belongs to.
  * - Live status (every 30 s and on every change): online, active or standby, patient admitted, first patient login.
  * - Usage: exact open/close times of CareInn screens, TV channels, PDFs (timed here) and of every other Android app
- *   (from Android's own usage log, via the bridge). Kept on the tablet and uploaded only when the dashboard
- *   asks (its Sync button broadcasts "sync" on careinn-usage:<site>), or from Settings.
+ *   (from Android's own usage log, via the bridge). Kept on the tablet and uploaded once a day at 14:00, and when
+ *   the dashboard asks (its Sync buttons broadcast "sync" on careinn-usage:<site>).
  *
  * Server side: supabase/sql/tablet_api.sql in the dashboard repo (tablet_handshake / tablet_heartbeat / tablet_upload_usage).
  * Off unless the Supabase keys are set and a site key is entered.
@@ -21,6 +21,9 @@ const LOG = "careinn-usage-log";
 const OPEN = "careinn-usage-open";
 const ANDROID_SINCE = "careinn-usage-android-since";
 const FIRST_LOGIN = "careinn-first-login";
+const DAILY_AT = "careinn-usage-daily";
+/** Hour of the daily upload, on the tablet's own clock. */
+const DAILY_HOUR = 14;
 
 export type UsageKind = "app" | "module" | "channel" | "pdf";
 export interface UsageRow { kind: UsageKind; source: "system" | "third-party" | "careinn"; name: string; package: string; started_at: string; ended_at: string }
@@ -89,7 +92,7 @@ async function claim() {
 }
 
 // ── Usage spans ──────────────────────────────────────────────────────────────
-type Open = Record<string, { kind: UsageKind; name: string; package: string; start: number; seen: number }>;
+type Open = Record<string, { kind: UsageKind; name: string; package: string; start: number; seen: number; paused?: boolean }>;
 
 /** Starts timing something; call the returned function when it closes. */
 export function openSpan(kind: UsageKind, name: string, pkg = ""): () => void {
@@ -104,17 +107,33 @@ function closeSpan(id: string, at = Date.now()) {
   const open = read<Open>(OPEN, {});
   const s = open[id]; if (!s) return;
   delete open[id]; write(OPEN, open);
+  if (s.paused) return; // its time up to the screen saver is already logged
   if (at - s.start < 1000) return; // ignore taps that open and close at once
   const log = read<UsageRow[]>(LOG, []);
   log.push({ kind: s.kind, source: "careinn", name: s.name, package: s.package, started_at: new Date(s.start).toISOString(), ended_at: new Date(at).toISOString() });
   write(LOG, log.slice(-5000));
 }
 
-/** Spans left open by a reload or power cut end at the last moment the app was seen running. */
-function closeStale() {
-  const open = read<Open>(OPEN, {});
-  Object.entries(open).forEach(([id, s]) => { if (Date.now() - s.seen > 90_000) closeSpan(id, s.seen); });
+/**
+ * A screen or document left open under the screen saver is not being used: its time stops when the
+ * saver starts and a new visit begins on wake. TV keeps counting.
+ */
+function pauseSpans(standby: boolean) {
+  Object.entries(read<Open>(OPEN, {})).forEach(([id, s]) => {
+    if (s.kind === "channel" || !!s.paused === standby) return;
+    if (standby) closeSpan(id);
+    const open = read<Open>(OPEN, {});
+    open[id] = { ...s, start: Date.now(), seen: Date.now(), paused: standby };
+    write(OPEN, open);
+  });
 }
+
+/**
+ * Spans left open by a reload or power cut end at the last moment the app was seen running. Runs once as
+ * the app loads, before anything opens: whatever is still open belongs to the previous run.
+ */
+Object.entries(read<Open>(OPEN, {})).forEach(([id, s]) => closeSpan(id, s.seen));
+
 function touchOpen() {
   const open = read<Open>(OPEN, {});
   Object.values(open).forEach((s) => { s.seen = Date.now(); });
@@ -126,7 +145,7 @@ function collect(): { rows: UsageRow[]; androidUntil: number; logged: number } {
   const now = Date.now();
   const rows = [...read<UsageRow[]>(LOG, [])];
   const logged = rows.length;
-  Object.values(read<Open>(OPEN, {})).forEach((s) => rows.push({ kind: s.kind, source: "careinn", name: s.name, package: s.package, started_at: new Date(s.start).toISOString(), ended_at: new Date(now).toISOString() }));
+  Object.values(read<Open>(OPEN, {})).filter((s) => !s.paused).forEach((s) => rows.push({ kind: s.kind, source: "careinn", name: s.name, package: s.package, started_at: new Date(s.start).toISOString(), ended_at: new Date(now).toISOString() }));
   const since = Number(localStorage.getItem(ANDROID_SINCE) || now - 7 * 864e5);
   try {
     const raw = window.AndroidSystem?.getAppUsage?.(String(since));
@@ -147,7 +166,8 @@ export function syncUsage(): Promise<SyncResult> {
     if (!key) return { ok: false, rows: 0, error: "No site key" };
     const { rows, androidUntil, logged } = collect();
     try {
-      for (let i = 0; i < rows.length; i += 500) await rpc<number>("tablet_upload_usage", { p_key: key, p_serial: serial(), p_rows: rows.slice(i, i + 500) });
+      // Sent even with nothing new, so the dashboard sees that the tablet answered.
+      for (let i = 0; i === 0 || i < rows.length; i += 500) await rpc<number>("tablet_upload_usage", { p_key: key, p_serial: serial(), p_rows: rows.slice(i, i + 500) });
       write(LOG, read<UsageRow[]>(LOG, []).slice(logged)); // finished spans are on the server now; open ones are sent again until they close
       // Keep a 10-minute overlap so an app open across two syncs is read again whole.
       localStorage.setItem(ANDROID_SINCE, String(androidUntil - 10 * 60_000));
@@ -159,6 +179,21 @@ export function syncUsage(): Promise<SyncResult> {
   return syncing;
 }
 
+/**
+ * The daily upload: due once the latest 14:00 has passed without one, so a tablet that was off or
+ * offline then sends it as soon as it is back. Tablets spread over two minutes, not all at once.
+ */
+let dailyRetryAt = 0;
+async function dailySync() {
+  if (!getSiteKey() || Date.now() < dailyRetryAt) return;
+  const due = new Date();
+  due.setHours(DAILY_HOUR, 0, [...serial()].reduce((n, c) => n + c.charCodeAt(0), 0) % 120, 0);
+  if (due.getTime() > Date.now()) due.setDate(due.getDate() - 1);
+  if (Number(localStorage.getItem(DAILY_AT) || 0) >= due.getTime()) return;
+  dailyRetryAt = Date.now() + 5 * 60_000;
+  if ((await syncUsage()).ok) localStorage.setItem(DAILY_AT, String(Date.now()));
+}
+
 // ── Live status ──────────────────────────────────────────────────────────────
 let state: "active" | "standby" = "active";
 let admitted = false;
@@ -166,7 +201,7 @@ let admitRef = "";
 let room: string | null = null;
 
 /** The screen saver is standby; anything else is active. */
-export function setStandby(standby: boolean) { const s = standby ? "standby" : "active"; if (s !== state) { state = s; void heartbeat(); } }
+export function setStandby(standby: boolean) { const s = standby ? "standby" : "active"; if (s !== state) { state = s; pauseSpans(standby); void heartbeat(); } }
 
 /** The patient on this bed: admitted or not, and an id for the admission (first login is kept per admission). */
 export function setPatient(isAdmitted: boolean, admissionId: string, roomNo?: string) {
@@ -228,7 +263,6 @@ let started = false;
 export function startTabletLink() {
   if (started || !URL_ || !KEY) return;
   started = true;
-  closeStale();
   try { window.AndroidSystem?.hasUsageAccess?.(); } catch { /* old app */ }
   if (getSiteKey()) { void heartbeat(); listen(); } else void claim();
   window.setInterval(() => void claim(), 60_000);
@@ -239,5 +273,5 @@ export function startTabletLink() {
     tv?.(); tv = openSpan("channel", name);
   });
   window.addEventListener("iptv-stopped", () => { tv?.(); tv = null; });
-  window.setInterval(() => void heartbeat(), 30_000);
+  window.setInterval(() => { void heartbeat(); void dailySync(); }, 30_000);
 }

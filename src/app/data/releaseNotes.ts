@@ -35,6 +35,16 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.39.0",
+    date: "2026-12-15",
+    changes: [
+      { type: "new", area: "Usage", text: "The screen sends its usage to the dashboard every day at 2:00 PM; if it was off or offline then, it sends it once it is back." },
+      { type: "fixed", area: "Usage", text: "A screen or document left open under the screen saver no longer counts as time in use." },
+      { type: "fixed", area: "Usage", text: "A channel or screen that was open when the app restarted no longer keeps counting." },
+      { type: "fixed", area: "Usage", text: "The screen answers a sync from the dashboard even when it has nothing new to send." },
+    ],
+  },
+  {
     version: "1.38.0",
     date: "2026-12-15",
     changes: [
