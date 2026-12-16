@@ -17,6 +17,7 @@ import { registerServiceWorker } from "./app/lib/updateCheck";
 import { installScrollReveal } from "./app/utils/scrollReveal";
 import { startRemoteLink } from "./app/lib/remoteLink";
 import { startMomentsFeed } from "./app/lib/momentsFeed";
+import { startMomentChime } from "./app/lib/momentChime";
 import { logVisit } from "./app/lib/visitLog";
 import "./styles/index.css";
 
@@ -38,6 +39,7 @@ createRoot(document.getElementById("root")!).render(<Root />);
 // Remote control link to the admin portal (POC; off unless its env vars are set).
 startRemoteLink();
 startMomentsFeed();
+startMomentChime();
 // One anonymous-session visit row (count + location) for the admin portal.
 logVisit();
 

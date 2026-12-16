@@ -101,6 +101,8 @@ export interface FeedMoment {
   end_date?: string | null;
   show_before_min?: number;
   show_for_min?: number;
+  /** One soft chime when it starts (lib/momentChime). */
+  ring?: boolean;
   updated_at: string;
 }
 
@@ -139,6 +141,7 @@ function cached(): MomentsFeed | null {
 }
 
 let feed: MomentsFeed | null = cached();
+export const getMomentsFeed = () => feed;
 const listeners = new Set<(f: MomentsFeed | null) => void>();
 
 async function siteForDevice(): Promise<string> {

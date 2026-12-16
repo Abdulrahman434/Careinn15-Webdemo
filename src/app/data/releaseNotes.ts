@@ -35,6 +35,13 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.41.0",
+    date: "2026-12-16",
+    changes: [
+      { type: "new", area: "Moments", text: "A scheduled Moment can play one soft chime when it starts, if the hospital turns it on. It stays silent in quiet hours and during a call." },
+    ],
+  },
+  {
     version: "1.40.0",
     date: "2026-12-16",
     changes: [
