@@ -1,4 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react";
+import { useMomentsFeed } from "../lib/momentsFeed";
+import { followsIdentity, loadIdentityFonts, withIdentity } from "../lib/brandIdentity";
 import type { Locale } from "./i18n";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1868,7 +1870,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // (layout2Theme is retained for the configurator's editor but no longer
   // overrides the rendered theme.)
   const activeCore = allConfigs.find((c) => c.id === activeId) || DSFH_CORE;
-  const effectiveCore: HospitalCoreConfig = activeCore;
+  // The dashboard's Identity Settings go over the preset (CareInn only, lib/brandIdentity).
+  const feed = useMomentsFeed();
+  const identity = followsIdentity(activeCore.id) ? feed?.settings?.identity : undefined;
+  const effectiveCore: HospitalCoreConfig = withIdentity(activeCore, identity, locale === "ar");
+  useEffect(() => loadIdentityFonts(identity), [identity]);
   const baseTheme = buildTheme(effectiveCore, darkMode);
   // Override fontFamily based on active locale so every component using
   // theme.fontFamily automatically gets the correct Arabic/English font.
@@ -1880,7 +1886,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // Inject CSS vars on theme change
   useEffect(() => {
     injectCSSVars(theme);
-  }, [activeId, savedConfigs, darkMode, locale, layoutMode, layout2Theme]);
+  }, [activeId, savedConfigs, darkMode, locale, layoutMode, layout2Theme, identity]);
 
   const switchConfig = useCallback((id: string) => {
     setActiveId(id);

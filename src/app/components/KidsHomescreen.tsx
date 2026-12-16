@@ -3,7 +3,7 @@ import { TopBar } from "./TopBar";
 import { NewsTicker } from "./NewsTicker";
 import { useTheme } from "./ThemeContext";
 import { AutoCarousel } from "./AutoCarousel";
-import { useTimedImages } from "../lib/timedImages";
+import { useSlideSeconds, useTimedImages } from "../lib/timedImages";
 import { KIDS } from "./homeLayout";
 import { useCoversHome } from "../lib/coversHome";
 import { useLocale, translateWithLocale } from "./i18n";
@@ -133,6 +133,7 @@ export default function KidsHomescreen({
 }: KidsHomescreenProps) {
   const { theme } = useTheme();
   const wallpaper = useTimedImages("wallpapers");
+  const slideSeconds = useSlideSeconds();
   const { t, isRTL, fontFamily: localeFont } = useLocale();
   const nurseStore = useNurseStore();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -400,7 +401,7 @@ export default function KidsHomescreen({
           </span>
         ))}
         {/* The hospital's wallpaper covers the drawn decoration */}
-        <AutoCarousel images={wallpaper} objectPosition="center" />
+        <AutoCarousel images={wallpaper} objectPosition="center" intervalSeconds={slideSeconds} />
       </div>
 
       {/* Header — hospital logo, prayer times, greeting. Settings gear shown

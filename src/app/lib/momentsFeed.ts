@@ -11,6 +11,7 @@
  * Off (null) unless VITE_POC_SUPABASE_URL / VITE_POC_SUPABASE_ANON_KEY are set.
  */
 import { getLinkedSite } from "./tabletLink";
+import type { FeedIdentity } from "./brandIdentity";
 import { useEffect, useState } from "react";
 import { getDeviceInfo } from "../utils/androidBridge";
 
@@ -120,6 +121,8 @@ export interface MomentsFeed {
   settings: { quiet_hours_start: string; quiet_hours_end: string; nurse_role_codes?: string[]; rotation?: Partial<Record<FeedMoment["priority"], number | "always">>;
     /** Wallpaper → Configure, and the library images in use. */
     wallpaper?: { show_clock: boolean; show_moments: boolean; slideshow_seconds?: number; library?: { id: string; url: string; groups: string[]; is_default: boolean }[] };
+    /** The hospital's own name, logos, background and fonts (dashboard Identity Settings). */
+    identity?: FeedIdentity;
     /** Device groups by tablet serial. */
     device_groups?: Record<string, { id: string; name: string }>;
   } | null;

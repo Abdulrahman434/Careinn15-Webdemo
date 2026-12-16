@@ -671,7 +671,7 @@ export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void
       onPointerCancel={() => { touchStart.current = null; }}
       onPointerMove={movePress}
     >
-      <AutoCarousel images={photos} objectPosition="center" intervalSeconds={feed?.settings?.wallpaper?.slideshow_seconds || 30} />
+      <AutoCarousel images={photos} objectPosition="center" intervalSeconds={feed?.settings?.wallpaper?.slideshow_seconds || 10} />
       <div
         className="absolute inset-0 flex items-center justify-center"
         style={{

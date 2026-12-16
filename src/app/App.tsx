@@ -33,7 +33,7 @@ import { NotificationsPanel } from "./components/NotificationsPanel";
 import { AppTour } from "./components/AppTour";
 import { CallScreen } from "./components/CallScreen";
 import { AutoCarousel } from "./components/AutoCarousel";
-import { useTimedImages } from "./lib/timedImages";
+import { useSlideSeconds, useTimedImages } from "./lib/timedImages";
 import fakeehSymbol from "../assets/7b9b440667ca2ce8678111ec37e1fb104ae88026.webp";
 import caremedicalicon from "../assets/caremedicalicon.webp";
 import careinnliteVideo from "../assets/careinnlite.mp4";
@@ -490,6 +490,7 @@ function BedsideScreen() {
   });
   const [layoutMode, setLayoutMode] = useState<1 | 2 | 3 | 4 | 5>(getSavedLayoutMode);
   const wallpaper = useTimedImages("wallpapers");
+  const slideSeconds = useSlideSeconds();
   /* Portrait is Layout 1 only; the other layouts keep their landscape canvas. */
   const screenPortrait = useIsPortrait();
   const portrait = screenPortrait && layoutMode === 1;
@@ -1900,6 +1901,7 @@ function BedsideScreen() {
                 preserve the original 0.35→0.20 relationship. */}
             <AutoCarousel
               images={wallpaper.length ? wallpaper : [theme.heroImageUrl]}
+              intervalSeconds={slideSeconds}
               opacity={(darkMode ? 0.57 : 1) * (theme.heroOpacity / 100)}
               objectPosition={wallpaper.length ? "center" : theme.heroCropPosition}
               style={{ zIndex: 0 }}
@@ -1981,6 +1983,7 @@ function BedsideScreen() {
                 own — at 0 they washed both a shade off their true colours. */}
             <AutoCarousel
               images={wallpaper.length ? wallpaper : [theme.heroImageUrl]}
+              intervalSeconds={slideSeconds}
               opacity={wallpaper.length ? 1 : darkMode ? 0.03 : 0.08}
               objectPosition={wallpaper.length ? "center" : theme.heroCropPosition}
               style={{ zIndex: -1 }}

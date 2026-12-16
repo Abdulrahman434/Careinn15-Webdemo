@@ -3,14 +3,20 @@
  * between a start and an end. Either end is a clock time or a prayer, taken from
  * the times the dashboard published for today, else this screen's own calculation.
  *
- * With no image for the moment, the library wallpaper of this screen's device
- * group is used, then the hospital's default one; with none, the theme's own.
+ * With no image for the moment, the library wallpapers of this screen's device
+ * group are used, then the hospital's default ones; with none, the theme's own.
+ * On CareInn the library wallpapers show in the greeting card instead, and the
+ * home background is the one from Identity Settings.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useTheme } from "../components/ThemeContext";
 import { getPrayerTimes } from "../utils/prayerUtils";
 import { deviceSerial } from "./tabletLink";
+import { followsIdentity } from "./brandIdentity";
 import { useMomentsFeed, type MomentsFeed } from "./momentsFeed";
+
+/** CareInn's own site. Sample tablets of other hospitals read its feed too, but not its wallpapers. */
+const CAREINN_SITE = "org-demo";
 
 type Kind = "wallpapers" | "screen-saver";
 
@@ -29,7 +35,7 @@ function at(v: string, feed: MomentsFeed, now: Date, city: string | undefined): 
 }
 
 /** The images to show now for a kind. Empty = the theme's own look. */
-export function imagesNow(kind: Kind, feed: MomentsFeed | null, now: Date, city: string | undefined, serial: string): string[] {
+export function imagesNow(kind: Kind, feed: MomentsFeed | null, now: Date, city: string | undefined, serial: string, useLibrary = true): string[] {
   if (!feed) return [];
   const group = feed.settings?.device_groups?.[serial];
   const mine = (feed.timed_images ?? [])
@@ -51,7 +57,13 @@ export function imagesNow(kind: Kind, feed: MomentsFeed | null, now: Date, city:
   }
   // The usual screen saver stays unless this screen has one of its own.
   if (kind === "screen-saver" && !mine.length) return [];
-  const library = feed.settings?.wallpaper?.library ?? [];
+  return useLibrary ? libraryWallpapers(feed, serial) : [];
+}
+
+/** The library wallpapers for this screen: those of its device group, else the default ones. */
+export function libraryWallpapers(feed: MomentsFeed | null, serial: string): string[] {
+  const group = feed?.settings?.device_groups?.[serial];
+  const library = feed?.settings?.wallpaper?.library ?? [];
   const forGroup = group ? library.filter((w) => w.groups.includes(group.name)) : [];
   return (forGroup.length ? forGroup : library.filter((w) => w.is_default)).map((w) => w.url);
 }
@@ -59,12 +71,23 @@ export function imagesNow(kind: Kind, feed: MomentsFeed | null, now: Date, city:
 /** Images for a kind, kept current as the time passes and the dashboard publishes. */
 export function useTimedImages(kind: Kind): string[] {
   const feed = useMomentsFeed();
-  const { theme } = useTheme();
+  const { theme, activeConfigId } = useTheme();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 15_000);
     return () => clearInterval(id);
   }, []);
-  const key = imagesNow(kind, feed, now, theme.location, deviceSerial()).join("\n");
+  const key = imagesNow(kind, feed, now, theme.location, deviceSerial(), kind === "screen-saver" || (!followsIdentity(activeConfigId) && feed?.site !== CAREINN_SITE)).join("\n");
+  return useMemo(() => (key ? key.split("\n") : []), [key]);
+}
+
+/** Seconds each image shows while several rotate, from the dashboard's Wallpaper → Configure. */
+export const useSlideSeconds = (): number => useMomentsFeed()?.settings?.wallpaper?.slideshow_seconds || 10;
+
+/** CareInn's greeting card: the library wallpapers, rotating. Empty = the theme's own photo. */
+export function useGreetingWallpapers(): string[] {
+  const feed = useMomentsFeed();
+  const { activeConfigId } = useTheme();
+  const key = followsIdentity(activeConfigId) ? libraryWallpapers(feed, deviceSerial()).join("\n") : "";
   return useMemo(() => (key ? key.split("\n") : []), [key]);
 }

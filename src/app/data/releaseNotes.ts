@@ -35,6 +35,15 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.42.0",
+    date: "2026-12-16",
+    changes: [
+      { type: "new", area: "Home", text: "CareInn: the hospital name, logos, background and fonts follow the dashboard's Identity Settings as soon as they are saved." },
+      { type: "new", area: "Home", text: "CareInn: the greeting card shows the dashboard's wallpapers and changes every 10 seconds when there are several; the time is set in Wallpaper, Configure." },
+      { type: "improved", area: "Home", text: "CareInn's wallpapers no longer fill the home background, and no longer appear on other hospitals' sample tablets." },
+    ],
+  },
+  {
     version: "1.41.0",
     date: "2026-12-16",
     changes: [

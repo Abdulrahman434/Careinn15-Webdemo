@@ -13,6 +13,7 @@ import { useGuestMode } from "../lib/guestMode";
 import { useAuth } from "./AuthContext";
 import svgPaths from "../../imports/svg-ca68x68c4i";
 import { getSavedHeroImage, isSlideshowEnabled } from "../lib/backgroundPrefs";
+import { useGreetingWallpapers, useSlideSeconds } from "../lib/timedImages";
 import { usePatientInfo } from "../lib/usePatientInfo";
 import { clearAllDataAndReload } from "../lib/clearAllData";
 import { GuestLoginButton, cardSecondaryButtonStyle, CARD_SECONDARY_PRESS } from "./GuestHome";
@@ -109,7 +110,10 @@ export function PatientGreeting({
 
   // Hero image fallback chain:
   // 1. User-saved image from Backgrounds preferences
-  // 2. theme.heroImageUrls (hardcoded per hospital brand)
+  // 2. The dashboard's wallpapers, rotating (CareInn)
+  // 3. theme.heroImageUrls (hardcoded per hospital brand)
+  const wallpapers = useGreetingWallpapers();
+  const slideSeconds = useSlideSeconds();
   const [heroImages, setHeroImages] = useState<string[]>(() => {
     const saved = getSavedHeroImage();
     if (saved && !isSlideshowEnabled()) return [saved];
@@ -141,6 +145,10 @@ export function PatientGreeting({
       window.removeEventListener("slideshow-changed",    onSlideshowChange);
     };
   }, [theme.heroImageUrls]);
+
+  const ownPhoto = !!getSavedHeroImage() && !isSlideshowEnabled();
+  const showWallpapers = wallpapers.length > 0 && !ownPhoto;
+  const photos = showWallpapers ? wallpapers : heroImages;
 
   return (
     <div
@@ -330,11 +338,11 @@ export function PatientGreeting({
         }}
       >
         <AutoCarousel
-          images={heroImages}
-          objectPosition={theme.welcomeImagePosition || theme.heroCropPosition || "50% 15%"}
+          images={photos}
+          objectPosition={showWallpapers ? "center" : theme.welcomeImagePosition || theme.heroCropPosition || "50% 15%"}
           objectFit="cover"
-          intervalSeconds={theme.slideshowInterval}
-          onImageClick={onImageTap ? (url, i) => onImageTap(url, heroImages, i, photoOrigin()) : undefined}
+          intervalSeconds={showWallpapers ? slideSeconds : theme.slideshowInterval}
+          onImageClick={onImageTap ? (url, i) => onImageTap(url, photos, i, photoOrigin()) : undefined}
           showDots={!!onImageTap}
           drift
         />

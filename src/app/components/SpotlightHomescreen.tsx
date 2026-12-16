@@ -8,7 +8,7 @@ import {
 import { TopBar } from "./TopBar";
 import { NewsTicker } from "./NewsTicker";
 import { AutoCarousel } from "./AutoCarousel";
-import { useTimedImages } from "../lib/timedImages";
+import { useSlideSeconds, useTimedImages } from "../lib/timedImages";
 import { useTheme, TYPE_SCALE, WEIGHT, LEADING, SHADOW, SPACE } from "./ThemeContext";
 import { SPOTLIGHT } from "./homeLayout";
 import { useLocale } from "./i18n";
@@ -60,6 +60,7 @@ export default function SpotlightHomescreen({
   const { t, isRTL } = useLocale();
   const { displayName, displayMrn, displayRoom } = usePatientInfo();
   const wallpaper = useTimedImages("wallpapers");
+  const slideSeconds = useSlideSeconds();
 
   const glass = (strength: number): CSSProperties => ({
     background: `color-mix(in srgb, ${theme.surface} ${strength}%, transparent)`,
@@ -102,7 +103,7 @@ export default function SpotlightHomescreen({
         images={wallpaper.length ? wallpaper : theme.heroImageUrls?.length ? theme.heroImageUrls : [theme.heroImageUrl]}
         opacity={wallpaper.length ? 1 : darkMode ? 0.45 : 0.85}
         objectPosition={wallpaper.length ? "center" : theme.heroCropPosition}
-        intervalSeconds={theme.slideshowInterval || 8}
+        intervalSeconds={wallpaper.length ? slideSeconds : theme.slideshowInterval || 8}
         style={{ zIndex: 0 }}
       />
       <div
