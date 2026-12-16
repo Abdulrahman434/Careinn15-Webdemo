@@ -1017,7 +1017,7 @@ function PatientProfileSlide({ theme, isExpanded = false }: { theme: any; isExpa
             {/* No forced LTR: the fallback is a translated date, and pinning an
                 Arabic one left-to-right moves its month. */}
             {infoRow(Clock, t("care.dob"), p.dob || t("care.birthDateVal"))}
-            {infoRow(DoorOpen, t("care.room") + " / " + t("care.bed"), <Ltr nowrap>{`${p.room} / ${p.bed || 'A'}`}</Ltr>)}
+            {infoRow(DoorOpen, t("care.room"), <Ltr nowrap>{p.room}</Ltr>)}
           </div>
         </div>
       </Section>

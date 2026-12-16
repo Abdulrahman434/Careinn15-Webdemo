@@ -82,7 +82,17 @@ const DISCHARGE_DAYS = 3;
 /** Meal-ordering moment: from 4 pm until the order window closes (ORDER_WINDOW_END). */
 const MEAL_ORDER_FROM = 16;
 
-/* Burn-in guard: the clock and the card swap sides every 3 minutes. */
+/* Burn-in guard: the clock and the card swap sides every 3 minutes; alone, the
+   clock has no side to swap to, so it glides slowly around the centre. */
+const DRIFT_STYLE = `@keyframes saver-drift {
+  0%, 100% { transform: translate(0, 0); }
+  17% { transform: translate(190px, -60px); }
+  34% { transform: translate(115px, 75px); }
+  51% { transform: translate(-115px, 64px); }
+  68% { transform: translate(-190px, -49px); }
+  85% { transform: translate(-48px, -75px); }
+}`;
+const DRIFT = "saver-drift 90s linear 60s infinite";
 const SWAP_EVERY_MS = 180_000;
 // Bedside touch panels report taps late and unevenly; 400 ms missed real double taps.
 const DOUBLE_TAP_MS = 650;
@@ -670,9 +680,10 @@ export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void
           padding: SPACE[6],
         }}
       >
+        {!active && <style>{DRIFT_STYLE}</style>}
         {showClock && <div
           className="flex flex-col"
-          style={{ textShadow: onPhoto ? MOMENT.palette.onPhotoShadow : undefined, alignItems: portrait || !active ? "center" : "flex-start", textAlign: portrait || !active ? "center" : "start", color: palette.body }}
+          style={{ animation: !active ? DRIFT : undefined, textShadow: onPhoto ? MOMENT.palette.onPhotoShadow : undefined, alignItems: portrait || !active ? "center" : "flex-start", textAlign: portrait || !active ? "center" : "start", color: palette.body }}
         >
           {logo && !onPhoto && (
             <img

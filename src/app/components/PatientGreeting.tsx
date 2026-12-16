@@ -89,7 +89,7 @@ export function PatientGreeting({
   };
   const [showSignOutAppsConfirm, setShowSignOutAppsConfirm] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const { theme, activeConfigId } = useTheme();
+  const { theme } = useTheme();
   const { t, isRTL, fontFamily } = useLocale();
   const rippleElements = useRipple(theme.primarySubtle).rippleElements;
   const { isGuest } = useGuestMode();
@@ -104,7 +104,6 @@ export function PatientGreeting({
     displayName,
     displayMrn,
     displayRoom,
-    displayBed,
     displayAdmit,
   } = usePatientInfo();
 
@@ -312,23 +311,6 @@ export function PatientGreeting({
                 {t("greeting.room", displayRoom)}
               </span>
             </div>
-            {displayBed && activeConfigId !== "burjeel" && (
-              <div
-                className="flex items-center px-3 py-1.5"
-                style={{
-                  backgroundColor: theme.primarySubtle,
-                  borderRadius: theme.radiusFull,
-                }}
-              >
-                <span style={{
-                  fontFamily,
-                  ...TEXT_STYLE.pill,
-                  color: theme.primaryOn,
-                }}>
-                  {t("greeting.bed")} {displayBed}
-                </span>
-              </div>
-            )}
 
           </div>
         )}

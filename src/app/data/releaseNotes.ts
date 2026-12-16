@@ -35,6 +35,15 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.40.0",
+    date: "2026-12-16",
+    changes: [
+      { type: "improved", area: "Screen saver", text: "Every hospital has the same screen saver: the clock and next prayer beside the Moments." },
+      { type: "improved", area: "Screen saver", text: "When no Moment is showing, the clock moves slowly to protect the screen." },
+      { type: "improved", area: "Home", text: "The bed number no longer shows on the greeting or in CareMe; the room number stays." },
+    ],
+  },
+  {
     version: "1.39.0",
     date: "2026-12-15",
     changes: [

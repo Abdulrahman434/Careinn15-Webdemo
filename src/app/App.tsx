@@ -40,8 +40,6 @@ import careinnliteVideo from "../assets/careinnlite.mp4";
 const HospitalConfigurator = lazy(() => import("./components/HospitalConfigurator").then((m) => ({ default: m.HospitalConfigurator })));
 import { ThemeAppearanceDialog } from "./components/ThemeAppearanceDialog";
 import { TasbihScreenSaver } from "./components/TasbihScreenSaver";
-import { VideoScreenSaver } from "./components/VideoScreenSaver";
-import { AmbientScreenSaver } from "./components/AmbientScreenSaver";
 import { MomentsScreenSaver } from "./components/MomentsScreenSaver";
 import { MomentsHeroCard } from "./components/MomentsHeroCard";
 import { PatientGuideModal } from "./components/PatientGuideModal";
@@ -492,7 +490,6 @@ function BedsideScreen() {
   });
   const [layoutMode, setLayoutMode] = useState<1 | 2 | 3 | 4 | 5>(getSavedLayoutMode);
   const wallpaper = useTimedImages("wallpapers");
-  const saverPhotos = useTimedImages("screen-saver");
   /* Portrait is Layout 1 only; the other layouts keep their landscape canvas. */
   const screenPortrait = useIsPortrait();
   const portrait = screenPortrait && layoutMode === 1;
@@ -2471,14 +2468,8 @@ function BedsideScreen() {
               setShowTasbih(false);
             }
           };
-          // The hospital's own Screen saver images come first.
-          if (saverPhotos.length) return <MomentsScreenSaver onClose={closeSaver} onService={openMomentService} />;
-          // A brand can choose the ambient clock or supply a video; otherwise Moments.
-          // The tasbih is a tool now (Tools → Tasbih).
-          if (theme.screensaverStyle === "ambient") return <AmbientScreenSaver onClose={closeSaver} />;
-          return theme.screensaverVideoUrl
-            ? <VideoScreenSaver src={theme.screensaverVideoUrl} onClose={closeSaver} />
-            : <MomentsScreenSaver onClose={closeSaver} onService={openMomentService} />;
+          // One screen saver for every hospital. The tasbih is a tool now (Tools → Tasbih).
+          return <MomentsScreenSaver onClose={closeSaver} onService={openMomentService} />;
         })()}
 
         <RemoteControl />
