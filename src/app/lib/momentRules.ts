@@ -9,6 +9,9 @@
  * one that can't be read fails, so a broken rule never shows a card by mistake.
  */
 
+import { deviceSerial } from "./tabletLink";
+import { getDeviceInfo, isAndroidApp } from "../utils/androidBridge";
+
 type Vars = Record<string, string | number | undefined>;
 
 /** This screen's current values for conditions (set by the Moments screen, read by the chime). */
@@ -53,6 +56,22 @@ export function evalCondition(expr: string | undefined, vars: Vars): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether a moment is for this screen. No device groups set = every screen. Otherwise the screen's
+ * group, as registered in the dashboard (Groupings / CareInn15, published as device_groups by serial),
+ * must be one of them; a tablet in no group shows only the every-screen moments.
+ * The web version (a browser, not a tablet) is the default: unless it is registered in a group,
+ * it shows every moment registered for the site, group-limited ones included.
+ * Older moments limited to wards stay hidden, as a screen does not know its ward.
+ */
+export function forThisScreen(m: { wards?: string[]; groups?: string[] }, deviceGroups: Record<string, { id: string; name: string }> | undefined): boolean {
+  if (m.wards?.length) return false;
+  if (!m.groups?.length) return true;
+  const mine = deviceGroups?.[deviceSerial()];
+  if (mine) return m.groups.includes(mine.id);
+  return !isAndroidApp() && !getDeviceInfo()?.serial;
 }
 
 /** Calls back as each clock minute begins, so a moment's card and its chime start together. Returns stop. */

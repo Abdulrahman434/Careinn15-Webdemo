@@ -35,6 +35,16 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.43.0",
+    date: "2026-12-21",
+    changes: [
+      { type: "new", area: "Moments", text: "A moment that has just started shows first straight away, with its chime if turned on, for its own priority's time, even over critical cards." },
+      { type: "new", area: "Moments", text: "A moment with a condition (gender, age, discharge, room, care team, language and more) shows only while it is true for the patient in this bed." },
+      { type: "improved", area: "Moments", text: "Moments limited to device groups show only on tablets in those groups; the web version still shows every moment unless it is placed in a group." },
+      { type: "improved", area: "Moments", text: "Quiet hours apply only while they are switched on in the dashboard." },
+    ],
+  },
+  {
     version: "1.42.0",
     date: "2026-12-16",
     changes: [

@@ -12,7 +12,7 @@ import { useCanvasSize } from "../lib/canvasSize";
 import { useMomentsFeed, type FeedDesign, type FeedMoment, type MomentsFeed, pickImage } from "../lib/momentsFeed";
 import { apps, iptv, isAndroidApp, type IptvChannel } from "../utils/androidBridge";
 import { getPackagesCache } from "../lib/hospitalApi";
-import { arrivedAt, endFirstTurn, evalCondition, noteArrivals, onMinute, setMomentVars, timeTriggerOn } from "../lib/momentRules";
+import { arrivedAt, endFirstTurn, evalCondition, forThisScreen, noteArrivals, onMinute, setMomentVars, timeTriggerOn } from "../lib/momentRules";
 import {
   getPrayerStatus,
   getPrayerTimes,
@@ -321,7 +321,7 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
   for (const m of feed.moments) {
     const type = feed.cardTypes.find((x) => x.id === m.card_type_id);
     if (!type || !m.active || !m.platforms.includes("bedside") || !type.platforms_allowed.includes("bedside")) continue;
-    if (m.wards.length || m.groups?.length) continue; // this screen does not know its ward or device groups yet
+    if (!forThisScreen(m, feed.settings?.device_groups)) continue;
     const d = type.definition;
     let badge: BadgeView | undefined;
     let prayerName = "";

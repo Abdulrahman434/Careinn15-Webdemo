@@ -4,7 +4,7 @@
  * restart, and not for a moment added halfway through. Silent in quiet hours and during a call.
  */
 import { getMomentsFeed, type MomentsFeed } from "./momentsFeed";
-import { evalCondition, momentVars, onMinute } from "./momentRules";
+import { evalCondition, forThisScreen, momentVars, onMinute } from "./momentRules";
 import { sip } from "../utils/androidBridge";
 
 const mins = (v: string | undefined) => { const [h, m] = (v || "0:0").split(":").map(Number); return h * 60 + (m || 0); };
@@ -21,7 +21,7 @@ export function chimesNow(feed: MomentsFeed | null, now: Date): string[] {
   }
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   return feed.moments.filter((m) => {
-    if (!m.ring || !m.active || !m.platforms.includes("bedside") || m.wards.length || m.groups?.length) return false;
+    if (!m.ring || !m.active || !m.platforms.includes("bedside") || !forThisScreen(m, feed.settings?.device_groups)) return false;
     const type = feed.cardTypes.find((x) => x.id === m.card_type_id);
     if (!type || !type.platforms_allowed.includes("bedside") || (type.source !== "recurrence" && type.source !== "manual-schedule")) return false;
     const tm = type.definition.timing;
