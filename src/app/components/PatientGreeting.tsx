@@ -102,7 +102,7 @@ export function PatientGreeting({
 
   const {
     patient: p,
-    displayName,
+    greetingName,
     displayMrn,
     displayRoom,
     displayAdmit,
@@ -251,7 +251,7 @@ export function PatientGreeting({
               (window as any).__demoRtlsToast?.(staffList.length ? staffList : undefined);
             }}
           >
-            {displayName}
+            {greetingName.charAt(0).toUpperCase() + greetingName.slice(1)}
           </p>
         )}
         {guest && (

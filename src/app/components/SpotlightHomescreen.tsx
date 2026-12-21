@@ -58,7 +58,7 @@ export default function SpotlightHomescreen({
 }: SpotlightHomescreenProps) {
   const { theme, darkMode } = useTheme();
   const { t, isRTL } = useLocale();
-  const { displayName, displayMrn, displayRoom } = usePatientInfo();
+  const { greetingName, displayMrn, displayRoom } = usePatientInfo();
   const wallpaper = useTimedImages("wallpapers");
   const slideSeconds = useSlideSeconds();
 
@@ -180,7 +180,7 @@ export default function SpotlightHomescreen({
           style={{ insetInlineStart: 250, top: 190, maxWidth: 560, gap: SPACE[1] }}
         >
           <span style={{ fontSize: TYPE_SCALE.md, fontWeight: WEIGHT.medium, color: theme.textBody }}>{t("general.hello")}</span>
-          <span style={{ fontSize: TYPE_SCALE["2xl"], fontWeight: WEIGHT.extrabold, color: theme.textHeading, lineHeight: LEADING.tight }}>{displayName}</span>
+          <span style={{ fontSize: TYPE_SCALE["2xl"], fontWeight: WEIGHT.extrabold, color: theme.textHeading, lineHeight: LEADING.tight }}>{greetingName.charAt(0).toUpperCase() + greetingName.slice(1)}</span>
           <div className="flex items-center" style={{ gap: SPACE[2], marginTop: SPACE[1], fontSize: TYPE_SCALE.base, fontWeight: WEIGHT.semibold, color: theme.textHeading }}>
             {displayMrn && <span>{t("greeting.mrn")}: {displayMrn}</span>}
             {displayMrn && displayRoom && <span style={{ width: 2, height: 18, background: theme.textMuted }} />}

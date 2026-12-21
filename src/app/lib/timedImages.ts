@@ -8,13 +8,16 @@
  * group are used, then the hospital's default ones; with none, the theme's own.
  * On CareInn the library wallpapers show in the greeting card instead, and the
  * home background is the one from Identity Settings.
+ *
+ * The hospital's Backgrounds are the default photo: in the Moments card when no moment is
+ * due, and, darkened, behind the screen saver clock when no other screen saver is set.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useTheme } from "../components/ThemeContext";
 import { getPrayerTimes } from "../utils/prayerUtils";
 import { deviceSerial } from "./tabletLink";
 import { followsIdentity } from "./brandIdentity";
-import { useMomentsFeed, type MomentsFeed } from "./momentsFeed";
+import { useMomentsFeed, type FeedTimedImages, type MomentsFeed } from "./momentsFeed";
 
 /** CareInn's own site. Sample tablets of other hospitals read its feed too, but not its wallpapers. */
 const CAREINN_SITE = "org-demo";
@@ -39,18 +42,45 @@ function at(v: string, feed: MomentsFeed, now: Date, city: string | undefined): 
   return local ? local.getHours() * 60 + local.getMinutes() : null;
 }
 
-/** The images to show now for a kind. Empty = the theme's own look. */
-export function imagesNow(kind: Kind, feed: MomentsFeed | null, now: Date, city: string | undefined, serial: string, useLibrary = true): string[] {
-  if (!feed) return [];
+/** The sets for this screen today, the one to show first. */
+function setsFor(kind: Kind, sets: FeedTimedImages[] | undefined, feed: MomentsFeed, today: string, serial: string): FeedTimedImages[] {
   const group = feed.settings?.device_groups?.[serial];
-  const today = ymd(now);
-  const mine = (feed.timed_images ?? [])
+  return (sets ?? [])
     .filter((x) => x.kind === kind && (!x.groups.length || (!!group && x.groups.includes(group.id))))
     .filter((x) => (!x.start_date || today >= x.start_date) && (!x.end_date || today <= x.end_date))
     // A Screen saver moment wins over wallpapers used as one (sent with no updated_at), one set for this screen's
     // group over one for every screen, one with dates over one with none; then the latest saved.
     .sort((a, b) => Number(!!b.updated_at) - Number(!!a.updated_at) || Number(!!b.groups.length) - Number(!!a.groups.length)
       || since(b).localeCompare(since(a)) || b.updated_at.localeCompare(a.updated_at));
+}
+
+export type BackgroundSlot = FeedTimedImages["slots"][number];
+/** The hospital's background now: the set picked for this kind of screen, else the TV's. A time with no photo keeps the one before it. */
+export function backgroundNow(feed: MomentsFeed | null, now: Date, city: string | undefined, serial: string, forSaver = false): BackgroundSlot | null {
+  if (!feed) return null;
+  const today = ymd(now), minute = now.getHours() * 60 + now.getMinutes();
+  for (const sets of [feed.timed_images, feed.timed_images_tv]) {
+    const x = setsFor("wallpapers", sets, feed, today, serial)[0];
+    if (!x) continue;
+    if (forSaver && x.as_screen_saver === false) continue;
+    let best: { slot: BackgroundSlot; on: boolean; ago: number } | null = null;
+    for (const slot of x.slots) {
+      const from = at(slot.start, feed, now, city), to = at(slot.end, feed, now, city);
+      if (from == null || to == null) continue;
+      const begun = (minute - from + 1440) % 1440;
+      const on = begun < (to - from + 1440) % 1440;
+      const ago = on ? begun : (minute - to + 1440) % 1440;
+      if (!best || (on && !best.on) || (on === best.on && ago < best.ago)) best = { slot, on, ago };
+    }
+    if (best) return best.slot;
+  }
+  return null;
+}
+
+/** The images to show now for a kind. Empty = the theme's own look. */
+export function imagesNow(kind: Kind, feed: MomentsFeed | null, now: Date, city: string | undefined, serial: string, useLibrary = true): string[] {
+  if (!feed) return [];
+  const mine = setsFor(kind, feed.timed_images, feed, ymd(now), serial);
   const minute = now.getHours() * 60 + now.getMinutes();
   for (const x of mine) {
     // Where two images overlap, the one that started last shows.
@@ -88,6 +118,33 @@ export function useTimedImages(kind: Kind): string[] {
   }, []);
   const key = imagesNow(kind, feed, now, theme.location, deviceSerial(), kind === "screen-saver" || (!followsIdentity(activeConfigId) && feed?.site !== CAREINN_SITE)).join("\n");
   return useMemo(() => (key ? key.split("\n") : []), [key]);
+}
+
+export interface Saver { photos: string[]; video?: string; /** A background photo used as one: shown darkened. */ backdrop: boolean }
+/** What is behind the screen saver clock: a Screen saver moment, else the one uploaded in Wallpaper → Configure, else the hospital's Backgrounds. */
+export function saverNow(feed: MomentsFeed | null, now: Date, city: string | undefined, serial: string): Saver {
+  if (!feed) return { photos: [], backdrop: false };
+  // Wallpapers "also used as the screen saver" are sent with no updated_at: those are a background, not a choice of screen saver.
+  if (setsFor("screen-saver", feed.timed_images, feed, ymd(now), serial).some((x) => x.updated_at)) {
+    const photos = imagesNow("screen-saver", feed, now, city, serial);
+    if (photos.length) return { photos, backdrop: false };
+  }
+  const page = feed.settings?.wallpaper?.screen_saver;
+  if (page?.url) return page.video ? { photos: [], video: page.url, backdrop: false } : { photos: [page.url], backdrop: false };
+  const image = backgroundNow(feed, now, city, serial, true)?.image;
+  return { photos: image ? [image] : [], backdrop: !!image };
+}
+
+export function useSaver(): Saver {
+  const feed = useMomentsFeed();
+  const { theme } = useTheme();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(id);
+  }, []);
+  const key = JSON.stringify(saverNow(feed, now, theme.location, deviceSerial()));
+  return useMemo(() => JSON.parse(key) as Saver, [key]);
 }
 
 /** Seconds each image shows while several rotate, from the dashboard's Wallpaper → Configure. */

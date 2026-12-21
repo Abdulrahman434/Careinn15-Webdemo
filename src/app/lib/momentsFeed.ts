@@ -113,7 +113,10 @@ export interface FeedMoment {
 export interface FeedTimedImages {
   kind: "wallpapers" | "screen-saver";
   groups: string[];
-  slots: { id: string; image: string; start: string; end: string }[];
+  /** title and subtitle: the message on the image, where staff wrote one. */
+  slots: { id: string; image: string; start: string; end: string; title?: Tri; subtitle?: Tri }[];
+  /** Wallpapers: also the screen saver, unless a Screen saver moment is on. Missing in older publishes = yes. */
+  as_screen_saver?: boolean;
   /** YYYY-MM-DD, both included; missing = open. On its dates it shows before a set with none. */
   start_date?: string | null;
   end_date?: string | null;
@@ -125,13 +128,17 @@ export interface MomentsFeed {
   published_at: string;
   settings: { quiet_hours_on?: boolean; quiet_hours_start: string; quiet_hours_end: string; nurse_role_codes?: string[]; rotation?: Partial<Record<FeedMoment["priority"], number | "always">>;
     /** Wallpaper → Configure, and the library images in use. */
-    wallpaper?: { show_clock: boolean; show_moments: boolean; slideshow_seconds?: number; library?: { id: string; url: string; groups: string[]; is_default: boolean }[] };
+    wallpaper?: { show_clock: boolean; show_moments: boolean; slideshow_seconds?: number; library?: { id: string; url: string; groups: string[]; is_default: boolean }[];
+      /** The screen saver uploaded in Configure. */
+      screen_saver?: { url: string; video: boolean } | null };
     /** The hospital's own name, logos, background and fonts (dashboard Identity Settings). */
     identity?: FeedIdentity;
     /** Device groups by tablet serial. */
     device_groups?: Record<string, { id: string; name: string }>;
   } | null;
   timed_images?: FeedTimedImages[];
+  /** The TV's own sets. Its Backgrounds are this screen's default photo when nothing else is due (lib/timedImages). */
+  timed_images_tv?: FeedTimedImages[];
   /** The hospital's staff photos, by the staff ID the hospital system sends. */
   /** Hospital services in the production portal's package shape; an action opens one with target "package:<package_id>". */
   packages?: { package_id: string; package_name: string | null; type: "APK" | "URL" | "PDF"; url: string | null; package_locale: { language_id: "en" | "ar"; locale_name: string }[] }[];

@@ -166,6 +166,8 @@ export const AMBIENT = {
     subtle: "#839196",
     accent: "#85A7AD",
     logoOpacity: 0.74,
+    /** Over a background photo behind the clock: keeps the panel dark, so nothing burns in overnight. */
+    photoShade: "rgba(4,7,9,0.74)",
   },
   /** Display sizes, read from across a room — larger than anything in TYPE_SCALE. */
   size: {

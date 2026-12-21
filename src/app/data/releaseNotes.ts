@@ -35,6 +35,15 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.45.0",
+    date: "2026-12-22",
+    changes: [
+      { type: "new", area: "Moments", text: "When no moment is due, the Moments card shows the hospital's background photo with its message, or a greeting for the time of day, instead of disappearing." },
+      { type: "new", area: "Screen saver", text: "With no other screen saver set, the clock shows over the hospital's background photo, kept dark to protect the screen." },
+      { type: "improved", area: "Home", text: "When the patient's name isn't available, the screen says Valued guest (ضيفنا العزيز) instead of leaving it empty." },
+    ],
+  },
+  {
     version: "1.44.0",
     date: "2026-12-22",
     changes: [

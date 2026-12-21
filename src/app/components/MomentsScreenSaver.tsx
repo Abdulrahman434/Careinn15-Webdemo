@@ -7,7 +7,6 @@ import { useLocale } from "./i18n";
 import { useNurseStore } from "./NurseDataStore";
 import { MEAL_WINDOWS } from "./menuData";
 import { usePatientInfo } from "../lib/usePatientInfo";
-import { useGuestMode } from "../lib/guestMode";
 import { useCanvasSize } from "../lib/canvasSize";
 import { useMomentsFeed, type FeedDesign, type FeedMoment, type MomentsFeed, pickImage } from "../lib/momentsFeed";
 import { apps, iptv, isAndroidApp, type IptvChannel } from "../utils/androidBridge";
@@ -24,7 +23,7 @@ import {
 import roomPhoto from "../../assets/luxury-patient-room.png";
 import corridorPhoto from "../../assets/moments-corridor.webp";
 import { AutoCarousel } from "./AutoCarousel";
-import { useTimedImages } from "../lib/timedImages";
+import { useSaver } from "../lib/timedImages";
 import { MomentSlide } from "./MomentsHeroCard";
 import { MOMENTS_SAVER_CARD } from "./homeLayout";
 import mealOrderPhoto from "../../assets/moments-meal-order.webp";
@@ -141,8 +140,7 @@ function useBuiltInMoments(now: Date): Shown[] {
   const { theme } = useTheme();
   const { t, locale } = useLocale();
   const { careTeam } = useNurseStore();
-  const { displayDischarge } = usePatientInfo();
-  const { isGuest } = useGuestMode();
+  const { isGuest, displayDischarge } = usePatientInfo();
   const pick = (x: Tri) => x[locale as Lang] || x.en;
   const loc = dateLocale(locale);
   const list: Shown[] = [];
@@ -276,8 +274,7 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
   const { theme } = useTheme();
   const { t, locale } = useLocale();
   const { careTeam } = useNurseStore();
-  const { displayName, displayRoom, displayDischarge, patient } = usePatientInfo();
-  const { isGuest } = useGuestMode();
+  const { isGuest, displayName, greetingName, displayRoom, displayDischarge, patient } = usePatientInfo();
   if (!feed) return null;
   const lang = locale as Lang;
   const loc = dateLocale(locale);
@@ -311,7 +308,7 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
   // Values a condition can use, from what this screen knows about its own patient. A guest has none.
   const sex = isGuest ? "" : (patient.sex || "").trim().toUpperCase();
   const vars = {
-    patientName: displayName, room: displayRoom, dischargeInDays: dischargeIn >= 0 ? dischargeIn : "",
+    patientName: isGuest ? "" : displayName, room: displayRoom, dischargeInDays: dischargeIn >= 0 ? dischargeIn : "",
     dischargeDate: discharge ? `${discharge.getFullYear()}-${String(discharge.getMonth() + 1).padStart(2, "0")}-${String(discharge.getDate()).padStart(2, "0")}` : "", nurseName: staff.nurseName, doctorName: staff.doctorName, nurseId: staff.nurseId, doctorId: staff.doctorId,
     gender: sex.startsWith("M") ? "M" : sex.startsWith("F") ? "F" : "", age: isGuest ? "" : (patient.age || "").trim(), language: lang,
   };
@@ -406,7 +403,7 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
     const cta = m.cta ?? d.defaults.cta;
     const text = (own: Partial<Tri> | undefined, def: Partial<Tri> | undefined) =>
       (own?.[lang] || def?.[lang] || own?.en || def?.en || "")
-        .replace(/\{patientName\}/g, displayName)
+        .replace(/\{patientName\}/g, greetingName)
         .replace(/\{room\}/g, localizeDigits(displayRoom, locale))
         .replace(/\{(nurseName|nurseImage|nurseId|doctorName|doctorImage|doctorId)\}/g, (_, k: keyof typeof staff) => staff[k])
         .replace(/\{dischargeDate\}/g, discharge ? discharge.toLocaleDateString(loc, { day: "numeric", month: "long" }) : "")
@@ -622,8 +619,8 @@ function ActionViewer({ action, onClose }: { action: NonNullable<Shown["action"]
 export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void; onService?: (key: string) => void }) {
   const feed = useMomentsFeed();
   const packages = feed?.packages;
-  const photos = useTimedImages("screen-saver");
-  const onPhoto = photos.length > 0;
+  const { photos, video, backdrop } = useSaver();
+  const onPhoto = photos.length > 0 || !!video;
   const showClock = feed?.settings?.wallpaper?.show_clock ?? true;
   const showMoments = feed?.settings?.wallpaper?.show_moments ?? true;
   const [viewer, setViewer] = useState<NonNullable<Shown["action"]> | null>(null);
@@ -676,7 +673,7 @@ export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void
   };
 
   // Over a photo the dim night colours would disappear.
-  const palette = onPhoto
+  const palette = onPhoto && !backdrop
     ? { ...AMBIENT.palette, clock: MOMENT.palette.text, body: MOMENT.palette.text, subtle: MOMENT.palette.textSoft, accent: MOMENT.palette.textSoft }
     : AMBIENT.palette;
   const hours12 = now.getHours() % 12 || 12;
@@ -707,7 +704,9 @@ export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void
       onPointerCancel={() => { touchStart.current = null; }}
       onPointerMove={movePress}
     >
-      <AutoCarousel images={photos} objectPosition="center" intervalSeconds={feed?.settings?.wallpaper?.slideshow_seconds || 10} />
+      {video && <video key={video} src={video} autoPlay muted loop playsInline className="absolute inset-0" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+      <AutoCarousel images={photos} objectPosition="center" intervalSeconds={feed?.settings?.wallpaper?.slideshow_seconds || 10} drift={backdrop} />
+      {backdrop && <div className="absolute inset-0" style={{ background: AMBIENT.palette.photoShade }} />}
       <div
         className="absolute inset-0 flex items-center justify-center"
         style={{

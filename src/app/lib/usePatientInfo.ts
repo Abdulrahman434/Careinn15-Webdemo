@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useNurseStore } from "../components/NurseDataStore";
 import { useLocale } from "../components/i18n";
 import { useTheme } from "../components/ThemeContext";
+import { useAuth } from "../components/AuthContext";
+import { useGuestMode } from "./guestMode";
 
 /* Burjeel's real record shape (long MRN, room and bed codes), shown in place
    of the built-in demo patient so the greeting chips are tested on the data
@@ -17,6 +19,10 @@ const BURJEEL_TEST_PATIENT = {
 export interface PatientInfoResult {
   patient: ReturnType<typeof useNurseStore>["patient"];
   displayName: string;
+  /** Someone other than the patient is using the screen: a guest session, or a guest past the lock screen. */
+  isGuest: boolean;
+  /** The name to say in a greeting: the patient's, else "valued guest" (no name, name hidden, or a guest). */
+  greetingName: string;
   displayMrn: string;
   displayRoom: string;
   displayBed: string;
@@ -31,6 +37,9 @@ export function usePatientInfo(): PatientInfoResult {
   const nurseStore = useNurseStore();
   const { t, isRTL } = useLocale();
   const { activeConfigId } = useTheme();
+  const { isGuest: guestSession } = useAuth();
+  const { isGuest: guestMode } = useGuestMode();
+  const isGuest = guestSession || guestMode;
   const p =
     activeConfigId === "burjeel" && nurseStore.patient.mrn === DEMO_MRN
       ? { ...nurseStore.patient, ...BURJEEL_TEST_PATIENT }
@@ -74,6 +83,8 @@ export function usePatientInfo(): PatientInfoResult {
   return {
     patient: p,
     displayName,
+    isGuest,
+    greetingName: (!isGuest && displayName.trim()) || t("greeting.valuedGuest"),
     displayMrn: p.mrn || "",
     displayRoom: p.room || "",
     displayBed: p.bed || "",

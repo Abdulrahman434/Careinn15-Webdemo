@@ -184,8 +184,8 @@ export default function KidsHomescreen({
   };
 
   /* ── Live clinical data (presentation-only transform) ── */
-  const { displayName, displayMrn } = usePatientInfo();
-  const firstName = (displayName || "").trim().split(/\s+/)[0] || displayName;
+  const { isGuest, displayName, greetingName, displayMrn } = usePatientInfo();
+  const firstName = (!isGuest && displayName.trim().split(/\s+/)[0]) || greetingName;
 
   const nurse = nurseStore.careTeam.find((m) => m.visible && m.roleKey === "care.team.primaryNurse")
     || nurseStore.careTeam.find((m) => m.visible);

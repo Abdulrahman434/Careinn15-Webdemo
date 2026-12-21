@@ -5,13 +5,18 @@ import { useLocale } from "./i18n";
 import { useMoments, useMomentRotation, useCardTheme, resolveService, type Shown } from "./MomentsScreenSaver";
 import { pickImage, useMomentsFeed } from "../lib/momentsFeed";
 import { onMinute } from "../lib/momentRules";
+import { backgroundNow } from "../lib/timedImages";
+import { fillWords, greetingNow } from "../lib/greetings";
+import { deviceSerial } from "../lib/tabletLink";
+import { usePatientInfo } from "../lib/usePatientInfo";
 import { apps } from "../utils/androidBridge";
 import { MOMENTS_HERO as H } from "./homeLayout";
 
 /**
  * Layout 5's Moments card: the moments due now, from the same engine as the
- * Moments screensaver (useMoments), one at a time with a fade. Renders nothing
- * when none are due, so the hub grid below takes the space back.
+ * Moments screensaver (useMoments), one at a time with a fade. When none are
+ * due it shows the hospital's background photo with its message (useResting),
+ * so the card never leaves an empty space.
  * Each card stays for its priority's rotation time from the dashboard
  * (useMomentRotation); "Always on" pins it, and a card that has just come due goes first.
  */
@@ -63,6 +68,28 @@ export function MomentSlide({ moment, size = H, ratio = "3:1" }: { moment: Shown
   );
 }
 
+/** What the card shows with no moment due: the hospital's background photo now, with its message, else the greeting for the time of day. */
+function useResting(now: Date): Shown {
+  const { theme } = useTheme();
+  const { t, locale } = useLocale();
+  const feed = useMomentsFeed();
+  const { isGuest, greetingName, displayName, displayRoom } = usePatientInfo();
+  const slot = backgroundNow(feed, now, theme.location, deviceSerial());
+  const usual = greetingNow(now, theme.location);
+  const lang = locale as "en" | "ar" | "ur";
+  const guest = t("greeting.valuedGuest");
+  const vars = {
+    patientName: greetingName,
+    firstName: isGuest ? guest : displayName.trim().split(/\s+/)[0] || guest,
+    room: isGuest ? "" : displayRoom,
+  };
+  // Staff write English and Arabic; an Urdu screen shows the English of a message that was written.
+  const words = (key: "title" | "subtitle") => fillWords(slot?.[key]?.[lang]?.trim() || (lang === "ur" && slot?.[key]?.en?.trim()) || usual[key][lang], vars);
+  const title = words("title");
+  const image = slot?.image || theme.heroImageUrls?.[0];
+  return { id: `background-${image}-${title}`, layout: "photo", title, subtitle: words("subtitle"), image };
+}
+
 function MomentsHeroCardInner({ onService }: { onService?: (key: string) => void }) {
   const { theme } = useTheme();
   const { dir, isRTL, fontFamily } = useLocale();
@@ -75,7 +102,9 @@ function MomentsHeroCardInner({ onService }: { onService?: (key: string) => void
     return () => { clearInterval(id); stop(); };
   }, []);
 
-  const { list: moments, at, active, go } = useMomentRotation(useMoments(now));
+  const { list: moments, at, active: due, go } = useMomentRotation(useMoments(now));
+  const resting = useResting(now);
+  const active = due ?? resting;
   const count = moments.length;
   const next = count > 1 ? moments[(at + 1) % count] : null;
 
@@ -84,8 +113,6 @@ function MomentsHeroCardInner({ onService }: { onService?: (key: string) => void
   const serviceRef = useRef(onService);
   serviceRef.current = onService;
   const start = useRef<number | null>(null);
-
-  if (!active) return null;
 
   const onUp = (x: number) => {
     if (start.current == null) return;

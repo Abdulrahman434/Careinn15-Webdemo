@@ -1759,6 +1759,7 @@ const translations: Record<string, TranslationEntry> = {
   },
 
   /* ── Guest home dashboard (entered via "Continue as Guest" on the access screen) ── */
+  "greeting.valuedGuest": { en: "valued guest", ar: "ضيفنا العزيز", ur: "معزز مہمان" },
   "guest.home.welcome": {
     en: "Welcome, Guest",
     ar: "أهلاً بك، ضيفنا",
