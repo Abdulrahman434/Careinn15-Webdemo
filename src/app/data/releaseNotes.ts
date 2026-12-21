@@ -35,6 +35,14 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.44.0",
+    date: "2026-12-22",
+    changes: [
+      { type: "new", area: "Wallpapers and screen saver", text: "A set of images can have a start and an end date; on those days it shows instead of the usual one." },
+      { type: "new", area: "Wallpapers and screen saver", text: "Images can start or end at sunrise, as well as at a prayer or a clock time." },
+    ],
+  },
+  {
     version: "1.43.0",
     date: "2026-12-21",
     changes: [

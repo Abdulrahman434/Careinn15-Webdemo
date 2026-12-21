@@ -1,7 +1,8 @@
 /**
  * The dashboard's Wallpapers and Screen saver moments: full-screen images, each
- * between a start and an end. Either end is a clock time or a prayer, taken from
- * the times the dashboard published for today, else this screen's own calculation.
+ * between a start and an end. Either end is a clock time, a prayer or sunrise, taken
+ * from the times the dashboard published for today, else this screen's own calculation.
+ * A set can have dates: on them it shows instead of the set with none.
  *
  * With no image for the moment, the library wallpapers of this screen's device
  * group are used, then the hospital's default ones; with none, the theme's own.
@@ -22,10 +23,14 @@ type Kind = "wallpapers" | "screen-saver";
 
 const minutes = (v: string) => { const [h, m] = v.split(":").map(Number); return h * 60 + (m || 0); };
 
-/** "HH:MM" or a prayer key (fajr, dhuhr, asr, maghrib, isha) as minutes of the day. */
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** When a set's dates started; "" with no dates, so a set with dates sorts first and the one that started last wins. */
+const since = (x: { start_date?: string | null; end_date?: string | null }) => x.start_date || (x.end_date ? "0" : "");
+
+/** "HH:MM", a prayer key (fajr, dhuhr, asr, maghrib, isha) or sunrise as minutes of the day. */
 function at(v: string, feed: MomentsFeed, now: Date, city: string | undefined): number | null {
   if (/^\d/.test(v)) return minutes(v);
-  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const day = ymd(now);
   for (const days of Object.values(feed.api_values ?? {})) {
     const hit = Object.entries(days[day] ?? {}).find(([k]) => k.toLowerCase().endsWith(`.${v}`))?.[1].match(/\d{1,2}:\d{2}/)?.[0];
     if (hit) return minutes(hit);
@@ -38,10 +43,14 @@ function at(v: string, feed: MomentsFeed, now: Date, city: string | undefined): 
 export function imagesNow(kind: Kind, feed: MomentsFeed | null, now: Date, city: string | undefined, serial: string, useLibrary = true): string[] {
   if (!feed) return [];
   const group = feed.settings?.device_groups?.[serial];
+  const today = ymd(now);
   const mine = (feed.timed_images ?? [])
     .filter((x) => x.kind === kind && (!x.groups.length || (!!group && x.groups.includes(group.id))))
-    // One set for this screen's group wins over one for every screen; then the latest saved.
-    .sort((a, b) => Number(!!b.groups.length) - Number(!!a.groups.length) || b.updated_at.localeCompare(a.updated_at));
+    .filter((x) => (!x.start_date || today >= x.start_date) && (!x.end_date || today <= x.end_date))
+    // A Screen saver moment wins over wallpapers used as one (sent with no updated_at), one set for this screen's
+    // group over one for every screen, one with dates over one with none; then the latest saved.
+    .sort((a, b) => Number(!!b.updated_at) - Number(!!a.updated_at) || Number(!!b.groups.length) - Number(!!a.groups.length)
+      || since(b).localeCompare(since(a)) || b.updated_at.localeCompare(a.updated_at));
   const minute = now.getHours() * 60 + now.getMinutes();
   for (const x of mine) {
     // Where two images overlap, the one that started last shows.

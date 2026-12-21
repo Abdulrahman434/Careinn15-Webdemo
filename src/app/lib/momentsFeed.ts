@@ -109,11 +109,14 @@ export interface FeedMoment {
   updated_at: string;
 }
 
-/** A Wallpapers or Screen saver moment: images with a start and an end (HH:MM or a prayer key). */
+/** A Wallpapers or Screen saver moment: images with a start and an end (HH:MM, a prayer key or sunrise). */
 export interface FeedTimedImages {
   kind: "wallpapers" | "screen-saver";
   groups: string[];
   slots: { id: string; image: string; start: string; end: string }[];
+  /** YYYY-MM-DD, both included; missing = open. On its dates it shows before a set with none. */
+  start_date?: string | null;
+  end_date?: string | null;
   updated_at: string;
 }
 
