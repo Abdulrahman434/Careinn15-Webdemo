@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Prayer } from "adhan";
 import { CalendarDays, Clock, Home, Moon, Tag, X, type LucideIcon } from "lucide-react";
@@ -12,7 +12,7 @@ import { useCanvasSize } from "../lib/canvasSize";
 import { useMomentsFeed, type FeedDesign, type FeedMoment, type MomentsFeed, pickImage } from "../lib/momentsFeed";
 import { apps, iptv, isAndroidApp, type IptvChannel } from "../utils/androidBridge";
 import { getPackagesCache } from "../lib/hospitalApi";
-import { evalCondition, timeTriggerOn } from "../lib/momentRules";
+import { arrivedAt, endFirstTurn, evalCondition, noteArrivals, onMinute, setMomentVars, timeTriggerOn } from "../lib/momentRules";
 import {
   getPrayerStatus,
   getPrayerTimes,
@@ -276,14 +276,14 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
   const { theme } = useTheme();
   const { t, locale } = useLocale();
   const { careTeam } = useNurseStore();
-  const { displayName, displayRoom, displayDischarge } = usePatientInfo();
+  const { displayName, displayRoom, displayDischarge, patient } = usePatientInfo();
   const { isGuest } = useGuestMode();
   if (!feed) return null;
   const lang = locale as Lang;
   const loc = dateLocale(locale);
   const minute = now.getHours() * 60 + now.getMinutes();
   const q = feed.settings;
-  if (q && inWindow(minute, hm(q.quiet_hours_start), hm(q.quiet_hours_end))) return [];
+  if (q && q.quiet_hours_on !== false && inWindow(minute, hm(q.quiet_hours_start), hm(q.quiet_hours_end))) return [];
 
   const team = isGuest ? [] : careTeam.filter((m) => m.visible).slice(0, 2);
   const people = team.map((m) => ({ name: t(m.nameKey), role: t(m.roleKey), photo: m.img }));
@@ -308,6 +308,15 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
   const status = getPrayerStatus(now, theme.location);
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
+  // Values a condition can use, from what this screen knows about its own patient. A guest has none.
+  const sex = isGuest ? "" : (patient.sex || "").trim().toUpperCase();
+  const vars = {
+    patientName: displayName, room: displayRoom, dischargeInDays: dischargeIn >= 0 ? dischargeIn : "",
+    dischargeDate: discharge ? `${discharge.getFullYear()}-${String(discharge.getMonth() + 1).padStart(2, "0")}-${String(discharge.getDate()).padStart(2, "0")}` : "", nurseName: staff.nurseName, doctorName: staff.doctorName, nurseId: staff.nurseId, doctorId: staff.doctorId,
+    gender: sex.startsWith("M") ? "M" : sex.startsWith("F") ? "F" : "", age: isGuest ? "" : (patient.age || "").trim(), language: lang,
+  };
+  setMomentVars(vars);
+
   const out: { shown: Shown; rank: number; at: string }[] = [];
   for (const m of feed.moments) {
     const type = feed.cardTypes.find((x) => x.id === m.card_type_id);
@@ -323,11 +332,6 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
     if (type.source === "his") {
       if (isGuest) continue;
       const tr = d.trigger;
-      // Values a condition can use, from what this screen knows about the patient.
-      const vars = {
-        patientName: displayName, room: displayRoom, dischargeInDays: dischargeIn >= 0 ? dischargeIn : "",
-        dischargeDate: discharge ? `${discharge.getFullYear()}-${String(discharge.getMonth() + 1).padStart(2, "0")}-${String(discharge.getDate()).padStart(2, "0")}` : "", nurseName: staff.nurseName, doctorName: staff.doctorName, nurseId: staff.nurseId, doctorId: staff.doctorId,
-      };
       if (tr && !evalCondition(tr.condition, vars)) continue;
       if (type.layout === "people") { if (!d.people?.length && !people.length) continue; }
       else if (tr?.start === "time") { if (!timeTriggerOn(tr, now, m.id)) continue; }
@@ -381,6 +385,8 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
       const from = at - (m.show_before_min ?? d.timing?.show_before_min ?? 0);
       const to = at + (m.show_for_min ?? d.timing?.show_for_min ?? 20);
       if (!inWindow(minute, ((from % 1440) + 1440) % 1440, ((to % 1440) + 1440) % 1440)) continue;
+      // Only when: inside its time, and only while the condition is true for this screen's patient.
+      if (m.condition?.trim() && !evalCondition(m.condition, vars)) continue;
       const when = new Date(now);
       when.setHours(Math.floor(at / 60), at % 60, 0, 0);
       if ((m.badge ?? d.defaults.badge) === "time") badge = { icon: Clock, big: prayerTimeParts(when, locale, t).time };
@@ -443,25 +449,53 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
  * Which moment is on screen. Each stays for its priority's rotation time, set in the
  * dashboard (Moments → Rotation; minutes); "always" pins it: while any pinned moment is
  * due only those show. No rotation published: MOMENT.rotateMs for every card.
+ * A card that has just come due shows first, at once, for its own rotation time, whatever
+ * the priority of the others (pinned ones too); then the rotation carries on after it.
  */
 export function useMomentRotation(moments: Shown[]) {
   const rotation = useMomentsFeed()?.settings?.rotation;
   const time = (m: Shown) => (m.priority && rotation?.[m.priority]) || MOMENT.rotateMs / 60_000;
   const pinned = moments.filter((m) => time(m) === "always");
-  const list = pinned.length ? pinned : moments;
-  const [index, setIndex] = useState(0);
+  const turn = (m: Shown) => { const t = time(m); return t === "always" ? MOMENT.rotateMs : t * 60_000; };
+  const base = pinned.length ? pinned : moments;
+  const [{ index }, setTurn] = useState({ index: 0 });
+
+  const clock = Date.now();
+  noteArrivals(moments.map((m) => m.id), clock);
+  const fresh = moments
+    .filter((m) => clock - arrivedAt(m.id) < turn(m))
+    .sort((a, b) => arrivedAt(b.id) - arrivedAt(a.id))[0];
+  const list = fresh && !base.includes(fresh) ? [fresh, ...base] : base;
   const n = list.length;
-  const at = n ? index % n : 0;
+  const at = fresh ? list.indexOf(fresh) : n ? index % n : 0;
   const active = n ? list[at] : null;
-  const t = active ? time(active) : "always";
-  const ms = t === "always" ? MOMENT.rotateMs : t * 60_000;
+  const ms = active ? turn(active) : MOMENT.rotateMs;
+  const since = fresh ? arrivedAt(fresh.id) : 0;
+
+  // However its first turn ended, the card after it is next (set before paint, so no other card flashes by).
+  const lastFresh = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!fresh && lastFresh.current) setTurn({ index: base.findIndex((m) => m.id === lastFresh.current) + 1 });
+    lastFresh.current = fresh?.id ?? null;
+  }, [fresh?.id]);
+
+  const go = (step: number) => {
+    if (fresh) endFirstTurn(fresh.id);
+    lastFresh.current = null;
+    const inBase = active ? base.findIndex((m) => m.id === active.id) : -1;
+    // From a card that isn't in the rotation, the next one is the rotation's first.
+    const to = inBase < 0 ? (step > 0 ? 0 : -1) : inBase + step;
+    const size = base.length || 1;
+    setTurn({ index: ((to % size) + size) % size });
+  };
+  const goRef = useRef(go);
+  goRef.current = go;
   // Restarts on every change, so a swipe gets a full turn before the next one.
   useEffect(() => {
     if (n < 2) return;
-    const id = setTimeout(() => setIndex((i) => i + 1), ms);
+    const id = setTimeout(() => goRef.current(1), since ? Math.max(0, since + ms - Date.now()) : ms);
     return () => clearTimeout(id);
-  }, [index, n, ms]);
-  const go = (step: number) => setIndex((i) => ((i % n) + step + n) % n);
+  }, [index, n, ms, active?.id, since]);
   return { list, at, active, go };
 }
 
@@ -599,8 +633,10 @@ export function MomentsScreenSaver({ onClose, onService }: { onClose: () => void
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 15_000);
-    return () => clearInterval(id);
+    const tick = () => setNow(new Date());
+    const id = setInterval(tick, 15_000);
+    const stop = onMinute(tick);
+    return () => { clearInterval(id); stop(); };
   }, []);
 
   const [swapped, setSwapped] = useState(false);

@@ -104,6 +104,8 @@ export interface FeedMoment {
   show_for_min?: number;
   /** One soft chime when it starts (lib/momentChime). */
   ring?: boolean;
+  /** Only when, e.g. "{gender} = M & {age} >= 40": shown only while true, inside its time. Same rules as card conditions. */
+  condition?: string;
   updated_at: string;
 }
 
@@ -118,7 +120,7 @@ export interface FeedTimedImages {
 export interface MomentsFeed {
   site: string;
   published_at: string;
-  settings: { quiet_hours_start: string; quiet_hours_end: string; nurse_role_codes?: string[]; rotation?: Partial<Record<FeedMoment["priority"], number | "always">>;
+  settings: { quiet_hours_on?: boolean; quiet_hours_start: string; quiet_hours_end: string; nurse_role_codes?: string[]; rotation?: Partial<Record<FeedMoment["priority"], number | "always">>;
     /** Wallpaper → Configure, and the library images in use. */
     wallpaper?: { show_clock: boolean; show_moments: boolean; slideshow_seconds?: number; library?: { id: string; url: string; groups: string[]; is_default: boolean }[] };
     /** The hospital's own name, logos, background and fonts (dashboard Identity Settings). */

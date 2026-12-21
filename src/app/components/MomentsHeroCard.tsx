@@ -4,6 +4,7 @@ import { useTheme, MOMENT, WEIGHT, LEADING, SPACE, SHADOW } from "./ThemeContext
 import { useLocale } from "./i18n";
 import { useMoments, useMomentRotation, useCardTheme, resolveService, type Shown } from "./MomentsScreenSaver";
 import { pickImage, useMomentsFeed } from "../lib/momentsFeed";
+import { onMinute } from "../lib/momentRules";
 import { apps } from "../utils/androidBridge";
 import { MOMENTS_HERO as H } from "./homeLayout";
 
@@ -12,7 +13,7 @@ import { MOMENTS_HERO as H } from "./homeLayout";
  * Moments screensaver (useMoments), one at a time with a fade. Renders nothing
  * when none are due, so the hub grid below takes the space back.
  * Each card stays for its priority's rotation time from the dashboard
- * (useMomentRotation); "Always on" pins it.
+ * (useMomentRotation); "Always on" pins it, and a card that has just come due goes first.
  */
 
 const clamp = (lines: number): CSSProperties => ({ display: "-webkit-box", WebkitLineClamp: lines, WebkitBoxOrient: "vertical", overflow: "hidden" });
@@ -67,7 +68,12 @@ function MomentsHeroCardInner({ onService }: { onService?: (key: string) => void
   const { dir, isRTL, fontFamily } = useLocale();
   const feed = useMomentsFeed();
   const [now, setNow] = useState(() => new Date());
-  useEffect(() => { const id = setInterval(() => setNow(new Date()), 15_000); return () => clearInterval(id); }, []);
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    const id = setInterval(tick, 15_000);
+    const stop = onMinute(tick);
+    return () => { clearInterval(id); stop(); };
+  }, []);
 
   const { list: moments, at, active, go } = useMomentRotation(useMoments(now));
   const count = moments.length;

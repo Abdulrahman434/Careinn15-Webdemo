@@ -11,6 +11,11 @@
 
 type Vars = Record<string, string | number | undefined>;
 
+/** This screen's current values for conditions (set by the Moments screen, read by the chime). */
+let currentVars: Vars = {};
+export const setMomentVars = (v: Vars) => { currentVars = v; };
+export const momentVars = (): Vars => currentVars;
+
 export function evalCondition(expr: string | undefined, vars: Vars): boolean {
   const src = (expr ?? "").trim();
   if (!src) return true;
@@ -49,6 +54,36 @@ export function evalCondition(expr: string | undefined, vars: Vars): boolean {
     return false;
   }
 }
+
+/** Calls back as each clock minute begins, so a moment's card and its chime start together. Returns stop. */
+export function onMinute(cb: () => void): () => void {
+  let id: ReturnType<typeof setTimeout>;
+  const next = () => { id = setTimeout(() => { cb(); next(); }, 60_000 - (Date.now() % 60_000) + 50); };
+  next();
+  return () => clearTimeout(id);
+}
+
+const GAP_MS = 90_000;
+const arrivals = new Map<string, { since: number; seen: number }>();
+let watchedAt = 0;
+
+/**
+ * Notes which cards have just come due, for the home card and the screen saver alike.
+ * Cards already due when the app starts (or after nobody was showing cards) are not new.
+ */
+export function noteArrivals(ids: string[], now: number): void {
+  const watching = now - watchedAt < GAP_MS;
+  watchedAt = now;
+  for (const id of ids) {
+    const a = arrivals.get(id);
+    if (a && now - a.seen < GAP_MS) a.seen = now;
+    else arrivals.set(id, { since: watching ? now : 0, seen: now });
+  }
+}
+
+/** When a card came due; 0 once it has had its first turn, or if it isn't new. */
+export const arrivedAt = (id: string): number => arrivals.get(id)?.since ?? 0;
+export const endFirstTurn = (id: string): void => { const a = arrivals.get(id); if (a) a.since = 0; };
 
 export interface TimeTrigger {
   start?: "event" | "time";

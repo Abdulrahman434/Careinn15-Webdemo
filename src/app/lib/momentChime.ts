@@ -4,6 +4,7 @@
  * restart, and not for a moment added halfway through. Silent in quiet hours and during a call.
  */
 import { getMomentsFeed, type MomentsFeed } from "./momentsFeed";
+import { evalCondition, momentVars, onMinute } from "./momentRules";
 import { sip } from "../utils/androidBridge";
 
 const mins = (v: string | undefined) => { const [h, m] = (v || "0:0").split(":").map(Number); return h * 60 + (m || 0); };
@@ -14,7 +15,7 @@ export function chimesNow(feed: MomentsFeed | null, now: Date): string[] {
   if (!feed) return [];
   const minute = now.getHours() * 60 + now.getMinutes();
   const q = feed.settings;
-  if (q) {
+  if (q && q.quiet_hours_on !== false) {
     const from = mins(q.quiet_hours_start), to = mins(q.quiet_hours_end);
     if (from <= to ? minute >= from && minute < to : minute >= from || minute < to) return [];
   }
@@ -27,6 +28,7 @@ export function chimesNow(feed: MomentsFeed | null, now: Date): string[] {
     const days = m.days_of_week ?? tm?.days_of_week ?? [];
     if (days.length && !days.includes(now.getDay())) return false;
     if ((m.start_date && today < m.start_date) || (m.end_date && today > m.end_date)) return false;
+    if (m.condition?.trim() && !evalCondition(m.condition, momentVars())) return false;
     const start = mins(m.time ?? tm?.time) - (m.show_before_min ?? tm?.show_before_min ?? 0);
     return ((start % 1440) + 1440) % 1440 === minute;
   }).map((m) => m.id);
@@ -63,11 +65,13 @@ export function startMomentChime(): void {
   if (started) return;
   started = true;
   let rang = -1;
-  setInterval(() => {
+  const check = () => {
     const now = new Date();
     const stamp = Math.floor(now.getTime() / 60_000);
     if (stamp === rang || !chimesNow(getMomentsFeed(), now).length) return;
     rang = stamp;
     if (CALL_OVER.includes(sip.getCallState())) void playChime();
-  }, 5_000);
+  };
+  onMinute(check);
+  setInterval(check, 5_000);
 }
