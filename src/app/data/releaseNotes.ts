@@ -35,6 +35,13 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.45.2",
+    date: "2026-12-22",
+    changes: [
+      { type: "improved", area: "Moments", text: "The button on a moment's card can open Room control." },
+    ],
+  },
+  {
     version: "1.45.1",
     date: "2026-12-22",
     changes: [
