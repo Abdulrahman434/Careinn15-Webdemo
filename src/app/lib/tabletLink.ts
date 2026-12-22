@@ -76,18 +76,21 @@ export function unlinkSite() { localStorage.removeItem(SITE_KEY); localStorage.r
 /**
  * Automatic registration: the tablet reports itself to the registry on first open; once an
  * admin marks it Registered in Device Inventory, the server hands over that site's key.
- * The site comes from the registry, whatever hospital is chosen on the tablet.
+ * The site comes from the registry, whatever hospital is chosen on the tablet. Asked every minute, also once
+ * linked, so a tablet an admin moves to another site follows it.
  */
 async function claim() {
-  if (getSiteKey() || serial() === "browser" || serial() === "unknown") return;
+  if (serial() === "browser" || serial() === "unknown") return;
   try {
     const r = await rpc<{ status: string; site?: string; key?: string }>("tablet_claim", { p_serial: serial() });
     if (r?.status !== "registered" || !r.key || !r.site) return;
+    if (getSiteKey() && getLinkedSite() === r.site) return; // already there (a replaced key is handled by the heartbeat)
+    if (getSiteKey()) await syncUsage(); // what was recorded so far belongs to the site it is leaving
     localStorage.setItem(SITE_KEY, r.key);
     localStorage.setItem(SITE, r.site);
     window.dispatchEvent(new CustomEvent("careinn-site-linked", { detail: { site: r.site } }));
     void heartbeat();
-    listen();
+    if (ws) ws.close(); else listen(); // closing reconnects on the new site
   } catch { /* offline: try again next round */ }
 }
 

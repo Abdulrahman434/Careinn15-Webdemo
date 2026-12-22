@@ -35,6 +35,13 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.45.1",
+    date: "2026-12-22",
+    changes: [
+      { type: "fixed", area: "Settings", text: "A tablet moved to another hospital in the admin portal follows it within a minute: its status, usage and Moments go to the new hospital." },
+    ],
+  },
+  {
     version: "1.45.0",
     date: "2026-12-22",
     changes: [

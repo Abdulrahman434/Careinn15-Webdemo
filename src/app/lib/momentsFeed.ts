@@ -193,6 +193,8 @@ async function listen(): Promise<void> {
   const site = await siteForDevice();
   const topic = `realtime:careinn-moments:${site}`;
   const ws = new WebSocket(`${URL_!.replace(/^http/, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(KEY!)}&vsn=1.0.0`);
+  const moved = () => { refreshMomentsFeed(); ws.close(); }; // the tablet joined or moved site: reconnect on it
+  window.addEventListener("careinn-site-linked", moved);
   let beat: number | undefined;
   ws.onopen = () => {
     ws.send(JSON.stringify({ topic, event: "phx_join", ref: "1", join_ref: "1", payload: { config: { broadcast: { self: false }, private: false }, access_token: KEY } }));
@@ -205,7 +207,7 @@ async function listen(): Promise<void> {
       if (m.event === "broadcast" && m.payload?.event === "sync") refreshMomentsFeed();
     } catch { /* ignore */ }
   };
-  ws.onclose = () => { clearInterval(beat); setTimeout(listen, 5_000); };
+  ws.onclose = () => { window.removeEventListener("careinn-site-linked", moved); clearInterval(beat); setTimeout(listen, 5_000); };
 }
 
 /** Start at app start: fetch now and on every sync signal from the dashboard. */
