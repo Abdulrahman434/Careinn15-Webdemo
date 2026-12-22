@@ -629,6 +629,7 @@ function BedsideScreen() {
       education: () => { if (theme.patientGuidePdf) setActiveTool("patientguide"); },
       weather: () => setShowWeather(true),
       settings: () => setShowSettings(true),
+      "room-control": () => setActiveTool("roomcontrol"),
     };
     open[key]?.();
   };

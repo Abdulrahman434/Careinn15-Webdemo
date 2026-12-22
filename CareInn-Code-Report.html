@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareInn Bedside Screen - Code Report</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1d2433;--muted:#5d6678;--line:#e3e6ec;--accent:#0f766e;--warn:#b45309;--bad:#b91c1c;--good:#15803d;--bar:#0f766e}
+@media (prefers-color-scheme:dark){:root{--bg:#10141b;--card:#181e28;--text:#e8ecf3;--muted:#98a2b5;--line:#2a3342;--accent:#2dd4bf;--warn:#fbbf24;--bad:#f87171;--good:#4ade80;--bar:#2dd4bf}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:20px;margin:36px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--accent)}
+.sub{color:var(--muted);margin:0 0 24px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card .n{font-size:26px;font-weight:700;color:var(--accent)}
+.card .l{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--bg);font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+.bar{height:8px;background:var(--bar);border-radius:4px;min-width:2px}
+.tbl{overflow-x:auto}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted);margin-left:6px}
+.tag.gen{color:var(--warn);border-color:var(--warn)}
+.tag.dup{color:var(--bad);border-color:var(--bad)}
+ol.layers{padding-left:0;list-style:none;counter-reset:l}
+ol.layers li{counter-increment:l;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;margin-bottom:8px}
+ol.layers li::before{content:"Layer " counter(l);font-weight:700;color:var(--accent);margin-right:8px}
+.verdict{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--warn);border-radius:10px;padding:14px 18px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.good h3{color:var(--good)} .bad h3{color:var(--bad)}
+h3{margin:0 0 6px;font-size:16px}
+ul{margin:6px 0;padding-left:20px}
+code{background:var(--bg);border:1px solid var(--line);padding:0 4px;border-radius:4px;font-size:13px}
+.note{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>CareInn Bedside Screen - Code Report</h1>
+<p class="sub">React kiosk UI for hospital bedside terminals. Counts are from git-tracked files in <code>src/</code> (.ts, .tsx, .css) and exclude assets, <code>node_modules</code> and <code>dist</code>. Generated 2026-10-25.</p>
+
+<h2>1. Size at a glance</h2>
+<div class="cards">
+<div class="card"><div class="n">~93,400</div><div class="l">lines of code in src/</div></div>
+<div class="card"><div class="n">245</div><div class="l">code files</div></div>
+<div class="card"><div class="n">589</div><div class="l">tracked files in repo (incl. assets)</div></div>
+<div class="card"><div class="n">28</div><div class="l">files over 1,000 lines</div></div>
+<div class="card"><div class="n">52</div><div class="l">files over 500 lines</div></div>
+<div class="card"><div class="n">1</div><div class="l">test file (80 lines)</div></div>
+</div>
+<br>
+<div class="tbl"><table>
+<tr><th>Type</th><th class="r">Files</th><th class="r">Lines</th></tr>
+<tr><td>TSX (React components)</td><td class="r">179</td><td class="r">82,642</td></tr>
+<tr><td>TS (logic, stores, utils)</td><td class="r">62</td><td class="r">10,448</td></tr>
+<tr><td>CSS</td><td class="r">4</td><td class="r">304</td></tr>
+<tr><td><b>Total</b></td><td class="r"><b>245</b></td><td class="r"><b>93,394</b></td></tr>
+</table></div>
+<p class="note">Non-code tracked files: 174 webp, 41 png, 23 svg, 22 jpg, 17 pdf, 3 mp4, plus configs.</p>
+
+<h2>2. Where the code lives</h2>
+<div class="tbl"><table>
+<tr><th>Folder</th><th class="r">Files</th><th class="r">Lines</th><th style="width:25%">Share</th><th>Role</th></tr>
+<tr><td><code>app/components/</code> (root)</td><td class="r">81</td><td class="r">52,796</td><td><div class="bar" style="width:100%"></div></td><td>Screens, modals, contexts, data - all mixed</td></tr>
+<tr><td><code>imports/</code></td><td class="r">20</td><td class="r">11,365</td><td><div class="bar" style="width:22%"></div></td><td>Figma-generated screens</td></tr>
+<tr><td><code>components/games/</code></td><td class="r">16</td><td class="r">7,973</td><td><div class="bar" style="width:15%"></div></td><td>Mini-games</td></tr>
+<tr><td><code>components/ui/</code></td><td class="r">48</td><td class="r">5,110</td><td><div class="bar" style="width:10%"></div></td><td>shadcn/Radix primitives</td></tr>
+<tr><td><code>components/nurse/</code></td><td class="r">19</td><td class="r">~3,300</td><td><div class="bar" style="width:6%"></div></td><td>Nurse-side interface</td></tr>
+<tr><td><code>components/tools/</code></td><td class="r">8</td><td class="r">3,123</td><td><div class="bar" style="width:6%"></div></td><td>Utility screens</td></tr>
+<tr><td><code>app/lib/</code></td><td class="r">21</td><td class="r">3,110</td><td><div class="bar" style="width:6%"></div></td><td>API, config, state helpers</td></tr>
+<tr><td><code>app/App.tsx</code></td><td class="r">1</td><td class="r">2,765</td><td><div class="bar" style="width:5%"></div></td><td>Master shell</td></tr>
+<tr><td><code>app/utils/</code></td><td class="r">6</td><td class="r">1,482</td><td><div class="bar" style="width:3%"></div></td><td>Android bridge, NFC, prayer times</td></tr>
+<tr><td>Other (primitives, figma, styles, lib, types, data, preview)</td><td class="r">~20</td><td class="r">~1,500</td><td><div class="bar" style="width:3%"></div></td><td>Small support files</td></tr>
+</table></div>
+
+<h2>3. Largest files, in order</h2>
+<div class="tbl"><table>
+<tr><th>#</th><th>File</th><th class="r">Lines</th><th style="width:25%"></th></tr>
+<tr><td>1</td><td><code>components/CareMe.tsx</code></td><td class="r">4,167</td><td><div class="bar" style="width:100%"></div></td></tr>
+<tr><td>2</td><td><code>components/FoodOrdering.tsx</code></td><td class="r">3,533</td><td><div class="bar" style="width:85%"></div></td></tr>
+<tr><td>3</td><td><code>imports/RedesignBedsideScreenUi-96-1473.tsx</code><span class="tag gen">generated</span></td><td class="r">3,511</td><td><div class="bar" style="width:84%"></div></td></tr>
+<tr><td>4</td><td><code>app/App.tsx</code></td><td class="r">2,765</td><td><div class="bar" style="width:66%"></div></td></tr>
+<tr><td>5</td><td><code>components/AppLauncher.tsx</code></td><td class="r">2,425</td><td><div class="bar" style="width:58%"></div></td></tr>
+<tr><td>6</td><td><code>components/SettingsPanel.tsx</code></td><td class="r">2,302</td><td><div class="bar" style="width:55%"></div></td></tr>
+<tr><td>7</td><td><code>imports/Home.tsx</code><span class="tag gen">generated</span></td><td class="r">2,168</td><td><div class="bar" style="width:52%"></div></td></tr>
+<tr><td>8</td><td><code>imports/RedesignBedsideScreenUi.tsx</code><span class="tag gen">generated</span></td><td class="r">2,031</td><td><div class="bar" style="width:49%"></div></td></tr>
+<tr><td>9</td><td><code>components/i18n.ts</code></td><td class="r">1,942</td><td><div class="bar" style="width:47%"></div></td></tr>
+<tr><td>10</td><td><code>components/ThemeContext.tsx</code></td><td class="r">1,875</td><td><div class="bar" style="width:45%"></div></td></tr>
+<tr><td>11</td><td><code>components/AppLauncher-DESKTOP-KQMI45K.tsx</code><span class="tag dup">duplicate</span></td><td class="r">1,842</td><td><div class="bar" style="width:44%"></div></td></tr>
+<tr><td>12</td><td><code>components/PatientPreferenceForm.tsx</code></td><td class="r">1,737</td><td><div class="bar" style="width:42%"></div></td></tr>
+<tr><td>13</td><td><code>components/ServicesGrid.tsx</code></td><td class="r">1,524</td><td><div class="bar" style="width:37%"></div></td></tr>
+<tr><td>14</td><td><code>components/NeedSomething.tsx</code></td><td class="r">1,524</td><td><div class="bar" style="width:37%"></div></td></tr>
+<tr><td>15</td><td><code>components/HospitalConfigurator.tsx</code></td><td class="r">1,434</td><td><div class="bar" style="width:34%"></div></td></tr>
+</table></div>
+<p class="note">Also over 1,000 lines: AboutUs, CallScreen, MyAccountDialog, CiHomescreen, SurveyModal, hospitalApi, PdfReaderModal, TasbihScreenSaver, NurseDataStore, PasswordGate, menuData, CareTeamInterface, androidBridge.</p>
+
+<h2>4. System layers</h2>
+<ol class="layers">
+<li><b>Platform.</b> <code>window.AndroidSystem</code> kiosk bridge, wrapped in <code>utils/androidBridge.ts</code> and typed in <code>types/android.d.ts</code>. Every call has try/catch and a browser-safe default.</li>
+<li><b>Data and service.</b> Hospital REST API (<code>lib/hospitalApi.tsx</code>, <code>apiConfig.ts</code>, <code>imageProxy.ts</code>); Strapi CMS (<code>src/lib/strapi.ts</code>, <code>useCmsContent.ts</code>); stores (<code>NurseDataStore.ts</code>, <code>OrderStore.tsx</code>); helpers for connection status, guest mode, locked apps, onboarding.</li>
+<li><b>Cross-cutting core.</b> <code>AuthContext</code> + <code>PasswordGate</code>, <code>ThemeContext</code> (multi-hospital branding, design tokens), <code>i18n.ts</code> (EN / AR / UR).</li>
+<li><b>UI primitives.</b> <code>components/ui/</code> (shadcn), <code>components/primitives/</code> (TouchButton, Card...), <code>figma/ImageWithFallback</code>.</li>
+<li><b>Feature screens.</b> CareMe, FoodOrdering, AppLauncher, SettingsPanel, CallScreen, IPTV, Survey, AboutUs; sub-areas <code>games/</code>, <code>tools/</code>, <code>nurse/</code>.</li>
+<li><b>Shell.</b> <code>App.tsx</code> composes the providers, every screen and modal, and the 1920x1080 scaling.</li>
+</ol>
+
+<h2>5. Structured and maintainable?</h2>
+<div class="verdict"><b>Verdict:</b> the architecture is sound, but the code is only partly maintainable. It works, but each change will get more expensive as the large files grow.</div>
+<br>
+<div class="cols">
+<div class="card good"><h3>What is good</h3>
+<ul>
+<li>Clear provider design: theme / auth / i18n core, then screens</li>
+<li>Android bridge and the two data backends are isolated</li>
+<li>Design tokens and a 3-locale dictionary exist</li>
+<li>CMS failures fall back to bundled content</li>
+<li>Simple tooling: Vite, React 18, strict TypeScript</li>
+</ul></div>
+<div class="card bad"><h3>What hurts</h3>
+<ul>
+<li><b>God files:</b> CareMe 4.1k, FoodOrdering 3.5k, App.tsx 2.8k (about 86 useState/useEffect in App.tsx)</li>
+<li><b>Flat components folder:</b> 81 files, ~53k lines at one level</li>
+<li><b>Layer leakage:</b> stores, i18n, menu data and contexts sit in <code>components/</code></li>
+<li><b>Generated code:</b> ~11k lines in <code>imports/</code>, imported by 6 app files</li>
+<li><b>Duplicates / junk:</b> sync-conflict AppLauncher copy, zips, <code>CT*</code>, <code>Snajjar*</code>, scratch scripts at root</li>
+<li><b>Styling:</b> 259 inline styles in CareMe, 236 in FoodOrdering, ~764 hardcoded hex colors</li>
+<li><b>Tests:</b> 1 test file for ~93k lines; no lint script</li>
+<li><b>Types:</b> 89 <code>as any</code>; <code>localStorage</code> used directly in 51 files</li>
+<li><b>Repo hygiene:</b> project lives in OneDrive (conflict copies) and is a copy of another folder</li>
+</ul></div>
+</div>
+
+<h2>6. Recommendations, in priority order</h2>
+<div class="tbl"><table>
+<tr><th>#</th><th>Action</th><th>Effort</th></tr>
+<tr><td>1</td><td>Delete the duplicate AppLauncher file; move zips and scratch folders out of the repo and into <code>.gitignore</code></td><td>Low</td></tr>
+<tr><td>2</td><td>Move the repo out of OneDrive, or exclude it from sync</td><td>Low</td></tr>
+<tr><td>3</td><td>Split CareMe, FoodOrdering, AppLauncher, SettingsPanel and App.tsx into feature folders (view, hooks, data, sub-components)</td><td>High</td></tr>
+<tr><td>4</td><td>Create <code>state/</code>, <code>data/</code>, <code>contexts/</code> folders and move stores, i18n, menuData out of <code>components/</code></td><td>Medium</td></tr>
+<tr><td>5</td><td>Replace inline styles and hex colors with theme tokens; add one <code>storage.ts</code> wrapper for all localStorage keys</td><td>Medium</td></tr>
+<tr><td>6</td><td>Add <code>tsc --noEmit</code> and ESLint scripts, then smoke tests for auth, API and bridge</td><td>Medium</td></tr>
+</table></div>
+<p class="note">Not measured: type-check or build status, on-disk size of node_modules/dist/CT folders.</p>
+</div>
+</body>
+</html>
