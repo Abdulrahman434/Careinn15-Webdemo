@@ -35,6 +35,15 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.46.0",
+    date: "2026-12-22",
+    changes: [
+      { type: "new", area: "Home", text: "The tiles, buttons and tints follow the hospital's colours from the dashboard's Identity Settings, and change as soon as they are saved there. Room Control and Mirror follow them too." },
+      { type: "new", area: "Home", text: "A tablet on the BITS Arabia site shows BITS Arabia's own name, logo, colours, photo and fonts." },
+      { type: "fixed", area: "Top bar", text: "The weather and prayer times use the city set for the site in the admin portal, the same as the prayer moments." },
+    ],
+  },
+  {
     version: "1.45.2",
     date: "2026-12-22",
     changes: [

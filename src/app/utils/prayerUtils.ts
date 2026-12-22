@@ -20,6 +20,11 @@ export const CITY_COORDS: Record<string, Coordinates> = {
   "Dubai":     new Coordinates(25.2048, 55.2708),
 };
 
+/** Adds a city the dashboard sent with its coordinates, so any site's city gets its own prayer times. */
+export function registerCity(city: string, lat: number, lng: number): void {
+  if (!CITY_COORDS[city] && Number.isFinite(lat) && Number.isFinite(lng)) CITY_COORDS[city] = new Coordinates(lat, lng);
+}
+
 /** Backward-compatibility alias — maps to Jeddah */
 export const JeddahCoords = CITY_COORDS["Jeddah"];
 

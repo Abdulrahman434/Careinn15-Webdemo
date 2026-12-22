@@ -131,7 +131,7 @@ export interface MomentsFeed {
     wallpaper?: { show_clock: boolean; show_moments: boolean; slideshow_seconds?: number; library?: { id: string; url: string; groups: string[]; is_default: boolean }[];
       /** The screen saver uploaded in Configure. */
       screen_saver?: { url: string; video: boolean } | null };
-    /** The hospital's own name, logos, background and fonts (dashboard Identity Settings). */
+    /** The hospital's own name, logos, colours, background and fonts (dashboard Identity Settings). */
     identity?: FeedIdentity;
     /** Device groups by tablet serial. */
     device_groups?: Record<string, { id: string; name: string }>;
@@ -147,6 +147,8 @@ export interface MomentsFeed {
   moments: FeedMoment[];
   /** Data API values by API, then day (YYYY-MM-DD), then variable, e.g. api_values["api-aladhan"]["2026-12-11"]["data.timings.Isha"] = "19:07". */
   api_values?: Record<string, Record<string, Record<string, string>>>;
+  /** Where the site is (admin → Sites): site.city, site.country, site.lat, site.lng, site.tz. */
+  site_vars?: Record<string, string> | null;
 }
 
 const headers = () => ({ apikey: KEY!, Authorization: `Bearer ${KEY}` });

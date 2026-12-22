@@ -11,6 +11,7 @@ import svgPaths from "../../imports/svg-ca68x68c4i";
 import { type LucideIcon, BookMarked, Stethoscope, BookOpenText, MessageSquareMore, Utensils, LayoutGrid, X, MonitorPlay, GraduationCap, ChevronRight, ChevronLeft, Tv } from "lucide-react";
 import roomControlIcon from "@/assets/screens/room-control-2-alpha.webp";
 import mirrorIcon from "@/assets/0ab7565691ddb8401a21da44af1864e8f4058536.webp";
+import mirrorGlyph from "@/assets/screens/mirror-alpha.webp";
 import podcastIcon from "@/assets/5513479d879a8c3fcdd1f6832dd30ce350c81789.webp";
 import caremedicalicon from "@/assets/caremedicalicon.webp";
 import dallahPodcastIcon from "@/assets/dallah-podcast.webp";
@@ -24,6 +25,7 @@ import meetIcon from "@/assets/9203106d98b7787c9ddb7620fde397d13b7d3929.webp";
 import youtubeIcon from "@/assets/910e8eb5a121f2bbb217c5d1ed740eeb1ce01ca5.webp";
 import translatorIcon from "@/assets/0ffb58a0f7bbdbc1f2367e04b7accc575718f6d4.webp";
 import { Lock } from "lucide-react";
+import { followsIdentity } from "../lib/brandIdentity";
 import { useLockedApps } from "../lib/lockedApps";
 import { useLongPress } from "../lib/useLongPress";
 import { AppLockMenu } from "./AppLockMenu";
@@ -60,9 +62,19 @@ export interface ShortcutItem {
   url: string;
   /** Rendered in a brand-tinted square instead of `icon` when the tile has no artwork. */
   lucideIcon?: LucideIcon;
+  /** `icon` is a white glyph on transparency: drawn in a brand-tinted square, in that colour's own ink. */
+  glyph?: boolean;
+}
+
+/** One glyph for a brand-tinted square, painted in the colour that reads on it. */
+function TileGlyph({ src, label, color }: { src: string; label: string; color: string }) {
+  const mask = `url("${src}") center / contain no-repeat`;
+  return <span role="img" aria-label={label} style={{ width: "100%", height: "100%", backgroundColor: color, WebkitMask: mask, mask }} />;
 }
 
 export const getShortcutItems = (hospitalId: string, patientGuidePdf?: string): ShortcutItem[] => {
+  // Brands that follow the dashboard's Identity Settings: these tiles take the hospital's colours too.
+  const branded = followsIdentity(hospitalId);
   let podcastData: ShortcutItem | null;
   if (hospitalId === "qumc" || hospitalId === "ksumc") {
     // No podcast of their own, and the fallback below is Fakeeh's.
@@ -80,7 +92,7 @@ export const getShortcutItems = (hospitalId: string, patientGuidePdf?: string): 
   }
 
   const items: (ShortcutItem | null)[] = [
-    { labelKey: "shortcut.roomControl", icon: roomControlIcon, url: "roomcontrol" },
+    { labelKey: "shortcut.roomControl", icon: roomControlIcon, url: "roomcontrol", glyph: branded },
     hospitalId === "burjeel"
       ? { labelKey: "shortcut.patientPortal", icon: patientPortalIcon, url: "https://patientportal.vpshealth.com/home/login" }
       // Quran is replaced by IPTV on every site for now.
@@ -89,7 +101,7 @@ export const getShortcutItems = (hospitalId: string, patientGuidePdf?: string): 
       ? { labelKey: "shortcut.academy", icon: caremedicalicon, url: "https://care.classera.com/explore/courses?lang=en" }
       : hospitalId === "dallah"
       ? { labelKey: "shortcut.patientPortal", icon: patientPortalIcon, url: "https://www.dallah-hospital.com/arabic/book-an-appointment/home" }
-      : { labelKey: "shortcut.mirror", icon: mirrorIcon, url: "" },
+      : { labelKey: "shortcut.mirror", icon: branded ? mirrorGlyph : mirrorIcon, url: "", glyph: branded },
     // The rail holds four tiles. A brand that ships a guide PDF gets it in the
     // podcast slot rather than as a fifth tile, which would overflow the rail.
     patientGuidePdf
@@ -108,9 +120,9 @@ export const getShortcutItems = (hospitalId: string, patientGuidePdf?: string): 
   return items.filter((item): item is ShortcutItem => item !== null);
 };
 
-/** The Room Control tile's shade. Named rather than inline because it is the
- *  background of a piece of artwork, not a themed surface — every brand shows
- *  the same tile here. */
+/** The Room Control tile's shade on brands with a built-in look. Named rather
+ *  than inline because it is the background of a piece of artwork. The CareInn
+ *  brand follows Identity Settings instead (`glyph`). */
 const ROOM_CONTROL_TILE = "#3DAA9F";
 
 /* ─── Hub item SVG icon paths from Figma ─── */
@@ -573,7 +585,7 @@ function ShortcutTile({ item, contained, onTap, onLongPress, isLocked }: { item:
       aria-label={t(item.labelKey)}
     >
       {isLocked && <LockBadge />}
-      {item.lucideIcon ? (
+      {item.lucideIcon || item.glyph ? (
         <div
           style={{
             width: SPACE[12],
@@ -585,14 +597,16 @@ function ShortcutTile({ item, contained, onTap, onLongPress, isLocked }: { item:
             justifyContent: "center",
           }}
         >
-          <item.lucideIcon size={48} color={theme.brandOnPrimary} strokeWidth={1.75} />
+          {item.lucideIcon
+            ? <item.lucideIcon size={48} color={theme.brandOnPrimary} strokeWidth={1.75} />
+            : <TileGlyph src={item.icon} label={t(item.labelKey)} color={theme.brandOnPrimary} />}
         </div>
       ) : item.labelKey === "shortcut.patientPortal" || item.labelKey === "shortcut.dallahPodcast" || item.labelKey === "shortcut.burjeelPodcast" || item.labelKey === "shortcut.adminPortal" ? (
         <div 
           style={{
             width: SPACE[12],
             height: SPACE[12],
-            backgroundColor: item.labelKey === "shortcut.dallahPodcast" ? theme.primary : item.labelKey === "shortcut.burjeelPodcast" ? "#00A3C1" : item.labelKey === "shortcut.adminPortal" ? "#4EBEE3" : "#fff",
+            backgroundColor: item.labelKey === "shortcut.dallahPodcast" ? theme.primary : item.labelKey === "shortcut.burjeelPodcast" ? "#00A3C1" : item.labelKey === "shortcut.adminPortal" ? theme.accent : "#fff",
             borderRadius: theme.radiusXl,
             display: "flex",
             alignItems: "center",
@@ -697,7 +711,7 @@ function ShortcutTileCompact({ item, onTap, onLongPress, isLocked, iconSize, sma
       aria-label={t(item.labelKey)}
     >
       {isLocked && <LockBadge />}
-      {item.lucideIcon ? (
+      {item.lucideIcon || item.glyph ? (
         <div
           style={{
             width: box,
@@ -710,7 +724,9 @@ function ShortcutTileCompact({ item, onTap, onLongPress, isLocked, iconSize, sma
             justifyContent: "center",
           }}
         >
-          <item.lucideIcon size={iconSize ? Math.round(iconSize / 2) : 44} color={theme.brandOnPrimary} strokeWidth={1.75} />
+          {item.lucideIcon
+            ? <item.lucideIcon size={iconSize ? Math.round(iconSize / 2) : 44} color={theme.brandOnPrimary} strokeWidth={1.75} />
+            : <TileGlyph src={item.icon} label={t(item.labelKey)} color={theme.brandOnPrimary} />}
         </div>
       ) : item.labelKey === "shortcut.patientPortal" || item.labelKey === "shortcut.dallahPodcast" || item.labelKey === "shortcut.burjeelPodcast" || item.labelKey === "shortcut.adminPortal" ? (
         <div 
@@ -718,7 +734,7 @@ function ShortcutTileCompact({ item, onTap, onLongPress, isLocked, iconSize, sma
             width: box,
             height: box,
             flexShrink: 0,
-            backgroundColor: item.labelKey === "shortcut.dallahPodcast" ? theme.primary : item.labelKey === "shortcut.burjeelPodcast" ? "#00A3C1" : item.labelKey === "shortcut.adminPortal" ? "#4EBEE3" : "#fff",
+            backgroundColor: item.labelKey === "shortcut.dallahPodcast" ? theme.primary : item.labelKey === "shortcut.burjeelPodcast" ? "#00A3C1" : item.labelKey === "shortcut.adminPortal" ? theme.accent : "#fff",
             borderRadius: theme.radiusLg,
             display: "flex",
             alignItems: "center",
@@ -820,7 +836,7 @@ function ShortcutTileBare({ item, onTap, onLongPress, isLocked }: { item: Shortc
       aria-label={t(item.labelKey)}
     >
       {isLocked && <LockBadge />}
-      {item.lucideIcon ? (
+      {item.lucideIcon || item.glyph ? (
         <div
           style={{
             width: "120px",
@@ -832,14 +848,16 @@ function ShortcutTileBare({ item, onTap, onLongPress, isLocked }: { item: Shortc
             justifyContent: "center",
           }}
         >
-          <item.lucideIcon size={60} color={theme.brandOnPrimary} strokeWidth={1.75} />
+          {item.lucideIcon
+            ? <item.lucideIcon size={60} color={theme.brandOnPrimary} strokeWidth={1.75} />
+            : <TileGlyph src={item.icon} label={t(item.labelKey)} color={theme.brandOnPrimary} />}
         </div>
       ) : item.labelKey === "shortcut.patientPortal" || item.labelKey === "shortcut.dallahPodcast" || item.labelKey === "shortcut.burjeelPodcast" || item.labelKey === "shortcut.adminPortal" ? (
         <div
           style={{
             width: "120px",
             height: "120px",
-            backgroundColor: item.labelKey === "shortcut.dallahPodcast" ? theme.primary : item.labelKey === "shortcut.burjeelPodcast" ? "#00A3C1" : item.labelKey === "shortcut.adminPortal" ? "#4EBEE3" : "#fff",
+            backgroundColor: item.labelKey === "shortcut.dallahPodcast" ? theme.primary : item.labelKey === "shortcut.burjeelPodcast" ? "#00A3C1" : item.labelKey === "shortcut.adminPortal" ? theme.accent : "#fff",
             borderRadius: theme.radiusXl,
             display: "flex",
             alignItems: "center",

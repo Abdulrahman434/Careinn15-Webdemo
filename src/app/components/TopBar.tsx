@@ -4,6 +4,7 @@ import { Settings, Globe, Bell, Cast, AlertTriangle, Moon, Sun, Cloud, CloudSun,
          CloudDrizzle, CloudRain, CloudLightning, CloudSnow, CloudFog, Haze, Wind } from "lucide-react";
 import { useTheme, TYPE_SCALE, WEIGHT, SHADOW, TEXT_STYLE, SPACE, WEATHER_TINT } from "./ThemeContext";
 import { WeatherKind, WEATHER_GLYPH, weatherKind } from "../lib/weather";
+import { highlightColor } from "../lib/brandIdentity";
 import { useLocale } from "./i18n";
 import { getPrayerTimes, PRAYER_KEYS, PRAYER_NAMES, getPrayerStatus, localizeDigits, prayerTimeParts } from "../utils/prayerUtils";
 import { Prayer } from "adhan";
@@ -250,7 +251,7 @@ export function TopBar({ showPrayer = true, onFajrTap, onDhuhrTap, onAsrTap, onM
                       fontFamily: fontFamily,
                       ...TEXT_STYLE.micro,
                       letterSpacing: isRTL ? "0px" : "0.5px",
-                      color: isNext ? theme.accent : theme.textMuted,
+                      color: isNext ? highlightColor(theme) : theme.textMuted,
                       lineHeight: "15px",
                     }}
                   >
@@ -261,7 +262,7 @@ export function TopBar({ showPrayer = true, onFajrTap, onDhuhrTap, onAsrTap, onM
                       fontFamily: fontFamily,
                       ...TEXT_STYLE.bodyEmphasis,
                       fontWeight: WEIGHT.bold,
-                      color: isNext ? theme.accent : theme.textHeading,
+                      color: isNext ? highlightColor(theme) : theme.textHeading,
                       lineHeight: "20px",
                       fontVariantNumeric: "tabular-nums",
                     }}
