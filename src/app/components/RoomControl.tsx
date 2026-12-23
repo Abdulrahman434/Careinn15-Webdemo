@@ -353,7 +353,7 @@ export function RoomControl({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="absolute inset-0 z-50 flex flex-col overflow-hidden" dir={isRTL ? "rtl" : "ltr"}
-      style={{ background: theme.pageGradientFlat, fontFamily, animation: "rcIn 0.25s ease-out" }}>
+      style={{ background: theme.pageGradientFlat, fontFamily }}>
       <ApiImage
         src={theme.heroImageUrl}
         alt=""

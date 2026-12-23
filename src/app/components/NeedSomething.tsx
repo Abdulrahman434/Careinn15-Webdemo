@@ -460,16 +460,14 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
   /* Ticks belong to the category they were made in. */
   useEffect(() => { setPicked([]); setQuery(""); }, [tab]);
 
-  /* Back to the top when switching tabs */
+  /* Back to the top when switching tabs or searching, fades re-measured. A page
+     that has just opened is at the top already: asking would lay it out twice. */
+  const opened = useRef(false);
   useEffect(() => {
-    gridScrollRef.current?.scrollTo({ top: 0 });
+    if (opened.current) gridScrollRef.current?.scrollTo({ top: 0 });
+    opened.current = true;
     requestAnimationFrame(updateScrollEdge);
-  }, [tab, updateScrollEdge]);
-  /* Fewer cards after a search: back to the top, fades re-measured */
-  useEffect(() => {
-    gridScrollRef.current?.scrollTo({ top: 0 });
-    requestAnimationFrame(updateScrollEdge);
-  }, [q, updateScrollEdge]);
+  }, [tab, q, updateScrollEdge]);
 
   const tabs: { key: Tab; Icon: typeof HandHelping; label: string; count?: number }[] = [
     { key: "request", Icon: HandHelping, label: t("need.tab.request") },
@@ -486,11 +484,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
   const subKey = `need.sub.${tab}`;
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.25 }}
+    <div
       dir={isRTL ? "rtl" : "ltr"}
       className="absolute inset-0 z-50 flex flex-col overflow-hidden"
       style={{
@@ -719,12 +713,8 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                     className="ns-scroll absolute inset-0 overflow-y-auto"
                     style={{ touchAction: "pan-y", overscrollBehavior: "contain", paddingBottom: 8 }}
                   >
-                    <motion.div
+                    <div
                       key={`grid-${tab}`}
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                      onAnimationComplete={updateScrollEdge}
                       className="grid w-full"
                       style={{
                         /* One frame for every tab: 4 per row, 245 tall — the
@@ -901,7 +891,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                         </button>
                       );
                     })}
-                    </motion.div>
+                    </div>
                   </div>
 
                   {q && gridItems.length === 0 && (
@@ -1463,6 +1453,6 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.div>
+    </div>
   );
 }

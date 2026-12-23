@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, useCallback, useMemo, useRef, lazy, Suspense, type CSSProperties } from "react";
+import { Fragment, useDeferredValue, useEffect, useState, useCallback, useMemo, useRef, lazy, Suspense, type CSSProperties } from "react";
 import { getAuthorizedCards, getNurseCardUid } from "./utils/nfc";
 import { isTvDevice } from "./utils/deviceDetect";
 import { ThemeProvider, useTheme, TYPE_SCALE, WEIGHT, SHADOW, SPACE, PHONE_TYPE_SCALE, CompactRadii } from "./components/ThemeContext";
@@ -321,6 +321,13 @@ function hospitalNoticeContent(patientGuidePdf?: string) {
     }
   };
   return map;
+}
+
+/** The home screen, always mounted behind the open page. Every tap changes App's
+ *  state, and re-rendering the whole home first made each page wait for it: the
+ *  page now goes first and the home catches up right after. */
+function HomeBehind({ children }: { children: ReactNode }) {
+  return <>{useDeferredValue(children)}</>;
 }
 
 function BedsideScreen() {
@@ -982,6 +989,7 @@ function BedsideScreen() {
     const handlePopState = (e: PopStateEvent) => {
       if (lockActiveRef.current) {
         // Lock is active — push state back immediately
+        ownBack.current = false;
         window.history.pushState({ careinnLock: true }, "");
 
         // If on Tasbih with an account set, transition to lock screen instead of home
@@ -989,6 +997,14 @@ function BedsideScreen() {
           setIsLocked(true);
           setShowTasbih(false);
         }
+        return;
+      }
+
+      // Our own history.back() after a page closed, answering late: a page opened
+      // in the meantime stays open, and gets back the entry this step used up.
+      if (ownBack.current) {
+        ownBack.current = false;
+        if (anyOverlayOpen && !e.state?.overlay) window.history.pushState({ overlay: true }, "");
         return;
       }
 
@@ -1005,6 +1021,7 @@ function BedsideScreen() {
 
   const lastOverlayState = useRef(false);
   const isPopping = useRef(false);
+  const ownBack = useRef(false);
 
   // Replaced by unified popstate effect above
 
@@ -1013,6 +1030,7 @@ function BedsideScreen() {
       window.history.pushState({ overlay: true }, "");
     } else if (!anyOverlayOpen && lastOverlayState.current) {
       if (!isPopping.current) {
+        ownBack.current = true;
         try { window.history.back(); } catch (e) { console.error(e); }
       }
     }
@@ -1880,6 +1898,7 @@ function BedsideScreen() {
             every page (CompactRadii). */}
         <PhoneRadii>
         <ToastProvider>
+        <HomeBehind>
         {layoutMode === 2 ? (
           /* Layout 2 (CareInn) — inherits Layout 1's active hospital brand
              colors (and logo) by feeding the active theme into the CSS vars
@@ -2287,6 +2306,7 @@ function BedsideScreen() {
             </div>
           </>
         )}
+        </HomeBehind>
 
         {/* App Launcher Overlay */}
         {openCategory && (
@@ -2312,11 +2332,6 @@ function BedsideScreen() {
             lockMenu={lockMenuApp}
             onLockMenuChange={setLockMenuApp}
           />
-        )}
-
-        {/* IPTV Channels Overlay */}
-        {showIptv && (
-          <IptvChannels onClose={() => setShowIptv(false)} />
         )}
 
         {/* About Us Modal — inside scaled container for consistent sizing */}

@@ -267,7 +267,7 @@ function HubCard({
       onPointerUp={() => { handlers.onPointerUp(); setPressed(false); }}
       onPointerLeave={() => { handlers.onPointerLeave(); setPressed(false); }}
       onClick={(e) => handleClick(() => onTap(e))}
-      className={`relative overflow-hidden flex flex-col items-center justify-center ${compact ? "gap-1.5" : "gap-3"} transition-transform duration-100 ease-out cursor-pointer h-full w-full`}
+      className={`relative overflow-hidden flex flex-col items-center justify-center ${compact ? "gap-1.5" : "gap-3"} cursor-pointer h-full w-full`}
       style={{
         backgroundColor: pressed ? theme.primary : theme.engagementSurface,
         backgroundImage: pressed ? "none" : theme.engagementCardGradient,
@@ -293,7 +293,6 @@ function HubCard({
           borderRadius: iconRadius,
           backgroundColor: pressed ? "rgba(255,255,255,0.2)" : theme.engagementIconBg,
           border: `1px solid ${pressed ? "transparent" : theme.engagementIconStroke}`,
-          transition: "background-color 0.1s ease-out",
         }}
       >
         <HubIcon label={item.label} color={pressed ? theme.textInverse : theme.engagementIconColor} size={compact ? 26 : undefined} />
@@ -307,7 +306,6 @@ function HubCard({
           color: pressed ? theme.textInverse : theme.textHeading,
           lineHeight: compact ? "18px" : "26px",
           textAlign: "center",
-          transition: "color 0.1s ease-out",
         }}
       >
         {t(item.labelKey)}
@@ -338,7 +336,7 @@ function ServiceCard({ item, onTap, square, contained, compact, onLongPress, isL
       onPointerUp={() => { handlers.onPointerUp(); setPressed(false); }}
       onPointerLeave={() => { handlers.onPointerLeave(); setPressed(false); }}
       onClick={(e) => handleClick(() => onTap?.(e))}
-      className={`relative overflow-hidden flex flex-col items-center justify-center gap-${gapSize} transition-transform duration-100 ease-out cursor-pointer${square ? " flex-1 w-full" : " w-full h-full"}`}
+      className={`relative overflow-hidden flex flex-col items-center justify-center gap-${gapSize} cursor-pointer${square ? " flex-1 w-full" : " w-full h-full"}`}
       style={{
         height: square ? undefined : undefined,
         padding: square ? "0 28px 0 18px" : "0",
@@ -374,7 +372,6 @@ function ServiceCard({ item, onTap, square, contained, compact, onLongPress, isL
           height: iconBoxSize,
           borderRadius: iconRadius,
           backgroundColor: pressed ? "rgba(255,255,255,0.2)" : theme.engagementFill,
-          transition: "background-color 0.1s ease-out",
           opacity: guestLocked && !pressed ? 0.5 : 1,
         }}
       >
@@ -415,7 +412,6 @@ function ServiceCard({ item, onTap, square, contained, compact, onLongPress, isL
           color: pressed ? theme.textInverse : theme.textHeading,
           textAlign: "center",
           lineHeight: compact ? "14px" : undefined,
-          transition: "color 0.1s ease-out",
           opacity: guestLocked && !pressed ? 0.6 : 1,
         }}
       >
@@ -446,7 +442,7 @@ function SurveyCardFilled({ onOpen, compact, small, onLongPress, isLocked, guest
       onPointerUp={() => { handlers.onPointerUp(); setPressed(false); }}
       onPointerLeave={() => { handlers.onPointerLeave(); setPressed(false); }}
       onClick={(e) => handleClick(() => onOpen(e))}
-      className={`relative overflow-hidden flex flex-col items-center justify-center ${compact ? "gap-1.5" : "gap-3"} w-full h-full transition-transform duration-150 cursor-pointer`}
+      className={`relative overflow-hidden flex flex-col items-center justify-center ${compact ? "gap-1.5" : "gap-3"} w-full h-full cursor-pointer`}
       style={{
         backgroundColor: pressed ? theme.accent : theme.engagementSurface,
         backgroundImage: pressed ? "none" : theme.engagementCardGradientShort,
@@ -476,7 +472,6 @@ function SurveyCardFilled({ onOpen, compact, small, onLongPress, isLocked, guest
           height: iconBoxSize,
           borderRadius: iconRadius,
           backgroundColor: pressed ? "rgba(255,255,255,0.2)" : theme.accent,
-          transition: "background-color 0.15s",
           opacity: guestLocked && !pressed ? 0.5 : 1,
         }}
       >
@@ -491,7 +486,6 @@ function SurveyCardFilled({ onOpen, compact, small, onLongPress, isLocked, guest
           ...(small && { fontSize: TYPE_SCALE.sm, lineHeight: LEADING.tight, textAlign: "center" as const }),
           fontWeight: WEIGHT.semibold,
           color: pressed ? theme.textInverse : theme.textHeading,
-          transition: "color 0.15s",
           opacity: guestLocked && !pressed ? 0.6 : 1,
         }}
       >{t("service.shareFeedback")}</span>
@@ -514,7 +508,7 @@ function SurveyCard({ square, contained, onOpen, onLongPress, isLocked }: { squa
       onPointerUp={() => { handlers.onPointerUp(); setPressed(false); }}
       onPointerLeave={() => { handlers.onPointerLeave(); setPressed(false); }}
       onClick={(e) => handleClick(() => onOpen(e))}
-      className={`relative overflow-hidden flex flex-col items-center justify-center gap-3 w-full transition-transform duration-150 cursor-pointer${square ? " flex-1" : ""}`}
+      className={`relative overflow-hidden flex flex-col items-center justify-center gap-3 w-full cursor-pointer${square ? " flex-1" : ""}`}
       style={{
         backgroundColor: pressed ? theme.accent : contained ? theme.accentSubtle : theme.surface,
         borderRadius: theme.radiusCard,
@@ -537,7 +531,6 @@ function SurveyCard({ square, contained, onOpen, onLongPress, isLocked }: { squa
           height: "72px",
           borderRadius: theme.radiusLg,
           backgroundColor: pressed ? "rgba(255,255,255,0.2)" : theme.accentSubtle,
-          transition: "background-color 0.15s",
         }}
       >
         <MessageSquareMore size={40} color={pressed ? theme.textInverse : theme.accentOn} strokeWidth={1.5} />
@@ -550,7 +543,6 @@ function SurveyCard({ square, contained, onOpen, onLongPress, isLocked }: { squa
           color: pressed ? theme.textInverse : theme.accentOn,
           lineHeight: "26px",
           textAlign: "center",
-          transition: "color 0.15s",
         }}
       >
         {t("service.survey")}
@@ -574,7 +566,7 @@ function ShortcutTile({ item, contained, onTap, onLongPress, isLocked }: { item:
       onPointerUp={() => { handlers.onPointerUp(); setPressed(false); }}
       onPointerLeave={() => { handlers.onPointerLeave(); setPressed(false); }}
       onClick={(e) => handleClick(() => onTap(e))}
-      className="relative overflow-hidden flex flex-col items-center justify-center gap-2 transition-transform duration-150 cursor-pointer w-full h-full"
+      className="relative overflow-hidden flex flex-col items-center justify-center gap-2 cursor-pointer w-full h-full"
       style={{
         borderRadius: theme.radiusCard,
         backgroundColor: pressed ? theme.primary : contained ? theme.surfaceElevated : theme.surface,
@@ -704,7 +696,7 @@ function ShortcutTileCompact({ item, onTap, onLongPress, isLocked, iconSize, sma
       onPointerUp={() => { handlers.onPointerUp(); setPressed(false); }}
       onPointerLeave={() => { handlers.onPointerLeave(); setPressed(false); }}
       onClick={(e) => handleClick(() => onTap(e))}
-      className={`relative overflow-hidden flex flex-col justify-center ${iconSize ? "gap-1.5" : "gap-2.5"} items-center transition-transform duration-150 cursor-pointer w-full h-full`}
+      className={`relative overflow-hidden flex flex-col justify-center ${iconSize ? "gap-1.5" : "gap-2.5"} items-center cursor-pointer w-full h-full`}
       style={{
         borderRadius: theme.radiusLg,
         backgroundColor: pressed ? theme.primary : "transparent",
@@ -803,7 +795,6 @@ function ShortcutTileCompact({ item, onTap, onLongPress, isLocked, iconSize, sma
           color: pressed ? theme.textInverse : theme.textMuted,
           textAlign: "center",
           lineHeight: iconSize ? LEADING.tight : undefined,
-          transition: "color 0.15s",
         }}
       >
         {t(item.labelKey)}
@@ -829,7 +820,7 @@ function ShortcutTileBare({ item, onTap, onLongPress, isLocked }: { item: Shortc
       onPointerUp={() => { handlers.onPointerUp(); setPressed(false); }}
       onPointerLeave={() => { handlers.onPointerLeave(); setPressed(false); }}
       onClick={(e) => handleClick(() => onTap(e))}
-      className="relative overflow-hidden flex flex-col items-center justify-center gap-2 transition-transform duration-150 cursor-pointer w-full h-full"
+      className="relative overflow-hidden flex flex-col items-center justify-center gap-2 cursor-pointer w-full h-full"
       style={{
         borderRadius: theme.radiusXl,
         backgroundColor: pressed ? theme.primary : "transparent",
@@ -920,7 +911,6 @@ function ShortcutTileBare({ item, onTap, onLongPress, isLocked }: { item: Shortc
           fontWeight: WEIGHT.bold,
           color: pressed ? theme.textInverse : theme.textMuted,
           textAlign: "center",
-          transition: "color 0.15s",
         }}
       >
         {t(item.labelKey)}
@@ -945,7 +935,7 @@ function AboutUsButton({ onTap, onLongPress, isLocked }: { onTap: () => void; on
       onPointerUp={() => { handlers.onPointerUp(); setPressed(false); }}
       onPointerLeave={() => { handlers.onPointerLeave(); setPressed(false); }}
       onClick={() => handleClick(onTap)}
-      className="relative overflow-hidden flex items-center gap-3 transition-transform duration-150 cursor-pointer w-full h-full"
+      className="relative overflow-hidden flex items-center gap-3 cursor-pointer w-full h-full"
       style={{
         backgroundColor: pressed ? theme.primary : theme.surface,
         borderRadius: theme.radiusCard,
@@ -967,7 +957,6 @@ function AboutUsButton({ onTap, onLongPress, isLocked }: { onTap: () => void; on
           height: SPACE[6],
           borderRadius: theme.radiusLg,
           backgroundColor: pressed ? "rgba(255,255,255,0.2)" : theme.primaryLight,
-          transition: "background-color 0.15s",
         }}
       >
         <HubIcon label="About Us" color={pressed ? theme.textInverse : theme.primaryOn} />
@@ -979,7 +968,6 @@ function AboutUsButton({ onTap, onLongPress, isLocked }: { onTap: () => void; on
           fontWeight: WEIGHT.semibold,
           color: pressed ? theme.textInverse : theme.textHeading,
           lineHeight: "26px",
-          transition: "color 0.15s",
         }}
       >
         {t("general.aboutUs")}

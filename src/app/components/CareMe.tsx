@@ -4175,7 +4175,6 @@ export function CareMeExpanded({ onClose, onOpenPreferences }: { onClose: () => 
       className="absolute inset-0 z-50 flex flex-col"
       style={{
         background: theme.pageGradient,
-        animation: "caremeExpandIn 0.25s ease-out",
       }}
     >
       {/* Subtle background texture */}
@@ -4231,9 +4230,7 @@ export function CareMeExpanded({ onClose, onOpenPreferences }: { onClose: () => 
               }
               title={t(slide.titleKey)}
               actions={slide.key === "preferences" ? <PreferencesResetButton /> : undefined}
-              style={portrait ? {
-                animation: "caremeExpandIn 0.3s ease-out both",
-              } : {
+              style={portrait ? undefined : {
                 width: "calc(25% - 12px)",
                 /* The row is a grid of equal cards — a fixed height here, and
                    content that stays at the top INSIDE each one. Letting the
@@ -4242,7 +4239,6 @@ export function CareMeExpanded({ onClose, onOpenPreferences }: { onClose: () => 
                 height: `${CARD_HEIGHT}px`,
                 flexShrink: 0,
                 alignSelf: "center",
-                animation: "caremeExpandIn 0.3s ease-out both",
               }}
             >
               {renderExpandedSlideContent(slide.key, theme, t, nurseStore, onOpenPreferences)}

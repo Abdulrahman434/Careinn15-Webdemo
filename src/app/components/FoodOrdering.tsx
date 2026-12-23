@@ -869,11 +869,7 @@ export function FoodOrdering({ onClose, initialView }: { onClose: () => void; in
   ) : null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.25 }}
+    <div
       className="absolute inset-0 z-50 flex flex-col overflow-hidden"
       style={{
         background: theme.pageGradient,
@@ -987,12 +983,8 @@ export function FoodOrdering({ onClose, initialView }: { onClose: () => void; in
 
         {/* ─── LANDING PAGE ─── */}
         {step === "landing" && (
-          <motion.div
+          <div
             key="landing"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.3 }}
             className="flex-1 min-h-0 flex items-center justify-center gap-10 px-8"
           >
             {/* Make a New Order */}
@@ -1050,7 +1042,7 @@ export function FoodOrdering({ onClose, initialView }: { onClose: () => void; in
                 </p>
               </div>
             </button>
-          </motion.div>
+          </div>
         )}
       </div>
 
@@ -1153,7 +1145,7 @@ export function FoodOrdering({ onClose, initialView }: { onClose: () => void; in
         onConfirm={handleSubmitOrder}
         onCancel={() => setShowSubmitConfirm(false)}
       />
-    </motion.div>
+    </div>
   );
 }
 

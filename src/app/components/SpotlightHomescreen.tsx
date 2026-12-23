@@ -163,7 +163,6 @@ export default function SpotlightHomescreen({
                           borderRadius: theme.radiusMd,
                           background: pressed || active ? theme.primary : "transparent",
                           boxShadow: filled ? SHADOW.md : "none",
-                          transition: "background-color 0.1s ease-out",
                         }}
                       >
                         <Icon size={34} strokeWidth={1.9} style={{ color: pressed ? theme.textInverse : active ? theme.brandOnPrimary : theme.textHeading }} />
@@ -238,7 +237,6 @@ export default function SpotlightHomescreen({
                           ? `color-mix(in srgb, ${theme.brandOnPrimary} 20%, transparent)`
                           : theme.primarySubtle,
                         marginBottom: SPACE[2],
-                        transition: "background-color 0.1s ease-out",
                       }}
                     >
                       <Icon size={50} strokeWidth={1.8} style={{ color: onBrand ? theme.brandOnPrimary : theme.engagementIconColor }} />
@@ -331,7 +329,7 @@ export function Pressable({ onClick, className, style, children }: {
       onPointerLeave={release}
       onPointerCancel={release}
       onClick={onClick}
-      className={`relative overflow-hidden cursor-pointer transition-transform duration-100 ease-out ${className}`}
+      className={`relative overflow-hidden cursor-pointer ${className}`}
       style={{ border: "none", outline: "none", ...style(pressed), transform: pressed ? "scale(0.96)" : "scale(1)" }}
     >
       {rippleElements}

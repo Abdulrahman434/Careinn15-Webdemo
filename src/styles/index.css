@@ -131,10 +131,6 @@ button, a, [role="button"] {
 
 
 /* About us */
-@keyframes aboutUsIn {
-  from { opacity: 0; transform: scale(0.98); }
-  to { opacity: 1; transform: scale(1); }
-}
 @keyframes contentFadeIn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
@@ -267,10 +263,6 @@ button, a, [role="button"] {
   50% { transform: scale(1.2); opacity: 0.7; }
   100% { transform: scale(1); opacity: 1; }
 }
-@keyframes caremeExpandIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 .careme-scroll::-webkit-scrollbar {
   width: 4px;
 }
@@ -300,7 +292,6 @@ button, a, [role="button"] {
 
 
 /* Room control */
-@keyframes rcIn { from { opacity:0; } to { opacity:1; } }
 
 
 /* Toasts */

@@ -961,7 +961,6 @@ export function AboutUs({ onClose }: { onClose: () => void }) {
       className="absolute inset-0 z-50 flex flex-col"
       style={{
         background: theme.pageGradient,
-        animation: "aboutUsIn 0.2s ease-out",
       }}
     >
       {/* Hospital background image */}

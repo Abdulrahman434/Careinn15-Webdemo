@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useDeferredValue, useState, useEffect, useRef, lazy, Suspense } from "react";
 import { LazyScreenFallback } from "./LazyScreenFallback";
 import {
   ArrowLeft,
@@ -1317,7 +1317,7 @@ function AppTile({ app, onTap, onLongPress, isLocked }: { app: AppItem; onTap: (
       onPointerUp={() => { handlers.onPointerUp(); setPressed(false); }}
       onPointerLeave={() => { handlers.onPointerLeave(); setPressed(false); }}
       onClick={(e) => handleClick(() => onTap(e))}
-      className="relative flex flex-col items-center gap-3 transition-transform duration-100 ease-out active:scale-95 cursor-pointer"
+      className="relative flex flex-col items-center gap-3 active:scale-95 cursor-pointer"
       style={{ 
         width: compact ? 104 : 160, 
         transform: pressed ? "scale(0.96)" : "scale(1)",
@@ -1500,7 +1500,10 @@ export function AppLauncher({
       setSetupTarget({ id: app.id, name: appName });
     }
   };
-  const [activeKey, setActiveKey] = useState(categoryKey);
+  const [tappedKey, setActiveKey] = useState(categoryKey);
+  /* The bar marks the tapped service at once and its apps are drawn right after:
+     tapping quickly along the bar skips the ones in between. */
+  const activeKey = useDeferredValue(tappedKey);
   const allCategories = getCategories(theme, locale, t);
   const apiPdfApps = useApiPdfApps(activeKey);
   const shown = useShown();
@@ -1609,11 +1612,12 @@ export function AppLauncher({
   /* A narrow screen scrolls the category bar: keep the open one in view. */
   const categoryBarRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (!compact && !portrait) return;
     const bar = categoryBarRef.current;
     const active = bar?.querySelector<HTMLElement>("[data-active=true]");
     if (!bar || !active || bar.scrollWidth <= bar.clientWidth) return;
     bar.scrollTo({ left: active.offsetLeft - (bar.clientWidth - active.offsetWidth) / 2, behavior: "smooth" });
-  }, [activeKey]);
+  }, [activeKey, compact, portrait]);
 
   if (!category) return null;
 
@@ -1850,7 +1854,6 @@ export function AppLauncher({
       className="absolute inset-0 z-50 flex flex-col"
       style={{
         background: theme.pageGradient,
-        animation: "appLauncherIn 0.2s ease-out",
       }}
     >
       {/* Hospital background image — subtle, blue-dominant */}
@@ -1967,13 +1970,13 @@ export function AppLauncher({
         {categoryKeys.map((key) => {
           const cat = allCategories[key];
           const Icon = cat.icon;
-          const isActive = key === activeKey;
+          const isActive = key === tappedKey;
           return (
             <button
               key={key}
               onClick={() => setActiveKey(key)}
               data-active={isActive}
-              className="flex flex-col items-center justify-center shrink-0 transition-transform duration-200 active:scale-90"
+              className="flex flex-col items-center justify-center shrink-0 active:scale-90"
               style={{
                 /* Every card is the same size; the open one is marked only
                    by its white outline, so nothing grows or shifts. Same
@@ -1983,7 +1986,6 @@ export function AppLauncher({
                 borderRadius: theme.radiusLg,
                 background: isActive ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.12)",
                 border: isActive ? "2px solid #fff" : "2px solid rgba(255,255,255,0.12)",
-                backdropFilter: "blur(12px)",
                 cursor: "pointer",
                 gap: 10,
                 ...(compact ? { zoom: 0.6 } : {}),

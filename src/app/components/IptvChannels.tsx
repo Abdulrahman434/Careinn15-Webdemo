@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback, type CSSProperties } from "react";
+import { useDeferredValue, useState, useEffect, useMemo, useRef, useCallback, type CSSProperties } from "react";
 import { InternalPageHeader } from "./InternalPageHeader";
 import { useCanvasSize } from "../lib/canvasSize";
 import { pageRail, pageRailCard, pageRailItem } from "./pageRail";
@@ -90,10 +90,11 @@ const TRIM_MAX_OUT = 480;  // keep the trimmed copy small; tiles are ~240px
 const LOGO_AREA = 100 * 100; // optical area in the 240 × 130 tile box
 const LOGO_BOX_W = 240, LOGO_BOX_H = 130;
 
-function fitLogo(img: HTMLImageElement): LogoFit {
+async function fitLogo(img: HTMLImageElement): Promise<LogoFit> {
   const w = img.naturalWidth, h = img.naturalHeight;
   const whole = { url: img.currentSrc || img.src, aspect: w / h || 1 };
   try {
+    await img.decode();
     const k = Math.min(1, TRIM_SAMPLE / Math.max(w, h));
     const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k));
     const probe = document.createElement("canvas");
@@ -121,10 +122,24 @@ function fitLogo(img: HTMLImageElement): LogoFit {
     const out = document.createElement("canvas");
     out.width = Math.max(1, Math.round(cw * o)); out.height = Math.max(1, Math.round(ch * o));
     out.getContext("2d")?.drawImage(img, nx0, ny0, cw, ch, 0, 0, out.width, out.height);
-    return { url: out.toDataURL("image/png"), aspect: cw / ch };
+    const trimmed = await new Promise<Blob | null>(done => out.toBlob(done));
+    return trimmed ? { url: URL.createObjectURL(trimmed), aspect: cw / ch } : whole;
   } catch {
     return whole;
   }
+}
+
+/* One logo at a time, between the page's own work: measured all together as they
+   loaded, they held a bedside device for seconds and a tap on Home had to wait. */
+let fitTurn = Promise.resolve();
+function fitLogoInTurn(img: HTMLImageElement, key: string, onFit: (fit: LogoFit) => void) {
+  fitTurn = fitTurn.then(async () => {
+    if (!img.isConnected) return; // page closed: measured when it opens again
+    await new Promise<void>(go => { requestIdleCallback(() => go(), { timeout: 300 }); });
+    const fit = logoFits.get(key) ?? await fitLogo(img);
+    logoFits.set(key, fit);
+    onFit(fit);
+  });
 }
 
 /* Width of the logo as a share of the tile, for equal optical area,
@@ -167,11 +182,7 @@ function ChannelLogo({ channel, size }: { channel: IptvChannel; size: "card" | "
       draggable={false}
       className="w-full h-full object-contain"
       style={{ opacity: 0 }}
-      onLoad={e => {
-        const f = fitLogo(e.currentTarget);
-        logoFits.set(logoKey, f);
-        setFit(f);
-      }}
+      onLoad={e => fitLogoInTurn(e.currentTarget, logoKey, setFit)}
       fallback={noLogo}
     />
   );
@@ -535,12 +546,15 @@ export function IptvChannels({ onClose }: { onClose: () => void }) {
 
   const trimmed = query.trim().toLowerCase();
   // Search looks across every channel, whichever section is open.
-  const visible = trimmed
+  const visible = useMemo(() => trimmed
     ? shown.filter(c =>
         c.name.toLowerCase().includes(trimmed) ||
         (c.nameAr ?? "").includes(query.trim()) ||
         (numberOf.get(c.id) ?? "").replace(/^0+/, "").startsWith(trimmed.replace(/^0+/, "")))
-    : listFor(section);
+    : listFor(section), [trimmed, query, section, shown, numberOf, favourites]);
+  /* The cards are drawn in small steps that give way to a tap: a full line-up in
+     one go held a bedside device, and leaving the page had to wait for it. */
+  const listed = useDeferredValue(visible);
 
   const selectSection = (s: Section) => {
     setSection(s);
@@ -588,7 +602,6 @@ export function IptvChannels({ onClose }: { onClose: () => void }) {
       style={{
         background: theme.pageGradientFlat,
         fontFamily,
-        animation: "appLauncherIn 0.2s ease-out",
       } as CSSProperties}
     >
       <ApiImage
@@ -751,7 +764,7 @@ export function IptvChannels({ onClose }: { onClose: () => void }) {
             </div>
 
             <div ref={gridRef} className={`tv-scroll flex-1 min-h-0 overflow-y-auto ${compact ? "px-4 pb-4" : "px-8 pb-8"}`} style={{ overscrollBehavior: "contain" }}>
-              {loading && channels.length === 0 ? (
+              {(loading && channels.length === 0) || (visible.length > 0 && listed.length === 0) ? (
                 <div className={`grid ${compact ? "gap-3" : "gap-5"}`} style={{ gridTemplateColumns: gridCols }}>
                   {Array.from({ length: 18 }).map((_, i) => (
                     <div
@@ -777,7 +790,7 @@ export function IptvChannels({ onClose }: { onClose: () => void }) {
                 </div>
               ) : (
                 <div className={`grid ${compact ? "gap-3" : "gap-5"}`} style={{ gridTemplateColumns: gridCols }}>
-                  {visible.map(channel => {
+                  {listed.map(channel => {
                     const isPlaying = playingId === channel.id;
                     const isPressed = pressedId === channel.id || launchingId === channel.id;
                     const isFavourite = favourites.includes(String(channel.id));

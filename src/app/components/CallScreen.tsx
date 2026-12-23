@@ -1043,7 +1043,6 @@ export function CallScreen({ onClose }: { onClose: () => void }) {
       className="absolute inset-0 z-50 flex flex-col"
       style={{
         background: theme.pageGradient,
-        animation: "callScreenIn 0.2s ease-out",
       }}
     >
       {/* Subtle hero texture */}

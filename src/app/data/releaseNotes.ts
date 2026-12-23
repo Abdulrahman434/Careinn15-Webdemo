@@ -35,6 +35,16 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.47.2",
+    date: "2026-12-23",
+    changes: [
+      { type: "improved", area: "Home", text: "Services open faster and appear at once instead of fading in." },
+      { type: "improved", area: "Media, games and tools", text: "The bar at the bottom marks the service you tap straight away, and quick taps skip the ones in between." },
+      { type: "improved", area: "Live TV", text: "Opens faster and can be left at once: channel logos are prepared one at a time." },
+      { type: "fixed", area: "Home", text: "A service tapped right after closing another one no longer closes by itself." },
+    ],
+  },
+  {
     version: "1.47.1",
     date: "2026-12-23",
     changes: [
