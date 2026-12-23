@@ -94,7 +94,7 @@ import { Lock, Megaphone, AlertTriangle } from "lucide-react";
 import { Toaster } from "./components/ui/sonner";
 import { toast } from "sonner";
 import {
-  fetchAppPackages, invalidatePackagesCache, fetchPatientForDevice,
+  fetchAppPackages, invalidatePackagesCache, fetchPatientForDevice, fetchDeviceLocation,
   fetchDeviceAlerts, getSeenAlertIds, markAlertSeen,
   markAllAlertsSeen, DeviceAlert
 } from "./lib/hospitalApi";
@@ -391,13 +391,21 @@ function BedsideScreen() {
         return;
       }
 
+      // No patient found: Patient Services clears its list only when the hospital
+      // system says the bed is empty. A failed lookup ≠ discharge.
+      const noPatient = async () => {
+        const loc = await fetchDeviceLocation(serial);
+        if (loc && !loc.admit_data && !loc.patient_id) setServicePatient("", loc.room_no, loc.bed_no);
+      };
+
       fetchPatientForDevice(serial)
         .then(result => {
           if (result) {
             const p = result.patient;
             const newAdmitRef = result.location.admit_data || "";
             const newMrn = (p.mrn || result.location.patient_id || "").trim();
-            setServicePatient(newMrn, p.room, p.bed);
+            if (newMrn || newAdmitRef) setServicePatient(newMrn, p.room, p.bed);
+            else void noPatient();
 
             // Current admission reference — the onboarding wizard binds
             // its completion record to this value
@@ -445,7 +453,7 @@ function BedsideScreen() {
             nurseActions.setHisConnected(true, !!result.isFallback);
             setConnectionError(false);
           } else {
-            setServicePatient("");
+            void noPatient();
             nurseActions.setHisConnected(false);
             setConnectionError(true);
           }

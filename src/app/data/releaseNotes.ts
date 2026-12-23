@@ -35,6 +35,14 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.48.1",
+    date: "2026-12-23",
+    changes: [
+      { type: "fixed", area: "Patient Services", text: "A request sent just after the tablet starts stays under My Requests once the hospital system says who the patient is." },
+      { type: "fixed", area: "Patient Services", text: "When the patient is discharged, their requests leave the tablet and the TV at once instead of waiting for the next patient." },
+    ],
+  },
+  {
     version: "1.48.0",
     date: "2026-12-23",
     changes: [

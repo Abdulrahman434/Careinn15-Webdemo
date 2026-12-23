@@ -46,9 +46,10 @@ const listeners = new Set<() => void>();
 const set = (s: State) => { state = s; listeners.forEach((l) => l()); };
 
 let patient: { mrn: string | null; room: string; bed: string } = { mrn: null, room: "", bed: "" };
-/** What the hospital system says about this bed. No MRN = not known: the server then goes by the room and bed. */
+/** What the hospital system says about this bed. "" = the bed is empty: the last patient's requests leave the screen.
+ *  Until it has answered the MRN stays null (not known), and the server goes by the room and bed. */
 export function setServicePatient(mrn: string, room = "", bed = "") {
-  const next = { mrn: mrn.trim() || null, room, bed };
+  const next = { mrn: mrn.trim(), room, bed };
   if (JSON.stringify(next) === JSON.stringify(patient)) return;
   patient = next;
   void refresh();
