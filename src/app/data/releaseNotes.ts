@@ -35,6 +35,15 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.47.0",
+    date: "2026-12-23",
+    changes: [
+      { type: "new", area: "Home", text: "The hospital chooses in its dashboard which sections this screen shows: Live TV, Patient Services, Meal Ordering, About Us, Education, CareMe and Feedback. The other tiles take the free space, and a change arrives within seconds." },
+      { type: "new", area: "CareMe", text: "The hospital can also hide a whole CareMe card, or a single detail on it, such as the insurance or the emergency contact." },
+      { type: "improved", area: "Feedback", text: "The surveys, links and pictures are the ones set in the dashboard's Survey Manager, the same as on the TV." },
+    ],
+  },
+  {
     version: "1.46.0",
     date: "2026-12-22",
     changes: [

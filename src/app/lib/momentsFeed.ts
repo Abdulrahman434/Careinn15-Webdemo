@@ -123,6 +123,27 @@ export interface FeedTimedImages {
   updated_at: string;
 }
 
+type Bi = { en: string; ar: string };
+export interface FeedbackSurvey {
+  /** null: opens on question 1. */
+  welcome: { title: Bi; message: Bi } | null;
+  /** emoji: the answers are faces, shown without words. */
+  questions: (Bi & { emoji: boolean; options: { en: string[]; ar: string[] } })[];
+  thanks: { title: Bi; message: Bi };
+}
+/** One choice on the Feedback page: a survey, a website or a picture (a printed QR code, say). */
+export interface FeedbackOption {
+  id: string;
+  type: "survey" | "link" | "image";
+  name: Bi;
+  subtitle: Bi;
+  /** preset:<name>, or an image link. */
+  icon: string;
+  survey?: FeedbackSurvey;
+  url?: string;
+  image?: Bi;
+}
+
 export interface MomentsFeed {
   site: string;
   published_at: string;
@@ -135,6 +156,10 @@ export interface MomentsFeed {
     identity?: FeedIdentity;
     /** Device groups by tablet serial. */
     device_groups?: Record<string, { id: string; name: string }>;
+    /** What is switched off, by device type (lib/screenSections). */
+    sections_hidden?: Record<string, string[]>;
+    /** Survey Manager: the active Feedback options in patient order; `updated_at` is empty until the hospital saves its own. */
+    feedback?: { updated_at: string; options: FeedbackOption[] };
   } | null;
   timed_images?: FeedTimedImages[];
   /** The TV's own sets. Its Backgrounds are this screen's default photo when nothing else is due (lib/timedImages). */

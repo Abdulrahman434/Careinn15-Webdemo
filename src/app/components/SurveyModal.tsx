@@ -1,7 +1,7 @@
 import { useTheme, TYPE_SCALE, WEIGHT, SHADOW, LEADING, TEXT_STYLE } from "./ThemeContext";
 import { useLocale } from "./i18n";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { ChevronLeft, ChevronRight, Trash2, MessageSquareHeart, MessageSquareWarning, FileText, AlertTriangle, Heart, Mic, MicOff, CheckCircle2, Star, ClipboardList, MessageSquareText, X, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Trash2, MessageSquare, MessageSquareHeart, MessageSquareWarning, FileText, AlertTriangle, Globe, Heart, Image as ImageIcon, Link2, Mic, MicOff, Phone, QrCode, Smile, ThumbsUp, CheckCircle2, Star, ClipboardList, MessageSquareText, X, Loader2, type LucideIcon } from "lucide-react";
 import { InternalPageHeader } from "./InternalPageHeader";
 import { ApiImage } from "./ApiImage";
 import thankYouImage from "../../assets/23db5e568918c9a319b272caa7a9e865d4fbd418.webp";
@@ -9,6 +9,8 @@ import burjeelGoogleReviewQr from "../../assets/feedback/burjeel-google-review-q
 import burjeelPatientFormQr from "../../assets/feedback/burjeel-patient-form-qr.jpeg";
 import { useReloadHold } from "../lib/reloadSafety";
 import { useCanvasSize } from "../lib/canvasSize";
+import { getMomentsFeed } from "../lib/momentsFeed";
+import { useCloseWhenHidden } from "../lib/screenSections";
 
 /* ═══════════════════════════════════════════════════════════════
  * DICTATION (speech-to-text into the text box, Web Speech API)
@@ -240,9 +242,36 @@ interface SurveyModalProps {
 }
 
 /* ═══════════════════════════════════════════════════════════════
- * SURVEY QUESTIONS (kept from original)
+ * FEEDBACK OPTIONS — the hospital's own, from the dashboard's Survey
+ * Manager (`settings.feedback` in the moments feed): surveys, links and
+ * pictures. The survey built in below stands in while nothing was received.
  * ═══════════════════════════════════════════════════════════════ */
-const questions = [
+interface SurveyContent {
+  /** null: opens on question 1. */
+  welcome: { title: string; text: string } | null;
+  questions: { text: string; emoji: boolean; options: string[] }[];
+  thanks: { title: string; text: string };
+}
+interface FeedbackChoice {
+  id: string;
+  name: string;
+  subtitle: string;
+  icon: LucideIcon | string;
+  survey?: SurveyContent;
+  url?: string;
+  image?: string;
+}
+
+/** Icon names as the dashboard saves them (preset:<name>). */
+const OPTION_ICONS: Record<string, LucideIcon> = {
+  clipboard: ClipboardList, star: Star, link: Link2, image: ImageIcon, qr: QrCode, message: MessageSquare, heart: Heart,
+  thumbs: ThumbsUp, smile: Smile, file: FileText, globe: Globe, phone: Phone,
+};
+
+/* ═══════════════════════════════════════════════════════════════
+ * BUILT-IN SURVEY (every language this screen has)
+ * ═══════════════════════════════════════════════════════════════ */
+const builtInQuestions = [
   {
     id: 1,
     questionKey: "survey.q1",
@@ -325,8 +354,9 @@ type FeedbackPath = "hub" | "survey" | "concern" | "appreciation";
 export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) {
   // A survey on screen is a survey being answered; do not replace it underneath.
   useReloadHold(true, "survey", "survey open");
+  useCloseWhenHidden("feedback", onClose);
   const { theme } = useTheme();
-  const { t, isRTL, fontFamily } = useLocale();
+  const { t, isRTL, locale, fontFamily } = useLocale();
   const { portrait, compact, width: canvasW, height: canvasH } = useCanvasSize();
 
   const BRAND = theme.primary;
@@ -339,8 +369,41 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
   /* Burjeel's printed QR posters: Google Maps review + their own patient form */
   const isBurjeel = theme.id === "burjeel";
 
+  /* Read once: a survey being answered must not change under the patient.
+     Until the hospital saves its own (no `updated_at`), Burjeel keeps its
+     survey about the screen, and Urdu the built-in one the dashboard has no
+     words for. */
+  const [published] = useState(() => getMomentsFeed()?.settings?.feedback);
+  const say = (text?: { en: string; ar: string }) => (locale === "ar" ? text?.ar : text?.en) || text?.en || "";
+  const choices: FeedbackChoice[] = published && (published.updated_at || !(isBurjeel || locale === "ur"))
+    ? published.options.map((o) => ({
+        id: o.id, name: say(o.name), subtitle: say(o.subtitle), url: o.url, image: say(o.image),
+        icon: o.icon.startsWith("http") ? o.icon : OPTION_ICONS[o.icon.replace("preset:", "")] ?? ClipboardList,
+        survey: o.survey && {
+          welcome: o.survey.welcome && { title: say(o.survey.welcome.title), text: say(o.survey.welcome.message) },
+          questions: o.survey.questions.map((q) => ({ text: say(q), emoji: q.emoji, options: locale === "ar" ? q.options.ar : q.options.en })),
+          thanks: { title: say(o.survey.thanks.title), text: say(o.survey.thanks.message) },
+        },
+      }))
+    : [{
+        id: "built-in", name: t("feedback.quickSurvey"), icon: FileText,
+        subtitle: isBurjeel ? t("feedback.screenSurveyDesc") : isRTL ? "عن إقامتك · دقيقتان" : "About your stay · 2 min",
+        survey: {
+          welcome: { title: t("survey.intro"), text: t(isBurjeel ? "survey.screen.introDesc" : "survey.introDesc") },
+          questions: builtInQuestions.map((q) => ({
+            text: t(isBurjeel ? q.questionKey.replace("survey.q", "survey.screen.q") : q.questionKey),
+            emoji: q.type === "emoji", options: q.optionKeys.map((k) => (q.type === "emoji" ? k : t(k))),
+          })),
+          thanks: { title: t("survey.thankYou"), text: t("survey.thankYouDesc") },
+        },
+      }];
+  const firstSurvey = choices.find((c) => c.survey);
+
   // Hub state
-  const [path, setPath] = useState<FeedbackPath>(initialPath);
+  const [path, setPath] = useState<FeedbackPath>(initialPath === "survey" && !firstSurvey ? "hub" : initialPath);
+  const [surveyId, setSurveyId] = useState(firstSurvey?.id);
+  const open = choices.find((c) => c.id === surveyId);
+  const survey: SurveyContent = open?.survey ?? { welcome: null, questions: [], thanks: { title: "", text: "" } };
   const [qrPoster, setQrPoster] = useState<string | null>(null);
   /* The poster is sized to fit the white panel; null until both the panel
      box and the image's own size are known (a spinner shows meanwhile). */
@@ -363,8 +426,9 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
   const posterLoaded = posterFit > 0;
 
   // Survey state
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, string | number>>({});
+  const firstSlide = (s?: SurveyContent) => (s?.welcome ? 0 : 1);
+  const [currentSlide, setCurrentSlide] = useState(() => firstSlide(firstSurvey?.survey));
+  const [answers, setAnswers] = useState<Record<number, number>>({});
   const [feedbackText, setFeedbackText] = useState("");
 
   // Concern state
@@ -378,14 +442,27 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
   const [appreciationSubmitted, setAppreciationSubmitted] = useState(false);
 
   /* ─── Survey Navigation ─── */
-  const totalSlides = 10; // welcome + 7 questions + feedback + thank you
+  const commentSlide = survey.questions.length + 1;
+  const totalSlides = commentSlide + 2; // welcome (slide 0) + questions + comment + thank you
+
+  const openChoice = (c: FeedbackChoice) => {
+    if (c.survey) {
+      setSurveyId(c.id);
+      setAnswers({});
+      setFeedbackText("");
+      setCurrentSlide(firstSlide(c.survey));
+      setPath("survey");
+    } else if (c.url) window.open(c.url, "_blank", "noopener,noreferrer");
+    else if (c.image) openPoster(c.image);
+  };
 
   const handleNext = () => {
     if (currentSlide < totalSlides) setCurrentSlide(currentSlide + 1);
   };
 
   const handlePrevious = () => {
-    if (currentSlide > 0) setCurrentSlide(currentSlide - 1);
+    if (currentSlide > firstSlide(survey)) setCurrentSlide(currentSlide - 1);
+    else setPath("hub");
   };
 
   /* Picking an answer moves on by itself after a short pause, so the
@@ -393,7 +470,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
      after going back. */
   const advanceTimer = useRef<number | null>(null);
   useEffect(() => () => { if (advanceTimer.current) window.clearTimeout(advanceTimer.current); }, []);
-  const handleAnswer = (questionId: number, answer: string | number) => {
+  const handleAnswer = (questionId: number, answer: number) => {
     setAnswers((prev) => ({ ...prev, [questionId]: answer }));
     const from = currentSlide;
     if (advanceTimer.current) window.clearTimeout(advanceTimer.current);
@@ -403,7 +480,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
   };
 
   const handleSurveySubmit = () => {
-    console.log("Survey submitted:", { answers, feedbackText });
+    console.log("Survey submitted:", { survey: surveyId, answers, feedbackText });
     handleNext();
   };
 
@@ -430,41 +507,47 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
    * ═══════════════════════════════════════════════════════════════ */
   /* One card size for every hospital: 416 wide, 24 apart. Two cards and the
      gap (856) are exactly the portrait panel's inner width, so portrait
-     stacks them in that same 856 column. */
+     stacks them in that same 856 column. More than three wrap: 2 × 2, then
+     rows of three. */
   const HUB_CARD_W = 416;
-  const hubCards = isFakeeh ? 2 : 3;
-  const hubPerRow = Math.min(hubCards, 3);
+  const hubCards = choices.length + (isFakeeh ? 1 : 2);
+  const hubPerRow = hubCards === 4 ? 2 : Math.min(hubCards, 3);
   const hubRowMax = portrait ? 2 * HUB_CARD_W + 24 : hubPerRow * HUB_CARD_W + (hubPerRow - 1) * 24;
 
   const renderHubScreen = () => (
     <div className="sm-hub sm-pad flex flex-col items-center justify-center h-full px-16 text-center">
-      <div className="sm-hub-row flex items-center justify-center gap-6 w-full" style={{ maxWidth: hubRowMax }}>
-        {/* Quick Survey Card — every hospital; Burjeel's asks about the screen */}
-        <button
-          onClick={() => setPath("survey")}
-          className="sm-card flex-1 flex flex-col items-center cursor-pointer"
-          style={{
-            padding: "56px 32px",
-            borderRadius: theme.radiusCard,
-            backgroundColor: theme.surface,
-            border: `1.5px solid ${theme.borderCardColor}`,
-            boxShadow: SHADOW.sm,
-            outline: "none",
-          }}
-        >
-          <div
-            className="sm-iconbox flex items-center justify-center mb-6"
-            style={{ width: 112, height: 112, borderRadius: theme.radiusFull, backgroundColor: theme.primarySubtle }}
+      <div className={`sm-hub-row flex items-stretch justify-center gap-6 w-full ${hubCards > 3 ? "sm-hub-many flex-wrap py-8" : ""}`} style={{ maxWidth: hubRowMax }}>
+        {/* The hospital's active Feedback options, in its own order */}
+        {choices.map((c) => (
+          <button
+            key={c.id}
+            onClick={() => openChoice(c)}
+            className="sm-card flex-1 flex flex-col items-center cursor-pointer"
+            style={{
+              padding: "56px 32px",
+              borderRadius: theme.radiusCard,
+              backgroundColor: theme.surface,
+              border: `1.5px solid ${theme.borderCardColor}`,
+              boxShadow: SHADOW.sm,
+              outline: "none",
+            }}
           >
-            <FileText size={56} style={{ color: BRAND_ON }} />
-          </div>
-          <span style={{ fontFamily, fontSize: TYPE_SCALE.xl, fontWeight: WEIGHT.bold, color: theme.textHeading, marginBottom: "8px" }}>
-            {t("feedback.quickSurvey")}
-          </span>
-          <span style={{ fontFamily, fontSize: TYPE_SCALE.md, fontWeight: WEIGHT.medium, color: theme.textMuted }}>
-            {isBurjeel ? t("feedback.screenSurveyDesc") : isRTL ? "عن إقامتك · دقيقتان" : "About your stay · 2 min"}
-          </span>
-        </button>
+            <div
+              className="sm-iconbox flex items-center justify-center mb-6"
+              style={{ width: 112, height: 112, borderRadius: theme.radiusFull, backgroundColor: theme.primarySubtle, overflow: "hidden" }}
+            >
+              {typeof c.icon === "string"
+                ? <ApiImage src={c.icon} alt="" className="w-full h-full object-cover" />
+                : <c.icon size={56} style={{ color: BRAND_ON }} />}
+            </div>
+            <span style={{ fontFamily, fontSize: TYPE_SCALE.xl, fontWeight: WEIGHT.bold, color: theme.textHeading, marginBottom: "8px" }}>
+              {c.name}
+            </span>
+            <span style={{ fontFamily, fontSize: TYPE_SCALE.md, fontWeight: WEIGHT.medium, color: theme.textMuted }}>
+              {c.subtitle}
+            </span>
+          </button>
+        ))}
 
         {/* Burjeel: no concern/appreciation cards — its QR posters follow */}
         {!isBurjeel && (
@@ -622,7 +705,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
    * RENDER: SURVEY PATH (questions)
    * ═══════════════════════════════════════════════════════════════ */
   const renderSurveyProgressBar = () => {
-    /* Only the 7 questions + comments count; welcome and thank-you have no bar. */
+    /* Only the questions + comments count; welcome and thank-you have no bar. */
     if (currentSlide === 0 || currentSlide === totalSlides - 1) return null;
     const progress = (currentSlide / (totalSlides - 2)) * 100;
     return (
@@ -638,9 +721,9 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
     );
   };
 
-  const renderQuestionSlide = (questionIndex: number) => {
-    const question = questions[questionIndex];
-    const currentAnswer = answers[question.id];
+  const renderQuestionSlide = (number: number) => {
+    const question = survey.questions[number - 1];
+    const currentAnswer = answers[number];
 
     return (
       <div className="sm-pad flex flex-col items-center justify-center min-h-full px-16 py-10">
@@ -650,13 +733,13 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
           style={{ width: "96px", height: "96px", backgroundColor: theme.primarySubtle }}
         >
           <span style={{ fontFamily, fontSize: "40px", fontWeight: WEIGHT.bold, color: BRAND_ON }}>
-            {question.id}
+            {number}
           </span>
         </div>
 
         {/* Question counter */}
         <p className="sm-qcount" style={{ fontFamily, fontSize: TYPE_SCALE.md, fontWeight: WEIGHT.medium, color: theme.textMuted, marginBottom: "40px" }}>
-          {t("survey.questionOf", question.id, questions.length)}
+          {t("survey.questionOf", number, survey.questions.length)}
         </p>
 
         {/* Question text */}
@@ -670,18 +753,18 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
           maxWidth: "1000px",
           lineHeight: LEADING.compact,
         }}>
-          {t(isBurjeel ? question.questionKey.replace("survey.q", "survey.screen.q") : question.questionKey)}
+          {question.text}
         </h3>
 
         {/* Options */}
         <div className="sm-options flex flex-wrap items-center justify-center gap-x-5 gap-y-7 max-w-[1100px]">
-          {question.type === "emoji" ? (
-            question.optionKeys.map((option, idx) => {
+          {question.emoji ? (
+            question.options.map((option, idx) => {
               const isSelected = currentAnswer === idx;
               return (
                 <button
                   key={idx}
-                  onClick={() => handleAnswer(question.id, idx)}
+                  onClick={() => handleAnswer(number, idx)}
                   className="sm-emoji transition-transform duration-200"
                   style={{
                     width: "140px", height: "140px",
@@ -701,12 +784,12 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
           ) : (
             /* One wrapping run for every option: a row takes as many as
                fit and the rest share the next one, centred. */
-            question.optionKeys.map((option, idx) => {
-              const isSelected = currentAnswer === option;
+            question.options.map((option, idx) => {
+              const isSelected = currentAnswer === idx;
               return (
                 <button
                   key={idx}
-                  onClick={() => handleAnswer(question.id, option)}
+                  onClick={() => handleAnswer(number, idx)}
                   className="sm-opt transition-transform duration-200"
                   style={{
                     minWidth: "220px", padding: "20px 32px",
@@ -719,7 +802,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
                     transform: isSelected ? "scale(1.03)" : "scale(1)",
                   }}
                 >
-                  {t(option)}
+                  {option}
                 </button>
               );
             })
@@ -780,10 +863,10 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
         <ClipboardList size={72} style={{ color: BRAND_ON }} />
       </div>
       <h2 style={{ fontFamily, fontSize: TYPE_SCALE["2xl"], fontWeight: WEIGHT.bold, color: theme.textHeading, marginBottom: "16px", lineHeight: LEADING.tight }}>
-        {t("survey.intro")}
+        {survey.welcome?.title}
       </h2>
       <p style={{ fontFamily, ...TEXT_STYLE.body, fontSize: TYPE_SCALE.md, color: theme.textMuted, lineHeight: LEADING.relaxed, maxWidth: "640px", marginBottom: "48px" }}>
-        {t(isBurjeel ? "survey.screen.introDesc" : "survey.introDesc")}
+        {survey.welcome?.text}
       </p>
       <div className="flex items-center justify-center gap-4" style={{ flexDirection: isRTL ? "row-reverse" : "row", direction: "ltr" }}>
         <button
@@ -824,10 +907,10 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
         <CheckCircle2 size={72} style={{ color: BRAND_ON }} />
       </div>
       <h2 style={{ fontFamily, fontSize: TYPE_SCALE["2xl"], fontWeight: WEIGHT.bold, color: theme.textHeading, marginBottom: "16px", lineHeight: LEADING.tight }}>
-        {t("survey.thankYou")}
+        {survey.thanks.title}
       </h2>
       <p style={{ fontFamily, ...TEXT_STYLE.body, fontSize: TYPE_SCALE.md, color: theme.textMuted, lineHeight: LEADING.relaxed, maxWidth: "500px", marginBottom: "40px" }}>
-        {t("survey.thankYouDesc")}
+        {survey.thanks.text}
       </p>
       {/* Close button */}
       <button onClick={onClose} className="transition-transform duration-200 active:scale-[0.96] cursor-pointer"
@@ -849,20 +932,20 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
       {/* Main content */}
       <div className="sm-scroll flex-1 overflow-y-auto" style={{ paddingTop: "2px" }}>
         {currentSlide === 0 && renderSurveyWelcome()}
-        {currentSlide >= 1 && currentSlide <= 7 && renderQuestionSlide(currentSlide - 1)}
-        {currentSlide === 8 && renderSurveyFeedbackSlide()}
-        {currentSlide === 9 && renderSurveyThankYou()}
+        {currentSlide >= 1 && currentSlide < commentSlide && renderQuestionSlide(currentSlide)}
+        {currentSlide === commentSlide && renderSurveyFeedbackSlide()}
+        {currentSlide > commentSlide && renderSurveyThankYou()}
       </div>
 
       {/* Survey footer nav */}
-      {currentSlide >= 1 && currentSlide <= 8 && (
+      {currentSlide >= 1 && currentSlide <= commentSlide && (
         <div
           className="sm-footer flex items-center justify-between px-10 py-5"
           style={{ borderColor: theme.borderDefault, zIndex: 20, direction: "ltr" }}
         >
           {/* LTR left = Previous / RTL left = Next */}
           {isRTL ? (
-            currentSlide === 8 ? (
+            currentSlide === commentSlide ? (
               <button onClick={handleSurveySubmit} className="flex items-center gap-2 transition-transform duration-200"
                 style={{ fontFamily, fontSize: "18px", fontWeight: WEIGHT.semibold, color: theme.textInverse, cursor: "pointer", height: "52px", padding: "0 28px", borderRadius: "14px", backgroundColor: BRAND, border: `1px solid rgba(255,255,255,0.35)` }}>
                 <ChevronLeft size={22} />
@@ -921,7 +1004,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
               {t("survey.previous")}
               <ChevronRight size={22} />
             </button>
-          ) : currentSlide === 8 ? (
+          ) : currentSlide === commentSlide ? (
             <button onClick={handleSurveySubmit} className="flex items-center gap-2 transition-transform duration-200"
               style={{ fontFamily, fontSize: "18px", fontWeight: WEIGHT.semibold, color: theme.textInverse, cursor: "pointer", height: "52px", padding: "0 28px", borderRadius: "14px", backgroundColor: BRAND, border: `1px solid rgba(255,255,255,0.35)` }}>
               {t("survey.submit")}
@@ -1352,6 +1435,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
         /* Hub: centred while it fits, scrolls from the top when it doesn't */
         .sm-hub { justify-content: flex-start !important; overflow-y: auto; }
         .sm-hub-row { margin-top: auto; margin-bottom: auto; }
+        .sm-hub-many .sm-card { flex: 0 0 ${HUB_CARD_W}px; padding: 40px 32px !important; }
 
         /* ── Small screens (phones, tablets in portrait) ── */
         ${portrait
@@ -1381,7 +1465,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
 
       {/* ─── Header (white text on brand gradient) ─── */}
       <InternalPageHeader
-        title={t({ hub: "service.shareFeedback", survey: "feedback.quickSurvey", concern: "feedback.raiseConcern", appreciation: "feedback.sendAppreciation" }[path])}
+        title={path === "survey" ? open?.name : t({ hub: "service.shareFeedback", concern: "feedback.raiseConcern", appreciation: "feedback.sendAppreciation" }[path])}
         icon={<MessageSquareHeart size={24} />}
         onClose={onClose}
       />
@@ -1427,6 +1511,7 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
                   src={qrPoster}
                   alt=""
                   onLoad={(e) => setPosterNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+                  onError={() => setQrPoster(null)}
                   className="block select-none w-full h-full"
                   style={{ borderRadius: theme.radiusLg, boxShadow: SHADOW.xl }}
                   draggable={false}

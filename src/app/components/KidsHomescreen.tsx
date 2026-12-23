@@ -10,6 +10,7 @@ import { useLocale, translateWithLocale } from "./i18n";
 import { recordLaunch } from "../lib/continueActivity";
 import { useNurseStore } from "./NurseDataStore";
 import { usePatientInfo } from "../lib/usePatientInfo";
+import { careMeShown, useShown } from "../lib/screenSections";
 
 /**
  * Layout 3 — Kids Mode ("Magical Adventure Dashboard").
@@ -121,6 +122,12 @@ const DOTS: { top: string; left: string; size: number }[] = [
   { top: "70%", left: "55%", size: 130 },
   { top: "14%", left: "74%", size: 100 },
 ];
+
+/** Tile name → its section in the dashboard (lib/screenSections). */
+const KIDS_SECTION: Record<string, string> = {
+  "kids.tile.housekeeping": "patient-services", "kids.action.needSomething": "patient-services",
+  "kids.tile.education": "education", "kids.tile.food": "meal-ordering", "kids.tile.feedback": "feedback",
+};
 
 export default function KidsHomescreen({
   onOpenCategory,
@@ -262,6 +269,11 @@ export default function KidsHomescreen({
     forward ? nextSlide() : prevSlide();
   };
 
+  /* Modules the hospital switched off for this screen in its dashboard. */
+  const shown = useShown();
+  const careMe = careMeShown(shown);
+  const isOn = (label: string) => shown(KIDS_SECTION[label] ?? "");
+
   /* ── Main 2×2 grid (exactly four large activity cards) ── */
   const grid: { key: string; emoji: string; label: string; sub: string; s: Swatch; onClick: () => void }[] = [
     { key: "Media", emoji: "📺", label: "kids.tile.media", sub: "kids.media.sub", s: tRose, onClick: () => onOpenCategory("Media") },
@@ -276,13 +288,13 @@ export default function KidsHomescreen({
     { emoji: "💬", label: "kids.tile.social", s: tLav, onClick: () => onOpenCategory("Social") },
     { emoji: "👩‍⚕️", label: "kids.tile.consultation", s: tRose, onClick: () => onOpenCategory("Consultation") },
     { emoji: "🔔", label: "kids.tile.housekeeping", s: tAmber, onClick: () => onOpenCategory("Housekeeping") },
-  ];
+  ].filter((i) => isOn(i.label));
 
   /* ── Bottom bar — two large finger-friendly actions ── */
   const bottomActions: { emoji: string; label: string; s: Swatch; onClick: () => void }[] = [
     { emoji: "📞", label: "kids.action.callNurse", s: tRose, onClick: () => onOpenCategory("Call") },
     { emoji: "⭐", label: "kids.action.needSomething", s: tAmber, onClick: () => onOpenCategory("Housekeeping") },
-  ];
+  ].filter((i) => isOn(i.label));
 
   /* ── "Explore More" drawer — every remaining module not on the main screen ── */
   const moreItems: { key: string; emoji: string; label: string; onClick: () => void }[] = [
@@ -492,7 +504,8 @@ export default function KidsHomescreen({
             <div className="shrink-0 flex flex-col gap-2 px-3 py-2.5" style={cardStyle}>
               <button
                 onClick={onShowCareMeExpanded}
-                className={`flex items-center gap-2.5 cursor-pointer active:scale-[0.98] transition-transform ${isRTL ? "flex-row-reverse text-right" : ""}`}
+                disabled={!careMe}
+                className={`flex items-center gap-2.5 ${careMe ? "cursor-pointer active:scale-[0.98]" : ""} transition-transform ${isRTL ? "flex-row-reverse text-right" : ""}`}
                 style={{ background: "transparent", border: "none", outline: "none", padding: 0 }}
               >
                 {/* Small circular nurse icon (not a photo) */}
@@ -855,7 +868,7 @@ export default function KidsHomescreen({
             </div>
 
             <div className="grid gap-4 overflow-y-auto" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
-              {moreItems.map((item, i) => {
+              {moreItems.filter((item) => isOn(item.label)).map((item, i) => {
                 const s = swatch(i * 40);
                 return (
                   <button

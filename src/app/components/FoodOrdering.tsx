@@ -31,6 +31,7 @@ import {
   getMenuGroups, getKidsBreakfastGroups, MEAL_WINDOWS,
 } from "./menuData";
 import { useReloadHold } from "../lib/reloadSafety";
+import { useCloseWhenHidden } from "../lib/screenSections";
 import { useCanvasSize } from "../lib/canvasSize";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -419,6 +420,7 @@ function tintHex(hex: string, amount = 0.92): string {
 }
 
 export function FoodOrdering({ onClose, initialView }: { onClose: () => void; initialView?: "order" | "my-orders" }) {
+  useCloseWhenHidden("meal-ordering", onClose);
   const { theme, darkMode } = useTheme();
 
   const { t, isRTL, fontFamily } = useLocale();

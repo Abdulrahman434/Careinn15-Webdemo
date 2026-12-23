@@ -24,6 +24,7 @@ import roomPhoto from "../../assets/luxury-patient-room.png";
 import corridorPhoto from "../../assets/moments-corridor.webp";
 import { AutoCarousel } from "./AutoCarousel";
 import { useSaver } from "../lib/timedImages";
+import { serviceShown } from "../lib/screenSections";
 import { MomentSlide } from "./MomentsHeroCard";
 import { MOMENTS_SAVER_CARD } from "./homeLayout";
 import mealOrderPhoto from "../../assets/moments-meal-order.webp";
@@ -435,7 +436,7 @@ function useFeedMoments(feed: MomentsFeed | null, now: Date): Shown[] | null {
         color: m.color,
         badge,
         people: shownPeople,
-        action: cta && cta.type !== "none" && cta.target ? { type: cta.type, kind: cta.kind, target: cta.target, label: text(cta.label, cta.label) } : undefined,
+        action: cta && cta.type !== "none" && cta.target && !(cta.type === "screen" && !serviceShown(cta.target)) ? { type: cta.type, kind: cta.kind, target: cta.target, label: text(cta.label, cta.label) } : undefined,
       },
     });
   }

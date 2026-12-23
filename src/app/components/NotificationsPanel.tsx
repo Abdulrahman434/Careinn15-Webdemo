@@ -1,6 +1,7 @@
 import { useTheme, TYPE_SCALE, WEIGHT, TEXT_STYLE, SHADOW } from "./ThemeContext";
 import { useLocale } from "./i18n";
 import { useState, useRef, useCallback, useEffect } from "react";
+import { useShown } from "../lib/screenSections";
 import {
   X,
   Bell,
@@ -390,10 +391,15 @@ export function NotificationsPanel({
     }));
   }, [locale, formatNotificationTime, acknowledgedBroadcasts]);
 
+  const feedbackShown = useShown()("feedback");
+  /* Not listed while Feedback is switched off, so it must not keep the bell's number up either. */
+  useEffect(() => { if (!feedbackShown) markHardcodedSeen("cta-survey"); }, [feedbackShown]);
+
   const mapHardcodedAlerts = useCallback((historyMode: boolean): Notification[] => {
     const hidden = getHardcodedHidden();
     const seen = getHardcodedSeen();
     let filtered = historyMode ? [...initialNotifications] : initialNotifications.filter(n => !hidden.has(n.id));
+    if (!feedbackShown) filtered = filtered.filter(n => n.id !== "cta-survey");
     /* Ad rows: kept only when this hospital has that ad, titled by topic. */
     filtered = filtered
       .filter(n => { const k = adNumberOf(n.id); return k === null || !!imageAdFor(theme.id, locale, k); })

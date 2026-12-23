@@ -41,6 +41,7 @@ import primeAccreds from "../../assets/prime-accreditations.webp";
 import kauhHeroImg from "../../assets/kauh-hero.webp";
 import shifaaAccreds from "../../assets/shifaa-accreds.webp";
 import andalusiaAccreds from "../../assets/andalusia-accreds.webp";
+import { useCloseWhenHidden } from "../lib/screenSections";
 import qumcAccreds from "../../assets/qumc-accreditations.png";
 import ksumcAccreds from "../../assets/ksumc-accreditations.png";
 interface AboutSection {
@@ -931,6 +932,7 @@ Smart Hospital Features
 ];
 
 export function AboutUs({ onClose }: { onClose: () => void }) {
+  useCloseWhenHidden("about-hospital", onClose);
   const { theme } = useTheme();
   const { t, isRTL, locale } = useLocale();
   const { compact, portrait } = useCanvasSize();

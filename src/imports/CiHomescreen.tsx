@@ -9,6 +9,7 @@ import {
   type ThemeConfig,
 } from "../app/components/ThemeContext";
 import { usePatientInfo } from "../app/lib/usePatientInfo";
+import { careMeShown, useShown } from "../app/lib/screenSections";
 import svgPaths from "./svg-jt2c43b1ae";
 
 /**
@@ -1119,6 +1120,13 @@ export default function CiHomescreen({
   onDhuhrTap,
 }: CiHomescreenProps) {
   const { layout2Theme, theme } = useTheme();
+  const shown = useShown();
+  /* Tiles the hospital switched off for this screen in its dashboard. */
+  const off = [
+    ["live-tv", "livetv"], ["meal-ordering", "foodorder"], ["patient-services", "roomservice"],
+    ["education", "education"], ["feedback", "feedback"], ["about-hospital", "aboutus"],
+  ].filter(([key]) => !shown(key)).map(([, tile]) => `[data-${tile}-button]`);
+  if (!careMeShown(shown)) off.push("[data-careme-button]");
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   // Per-tile-group appearance (Layout 2 only). Unset groups fall back to the
@@ -1214,6 +1222,7 @@ export default function CiHomescreen({
         [data-tile-group="main-right"] .ci-tile-accent p {
           color: var(--ci-tile-icon, #ffffff) !important;
         }
+        ${off.length ? `${off.join(",")} { display: none !important; } [data-tile-group="left-small"] { align-items: flex-end !important; }` : ""}
       `}</style>
       {/* Header — Layout 1's TopBar (logo left, prayers centered, right cluster:
           time/date, weather, language, notifications, settings). Theme-driven,

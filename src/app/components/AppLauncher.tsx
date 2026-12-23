@@ -28,6 +28,7 @@ import { ApiImage } from "./ApiImage";
 import { GAME_MARKS } from "./gameMarks";
 
 import { useLockedApps } from "../lib/lockedApps";
+import { useCloseWhenHidden, useShown } from "../lib/screenSections";
 import { recordLaunch } from "../lib/continueActivity";
 import { useLongPress } from "../lib/useLongPress";
 import { AppLockMenu } from "./AppLockMenu";
@@ -1502,10 +1503,12 @@ export function AppLauncher({
   const [activeKey, setActiveKey] = useState(categoryKey);
   const allCategories = getCategories(theme, locale, t);
   const apiPdfApps = useApiPdfApps(activeKey);
+  const shown = useShown();
+  useCloseWhenHidden(activeKey === "Education" ? "education" : "", onClose);
   const baseCategory = allCategories[activeKey];
   const category = baseCategory ? {
     ...baseCategory,
-    apps: dedupeApps([...baseCategory.apps, ...apiPdfApps]),
+    apps: dedupeApps([...baseCategory.apps, ...apiPdfApps]).filter((a) => a.id !== "iptv" || shown("live-tv")),
   } : baseCategory;
   const [launchedApp, setLaunchedApp] = useState<string | null>(null);
   const [showPdf, setShowPdf] = useState(false);
@@ -1840,7 +1843,7 @@ export function AppLauncher({
 
   const CategoryIcon = category.icon;
   const primary = theme.primary;
-  const categoryKeys = Object.keys(allCategories);
+  const categoryKeys = Object.keys(allCategories).filter((key) => key !== "Education" || shown("education"));
 
   return (
     <div

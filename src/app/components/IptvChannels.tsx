@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useIptvChannels, iptv, isAndroidApp, useAndroidEvent, IptvChannel, _setIptvPlayingId } from "../utils/androidBridge";
 import { ApiImage } from "./ApiImage";
+import { useCloseWhenHidden } from "../lib/screenSections";
 import { SearchField } from "./searchField";
 import { PREVIEW_CHANNELS, FALLBACK_CHANNEL_LOGO } from "../data/tvChannels";
 
@@ -379,6 +380,7 @@ function ChannelPlayerSimulation({
 }
 
 export function IptvChannels({ onClose }: { onClose: () => void }) {
+  useCloseWhenHidden("live-tv", onClose);
   const { theme } = useTheme();
   const { t, fontFamily, locale, isRTL } = useLocale();
   const { compact, portrait } = useCanvasSize();

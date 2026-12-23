@@ -27,6 +27,7 @@ import translatorIcon from "@/assets/0ffb58a0f7bbdbc1f2367e04b7accc575718f6d4.we
 import { Lock } from "lucide-react";
 import { followsIdentity } from "../lib/brandIdentity";
 import { useLockedApps } from "../lib/lockedApps";
+import { useShown } from "../lib/screenSections";
 import { useLongPress } from "../lib/useLongPress";
 import { AppLockMenu } from "./AppLockMenu";
 import { LockBadge } from "./LockBadge";
@@ -160,6 +161,10 @@ const serviceItems = [
  * are the patient's own — they show locked, and a tap asks for patient login.
  * Call stays open. */
 const GUEST_LOCKED_SERVICES = new Set(["Consultation", "Housekeeping", "Order Food"]);
+
+/* Tiles the hospital can switch off for this screen in its dashboard (lib/screenSections). */
+const TILE_SECTION: Record<string, string> = { Education: "education", "Order Food": "meal-ordering", Housekeeping: "patient-services" };
+const SHORTCUT_SECTION: Record<string, string> = { iptv: "live-tv", patientguide: "education" };
 
 const surveyItem = {
   label: "Survey",
@@ -1042,8 +1047,8 @@ export function ServicesGrid({
   const [tutorialTarget, setTutorialTarget] = useState<TargetTileInfo | null>(null);
   const [setupTarget, setSetupTarget] = useState<{ id: string; name: string } | null>(null);
 
-  const shortcutItems = getShortcutItems(theme.id, theme.patientGuidePdf);
-  const visibleServices = serviceItems;
+  const shown = useShown();
+  const shortcutItems = getShortcutItems(theme.id, theme.patientGuidePdf).filter((s) => shown(SHORTCUT_SECTION[s.url] ?? ""));
   const [guestPrompt, setGuestPrompt] = useState(false);
   const guestLocked = (label: string) => !!guestMode && GUEST_LOCKED_SERVICES.has(label);
   const gridGap = compact ? 12 : SERVICES_GRID.tileGap;
@@ -1052,15 +1057,16 @@ export function ServicesGrid({
   const isHubItemVisible = (label: string) => {
     if (label === "Media") return visibility.show_iptv;
     if (label === "Reading") return visibility.show_resources;
-    return true;
+    return shown(TILE_SECTION[label] ?? "");
   };
 
   const isServiceVisible = (label: string) => {
     if (label === "Consultation") return visibility.show_care_plan;
-    if (label === "Order Food") return visibility.show_food_menu;
+    if (label === "Order Food" && !visibility.show_food_menu) return false;
     if (label === "Call") return visibility.show_care_team;
-    return true;
+    return shown(TILE_SECTION[label] ?? "");
   };
+  const visibleServices = serviceItems.filter((item) => isServiceVisible(item.label));
 
   const handleTileTap = (
     e: React.MouseEvent<HTMLElement> | undefined,
@@ -1098,10 +1104,10 @@ export function ServicesGrid({
   return (
     <div className={`flex flex-col flex-1 min-h-0`}>
       {grouped && (
-        <div data-tour="hub" className="grid grid-cols-2 flex-1 min-h-0" style={{ gap: gridGap, order: groupsFirst ? 0 : 2 }}>
+        <div data-tour="hub" className={`grid ${isHubItemVisible("Education") ? "grid-cols-2" : "grid-cols-1"} flex-1 min-h-0`} style={{ gap: gridGap, order: groupsFirst ? 0 : 2 }}>
           <GroupCard icon={MonitorPlay} title={t("hub.entertainment")} onTap={() => setShowEntertainment(true)} />
-          <GroupCard icon={GraduationCap} title={t("hub.education")}
-            onTap={(e) => handleTileTap(e, "hub.education", t("hub.education"), <HubIcon label="Education" color={theme.primaryOn} />, lockedIds.has("hub.education"), () => onOpenCategory?.("Education"))} />
+          {isHubItemVisible("Education") && <GroupCard icon={GraduationCap} title={t("hub.education")}
+            onTap={(e) => handleTileTap(e, "hub.education", t("hub.education"), <HubIcon label="Education" color={theme.primaryOn} />, lockedIds.has("hub.education"), () => onOpenCategory?.("Education"))} />}
         </div>
       )}
       {/* 4×2 hub grid (data-tour: the portrait tour spotlights it by name) */}
@@ -1115,8 +1121,9 @@ export function ServicesGrid({
               className="flex flex-col"
               style={{ gap: gridGap }}
             >
-              <div className="flex-1 min-h-0">
-                {isHubItemVisible(top.label) ? (
+              {/* A hidden tile leaves its place to the other one in its column. */}
+              {isHubItemVisible(top.label) && (
+                <div className="flex-1 min-h-0">
                   <HubCard
                     item={top}
                     onTap={(e) => handleTileTap(e, top.labelKey, t(top.labelKey), <HubIcon label={top.label} color={theme.primaryOn} />, lockedIds.has(top.labelKey), () => onOpenCategory?.(top.label))}
@@ -1125,10 +1132,10 @@ export function ServicesGrid({
                     contained={contained}
                     compact={compact}
                   />
-                ) : <div className="w-full h-full" />}
-              </div>
-              <div className="flex-1 min-h-0">
-                {isHubItemVisible(bottom.label) ? (
+                </div>
+              )}
+              {isHubItemVisible(bottom.label) && (
+                <div className="flex-1 min-h-0">
                   <HubCard
                     item={bottom}
                     onTap={(e) => handleTileTap(e, bottom.labelKey, t(bottom.labelKey), <HubIcon label={bottom.label} color={theme.primaryOn} />, lockedIds.has(bottom.labelKey), () => onOpenCategory?.(bottom.label))}
@@ -1137,8 +1144,8 @@ export function ServicesGrid({
                     contained={contained}
                     compact={compact}
                   />
-                ) : <div className="w-full h-full" />}
-              </div>
+                </div>
+              )}
             </div>
           );
         })}
@@ -1150,8 +1157,8 @@ export function ServicesGrid({
       {/* Bottom row — services (default) or shortcuts (swapped) */}
       <div
         data-tour="services"
-        className="grid grid-cols-4 shrink-0 items-center"
-        style={{ gap: gridGap, height: bottomHeight, order: grouped ? (groupsFirst ? 2 : 0) : undefined }}
+        className="grid shrink-0 items-center"
+        style={{ gridTemplateColumns: `repeat(${swapped ? 4 : visibleServices.length || 1}, minmax(0, 1fr))`, gap: gridGap, height: bottomHeight, order: grouped ? (groupsFirst ? 2 : 0) : undefined }}
       >
         {swapped
           ? (
@@ -1184,7 +1191,6 @@ export function ServicesGrid({
           : (
             <>
               {visibleServices.map((item) => (
-                isServiceVisible(item.label) ? (
                   <ServiceCard
                     key={item.label}
                     item={item}
@@ -1195,7 +1201,6 @@ export function ServicesGrid({
                     isLocked={lockedIds.has(item.label)}
                     guestLocked={guestLocked(item.label)}
                   />
-                ) : <div key={item.label} className="w-full h-full" />
               ))}
             </>
           )
@@ -1295,14 +1300,17 @@ export function ShortcutsColumn({ contained, onOpenSurvey, onLaunchTool, swapped
   const [tutorialTarget, setTutorialTarget] = useState<TargetTileInfo | null>(null);
   const [setupTarget, setSetupTarget] = useState<{ id: string; name: string } | null>(null);
 
-  const shortcutItems = getShortcutItems(theme.id, theme.patientGuidePdf);
-  const visibleServices = serviceItems;
+  const shown = useShown();
+  const feedbackShown = shown("feedback");
+  const shortcutItems = getShortcutItems(theme.id, theme.patientGuidePdf).filter((s) => shown(SHORTCUT_SECTION[s.url] ?? ""));
+  const visibleServices = serviceItems.filter((s) => shown(TILE_SECTION[s.label] ?? ""));
   const [guestPrompt, setGuestPrompt] = useState(false);
   const guestLocked = (label: string) => !!guestMode && GUEST_LOCKED_SERVICES.has(label);
 
-  /* The rail holds 4 rows. With more shortcuts, the 4th row becomes "More",
-     which opens the rest in a panel — nothing is squeezed or dropped. */
-  const RAIL_ROWS = (portrait?.part === "shortcuts" && portrait.maxTiles) || 4;
+  /* The rail holds 4 rows, 5 when there is no Feedback card under it. With more
+     shortcuts, the last row becomes "More", which opens the rest in a panel —
+     nothing is squeezed or dropped. */
+  const RAIL_ROWS = (portrait?.part === "shortcuts" && portrait.maxTiles) || (feedbackShown ? 4 : 5);
   const overflow = shortcutItems.length > RAIL_ROWS;
   const moreItems = overflow ? shortcutItems.slice(RAIL_ROWS - 1) : [];
   const moreItem: ShortcutItem = { labelKey: "shortcut.more", icon: "", url: "__more", lucideIcon: LayoutGrid };
@@ -1369,14 +1377,14 @@ export function ShortcutsColumn({ contained, onOpenSurvey, onLaunchTool, swapped
         </div>
 
         {/* Share Feedback — the bottom row's height, to line up with the service cards */}
-        <div className="shrink-0" style={{ height: SERVICES_GRID.bottomRow }}>
+        {feedbackShown && <div className="shrink-0" style={{ height: SERVICES_GRID.bottomRow }}>
           <SurveyCardFilled
             onOpen={(e) => guestMode ? setGuestPrompt(true) : handleTileTap(e, "service.shareFeedback", t("service.shareFeedback"), undefined, lockedIds.has("service.shareFeedback"), () => onOpenSurvey?.())}
             onLongPress={() => { if (!guestMode) handleTileLongPress("service.shareFeedback", t("service.shareFeedback"), lockedIds.has("service.shareFeedback")); }}
             isLocked={lockedIds.has("service.shareFeedback")}
             guestLocked={!!guestMode}
           />
-        </div>
+        </div>}
         <GuestLoginPrompt visible={guestPrompt} onClose={() => setGuestPrompt(false)} />
         {lockMenu && (
           <AppLockMenu
@@ -1549,7 +1557,7 @@ export function ShortcutsColumn({ contained, onOpenSurvey, onLaunchTool, swapped
       )}
 
       {/* Survey — separate card, same height as services row (190px). */}
-      {!portrait && (
+      {!portrait && feedbackShown && (
         <div className="shrink-0" style={{ height: SERVICES_GRID.bottomRow }}>
           <SurveyCardFilled
             onOpen={(e) => guestMode ? setGuestPrompt(true) : handleTileTap(e, "service.shareFeedback", t("service.shareFeedback"), undefined, lockedIds.has("service.shareFeedback"), () => onOpenSurvey?.())}
@@ -1679,19 +1687,19 @@ export function HubGridCompact({
   onRequestPinSetup?: () => void;
 }) {
   const { t } = useLocale();
+  const shown = useShown();
   const lockedIds = useLockedApps();
   const [lockMenu, setLockMenu] = useState<string | null>(null);
 
   const isHubItemVisible = (label: string) => {
     if (label === "Media") return visibility.show_iptv;
     if (label === "Reading") return visibility.show_resources;
-    return true;
+    return shown(TILE_SECTION[label] ?? "");
   };
 
   return (
     <div className="grid grid-cols-2 gap-3 flex-1 min-h-0">
-      {v3HubOrder.map((item) => (
-        isHubItemVisible(item.label) ? (
+      {v3HubOrder.filter((item) => isHubItemVisible(item.label)).map((item) => (
           <HubCard
             key={item.label}
             item={item}
@@ -1702,7 +1710,6 @@ export function HubGridCompact({
             onLongPress={() => setLockMenu(item.labelKey)}
             isLocked={lockedIds.has(item.labelKey)}
           />
-        ) : <div key={item.label} className="w-full h-full" />
       ))}
       {lockMenu && (
         <AppLockMenu
@@ -1742,21 +1749,21 @@ export function ServiceCardsRow({
   const lockedIds = useLockedApps();
   const [lockMenu, setLockMenu] = useState<string | null>(null);
 
-  const visibleServices = serviceItems;
+  const shown = useShown();
   const [guestPrompt, setGuestPrompt] = useState(false);
   const guestLocked = (label: string) => !!guestMode && GUEST_LOCKED_SERVICES.has(label);
 
   const isServiceVisible = (label: string) => {
     if (label === "Consultation") return visibility.show_care_plan;
-    if (label === "Order Food") return visibility.show_food_menu;
+    if (label === "Order Food" && !visibility.show_food_menu) return false;
     if (label === "Call") return visibility.show_care_team;
-    return true;
+    return shown(TILE_SECTION[label] ?? "");
   };
+  const visibleServices = serviceItems.filter((item) => isServiceVisible(item.label));
 
   return (
-    <div className="grid grid-cols-4 shrink-0 items-center" style={{ gap: SERVICES_GRID.tileGap, height: SERVICES_GRID.bottomRow }}>
+    <div className="grid shrink-0 items-center" style={{ gridTemplateColumns: `repeat(${visibleServices.length || 1}, minmax(0, 1fr))`, gap: SERVICES_GRID.tileGap, height: SERVICES_GRID.bottomRow }}>
       {visibleServices.map((item) => (
-        isServiceVisible(item.label) ? (
           <ServiceCard
             key={item.label}
             item={item}
@@ -1769,7 +1776,6 @@ export function ServiceCardsRow({
             isLocked={lockedIds.has(item.label)}
             guestLocked={guestLocked(item.label)}
           />
-        ) : <div key={item.label} className="w-full h-full" />
       ))}
       <GuestLoginPrompt visible={guestPrompt} onClose={() => setGuestPrompt(false)} />
       {lockMenu && (

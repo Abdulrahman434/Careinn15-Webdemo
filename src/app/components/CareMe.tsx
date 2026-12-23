@@ -90,6 +90,7 @@ import { PinKeypad } from "./MyAccountDialog";
 import { DialogFrame, DialogTitleBar, DialogText } from "./dialogKit";
 import { PIN_METRICS } from "./pinMetrics";
 import { isAccountSet, setAccount } from "../lib/accountAuth";
+import { careMeCardShown, useCloseWhenHidden, useShown, type Shown } from "../lib/screenSections";
 import svgPaths from "../../imports/svg-ca68x68c4i";
 
 /* ─── Assets ─── */
@@ -182,9 +183,16 @@ const SLIDE_TO_SECTION: Record<string, SectionKey> = {
   observations: "observations",
 };
 
-/** True when a slide should be offered to the patient. */
-function slideVisible(key: string, visibility: Record<SectionKey, boolean>): boolean {
-  if (key === "tests") return visibility.labs !== false || visibility.imaging !== false;
+/** True when a slide should be offered to the patient: the nurse has not hidden it, and
+ *  the hospital still shows something on it (dashboard → CareMe, lib/screenSections). */
+function slideVisible(key: string, visibility: Record<SectionKey, boolean>, shown: Shown): boolean {
+  if (key === "tests") {
+    if (visibility.labs === false && visibility.imaging === false) return false;
+    return (visibility.labs !== false && shown("careme.tests.labs"))
+      || (visibility.imaging !== false && shown("careme.tests.imaging"))
+      || shown("careme.tests.procedures");
+  }
+  if (!careMeCardShown(key, shown)) return false;
   const section = SLIDE_TO_SECTION[key];
   return section ? visibility[section] !== false : true;
 }
@@ -957,6 +965,10 @@ function PatientProfileSlide({ theme, isExpanded = false }: { theme: any; isExpa
   const nurseStore = useNurseStore();
   const p = nurseStore.patient;
   const [showDemoEmergency, setShowDemoEmergency] = useState(false);
+  const shown = useShown();
+  const on = (id: string) => shown(`careme.about.${id}`);
+  const facts = ["mrn", "insurance", "age", "gender", "dob", "room"].some(on);
+  const identity = on("name") || facts;
 
   const calculatedAge = useMemo(() => {
     return calculateAge(p.dob, p.age);
@@ -1005,25 +1017,25 @@ function PatientProfileSlide({ theme, isExpanded = false }: { theme: any; isExpa
     <div className="flex flex-col">
       {/* Identity & clinical grid. The admission date now heads My Care Plan,
           where it belongs next to the steps it started. */}
-      <Section theme={theme} isExpanded={isExpanded} first>
+      {identity && <Section theme={theme} isExpanded={isExpanded} first>
         <div className="flex flex-col gap-5">
-          {leadRow(User, t("care.fullName"), isRTL && p.nameAr ? p.nameAr : (p.nameKey ? t(p.nameKey) : p.name))}
+          {on("name") && leadRow(User, t("care.fullName"), isRTL && p.nameAr ? p.nameAr : (p.nameKey ? t(p.nameKey) : p.name))}
 
-          <div className={`grid ${stackFacts ? "grid-cols-1" : "grid-cols-2"} gap-x-6 gap-y-5`}>
-            {infoRow(Hash, t("greeting.mrn"), <Ltr nowrap>{p.mrn}</Ltr>)}
-            {infoRow(Shield, t("care.insurance"), t("care.insurance.tawuniya"))}
-            {infoRow(CalendarDays, t("care.age"), t("care.ageUnits", localizeNumber(calculatedAge)))}
-            {infoRow(GendersIcon, t("care.gender"), p.sex ? t(`care.gender.${p.sex.toLowerCase() === 'm' ? 'male' : (p.sex.toLowerCase() === 'f' ? 'female' : p.sex.toLowerCase())}`) : t("care.gender.female"))}
+          {facts && <div className={`grid ${stackFacts ? "grid-cols-1" : "grid-cols-2"} gap-x-6 gap-y-5`}>
+            {on("mrn") && infoRow(Hash, t("greeting.mrn"), <Ltr nowrap>{p.mrn}</Ltr>)}
+            {on("insurance") && infoRow(Shield, t("care.insurance"), t("care.insurance.tawuniya"))}
+            {on("age") && infoRow(CalendarDays, t("care.age"), t("care.ageUnits", localizeNumber(calculatedAge)))}
+            {on("gender") && infoRow(GendersIcon, t("care.gender"), p.sex ? t(`care.gender.${p.sex.toLowerCase() === 'm' ? 'male' : (p.sex.toLowerCase() === 'f' ? 'female' : p.sex.toLowerCase())}`) : t("care.gender.female"))}
             {/* No forced LTR: the fallback is a translated date, and pinning an
                 Arabic one left-to-right moves its month. */}
-            {infoRow(Clock, t("care.dob"), p.dob || t("care.birthDateVal"))}
-            {infoRow(DoorOpen, t("care.room"), <Ltr nowrap>{p.room}</Ltr>)}
-          </div>
+            {on("dob") && infoRow(Clock, t("care.dob"), p.dob || t("care.birthDateVal"))}
+            {on("room") && infoRow(DoorOpen, t("care.room"), <Ltr nowrap>{p.room}</Ltr>)}
+          </div>}
         </div>
-      </Section>
+      </Section>}
 
       {/* Module 3: Emergency Contact */}
-      {nurseStore.isHisConnected && !hasHisEmergency && !showDemoEmergency ? (
+      {!on("contact") ? null : nurseStore.isHisConnected && !hasHisEmergency && !showDemoEmergency ? (
         <HisEmptyStateSection
           theme={theme}
           isExpanded={isExpanded}
@@ -1033,7 +1045,7 @@ function PatientProfileSlide({ theme, isExpanded = false }: { theme: any; isExpa
           onCheckDemo={() => setShowDemoEmergency(true)}
         />
       ) : (
-        <Section theme={theme} isExpanded={isExpanded} tone="danger" className="mt-auto">
+        <Section theme={theme} isExpanded={isExpanded} tone="danger" className="mt-auto" first={!identity}>
           {nurseStore.isHisConnected && !hasHisEmergency && showDemoEmergency && (
             <DemoBannerHeader theme={theme} onCloseDemo={() => setShowDemoEmergency(false)} />
           )}
@@ -1084,6 +1096,7 @@ function CareOverviewSlide({ theme, isExpanded = false }: { theme: any; isExpand
   const { t } = useLocale();
   const nurseStore = useNurseStore();
   const [showDemo, setShowDemo] = useState(false);
+  const shown = useShown();
   const storeAllergies = nurseStore.allergies;
   const patientDietLabel = DIET_DISPLAY_LABELS[nurseStore.patientDiet] || nurseStore.patientDiet;
   const isNpo = nurseStore.patientDiet === "npo";
@@ -1112,7 +1125,12 @@ function CareOverviewSlide({ theme, isExpanded = false }: { theme: any; isExpand
   /* Every block below the care team is conditional on the ward having entered
      it. A heading with nothing under it is worse than no heading: it tells the
      patient a rule applies and then does not say what it is. */
-  const showAlertBar = alerts.similarName || alerts.isolation;
+  const showAlertBar = (alerts.similarName || alerts.isolation) && shown("careme.details.alerts");
+  const showDiet = shown("careme.details.diet");
+  const showFall = !!fallRiskLabel && shown("careme.details.fall");
+  const showAllergies = shown("careme.details.allergies");
+  const teamOn = shown("careme.team.doctor") || shown("careme.team.nurse");
+  const team = nurseStore.careTeam.filter((m) => m.visible && shown(/nurse/i.test(m.roleKey) ? "careme.team.nurse" : "careme.team.doctor"));
 
   return (
     <div className="flex flex-col">
@@ -1126,14 +1144,14 @@ function CareOverviewSlide({ theme, isExpanded = false }: { theme: any; isExpand
           Both tones are clinical, not brand: amber for a check-before-you-act
           caution, blue for a precaution in effect. */}
       {/* Care team */}
-      <Section isExpanded={isExpanded}
+      {teamOn && <Section isExpanded={isExpanded}
         theme={theme}
                 first
         icon={Users}
         title={t("care.team.title")}
       >
         <div className="flex flex-col gap-6">
-          {nurseStore.careTeam.filter(m => m.visible).map((m, i) => (
+          {team.map((m, i) => (
             <div key={m.id || i} className="flex items-center gap-4 min-w-0">
               <div
                 className="overflow-hidden shrink-0 shadow-sm"
@@ -1168,7 +1186,7 @@ function CareOverviewSlide({ theme, isExpanded = false }: { theme: any; isExpand
             </div>
           ))}
         </div>
-      </Section>
+      </Section>}
 
       {/* Care details — the three facts a visitor or a relief nurse checks
           first, side by side. Every tone here is clinical rather than brand:
@@ -1176,7 +1194,7 @@ function CareOverviewSlide({ theme, isExpanded = false }: { theme: any; isExpand
           in red on every ward in the world. */}
       {/* Stethoscope, not the fork and knife: this block covers diet, fall
           risk and allergies, and the diet row below already owns that glyph. */}
-      <Section isExpanded={isExpanded} theme={theme} icon={Stethoscope} title={t("care.overview.details")}>
+      {(showDiet || showFall || showAlertBar || showAllergies) && <Section isExpanded={isExpanded} theme={theme} first={!teamOn} icon={Stethoscope} title={t("care.overview.details")}>
         {/* A list, not a grid of cells. Four facts, each one a label and an
             answer on the same line, separated by a hairline — the shape a
             chart already uses, and the shape somebody scans when they want
@@ -1184,18 +1202,18 @@ function CareOverviewSlide({ theme, isExpanded = false }: { theme: any; isExpand
             head each cell are gone: a column of glyphs down the left made
             every row look like a card of its own. */}
         <div className="flex flex-col">
-          <DetailRow first isExpanded={isExpanded} theme={theme} label={t("care.diet.title")}>
+          {showDiet && <DetailRow first isExpanded={isExpanded} theme={theme} label={t("care.diet.title")}>
             <CardBadge isExpanded={isExpanded} theme={theme} tone={isNpo ? "danger" : "brand"}>
               {patientDietLabel}
             </CardBadge>
-          </DetailRow>
+          </DetailRow>}
 
           {/* A fall risk is a risk at every level the ward records, and the
               only reassuring answer is that there is not one. Red unless the
               assessment came back none, which is green because it is good
               news rather than merely neutral. */}
-          {fallRiskLabel && (
-            <DetailRow isExpanded={isExpanded} theme={theme} label={t("care.fallRisk")}>
+          {showFall && (
+            <DetailRow first={!showDiet} isExpanded={isExpanded} theme={theme} label={t("care.fallRisk")}>
               <CardBadge
                 isExpanded={isExpanded}
                 theme={theme}
@@ -1210,7 +1228,7 @@ function CareOverviewSlide({ theme, isExpanded = false }: { theme: any; isExpand
               applies — the other patient it guards against is in a different
               bed and is none of this screen's business. */}
           {showAlertBar && (
-            <DetailRow isExpanded={isExpanded} theme={theme} label={t("care.safety.title")}>
+            <DetailRow first={!showDiet && !showFall} isExpanded={isExpanded} theme={theme} label={t("care.safety.title")}>
               {alerts.similarName && (
                 <CardBadge theme={theme} isExpanded={isExpanded} tone="warning">
                   <Users size={14} />
@@ -1226,7 +1244,7 @@ function CareOverviewSlide({ theme, isExpanded = false }: { theme: any; isExpand
             </DetailRow>
           )}
 
-          <DetailRow isExpanded={isExpanded} theme={theme} label={t("care.allergies")}>
+          {showAllergies && <DetailRow first={!showDiet && !showFall && !showAlertBar} isExpanded={isExpanded} theme={theme} label={t("care.allergies")}>
             {hasAllergies
               ? storeAllergies.map(a => (
                   <CardBadge isExpanded={isExpanded} key={a} theme={theme} tone="danger">{a}</CardBadge>
@@ -1236,9 +1254,9 @@ function CareOverviewSlide({ theme, isExpanded = false }: { theme: any; isExpand
                   {t("care.allergies.none")}
                 </CardBadge>
               )}
-          </DetailRow>
+          </DetailRow>}
         </div>
-      </Section>
+      </Section>}
     </div>
   );
 }
@@ -1250,20 +1268,26 @@ function CarePlanSlide({ theme, isExpanded = false }: { theme: any; isExpanded?:
   const { t } = useLocale();
   const nurseStore = useNurseStore();
 
+  const shown = useShown();
+  const steps = shown("careme.plan.steps");
+
   /* Admission date — the exact mirror of the discharge date on its own
      card: a row with a rule under it, not a panel. */
-  const header = nurseStore.patient.admissionDate ? (
+  const header = shown("careme.plan.admitted") && (nurseStore.patient.admissionDate || !steps) ? (
     <div style={{ paddingBottom: "12px", borderBottom: `1px solid ${theme.borderSubtle}` }}>
       <FieldRow
         icon={CalendarDays}
         theme={theme}
         isExpanded={isExpanded}
         label={t("care.admitted")}
-        value={<Ltr nowrap>{nurseStore.patient.admissionDate}</Ltr>}
+        value={nurseStore.patient.admissionDate
+          ? <Ltr nowrap>{nurseStore.patient.admissionDate}</Ltr>
+          : <span style={{ color: theme.textMuted }}>{t("care.notSetYet")}</span>}
       />
     </div>
   ) : null;
 
+  if (!steps) return header;
   return <TimelineSlide items={nurseStore.carePlan} theme={theme} isExpanded={isExpanded} type="care" header={header} />;
 }
 
@@ -1283,10 +1307,12 @@ function DischargeSlide({ theme, isExpanded = false }: { theme: any; isExpanded?
   const { t } = useLocale();
   const nurseStore = useNurseStore();
 
+  const shown = useShown();
+
   /* Expected discharge date — moved off the patient profile. It heads the
      step list rather than sitting in a panel of its own. Before the care
      team sets it, it says so in words: a bare dash read as a fault. */
-  const header = (
+  const header = shown("careme.discharge.date") ? (
     <div style={{ paddingBottom: "12px", borderBottom: `1px solid ${theme.borderSubtle}` }}>
       <FieldRow isExpanded={isExpanded}
         icon={CalendarDays}
@@ -1297,8 +1323,9 @@ function DischargeSlide({ theme, isExpanded = false }: { theme: any; isExpanded?
           : <span style={{ color: theme.textMuted }}>{t("care.notSetYet")}</span>}
       />
     </div>
-  );
+  ) : null;
 
+  if (!shown("careme.discharge.steps")) return header;
   return (
     <TimelineSlide
       items={theme.id === "dsfh" ? FAKEEH_DISCHARGE : nurseStore.dischargePlan}
@@ -1786,6 +1813,7 @@ function TestsAndProceduresSlide({ theme, isExpanded = false }: { theme: any; is
   const [pdfModal, setPdfModal] = useState<{ url: string; title: string } | null>(null);
   const [showDemo, setShowDemo] = useState(false);
   const { unlocked, unlock, lock } = useResultsUnlock("tests");
+  const shown = useShown();
 
   /* Closing a report starts the clock; opening another one stops it, so a
      patient reading three results in a row is not asked for the PIN between
@@ -1834,17 +1862,17 @@ function TestsAndProceduresSlide({ theme, isExpanded = false }: { theme: any; is
     );
   }
 
-  const labs: TestEntry[] = nurseStore.sectionVisibility.labs === false ? [] :
+  const labs: TestEntry[] = nurseStore.sectionVisibility.labs === false || !shown("careme.tests.labs") ? [] :
     nurseStore.labResults.filter(l => l.visible).map(l => ({
       id: l.id, label: t(l.labelKey), date: l.date, pdfUrl: l.pdfUrl,
     }));
 
-  const imaging: TestEntry[] = nurseStore.sectionVisibility.imaging === false ? [] :
+  const imaging: TestEntry[] = nurseStore.sectionVisibility.imaging === false || !shown("careme.tests.imaging") ? [] :
     nurseStore.imagingResults.filter(i => i.visible).map(i => ({
       id: i.id, label: t(i.labelKey), date: i.date, pdfUrl: i.pdfUrl,
     }));
 
-  const procedures: TestEntry[] = (nurseStore.procedures || [])
+  const procedures: TestEntry[] = !shown("careme.tests.procedures") ? [] : (nurseStore.procedures || [])
     .filter(pr => pr.visible)
     .map(pr => ({ id: pr.id, label: pr.label, date: pr.date, time: pr.time, scheduleOnly: true }));
 
@@ -2004,6 +2032,7 @@ function ClinicalObservationsSlide({ theme, isExpanded = false }: { theme: any; 
   const nurseStore = useNurseStore();
   const [showDemo, setShowDemo] = useState(false);
   const obs = [...nurseStore.observations].reverse();
+  const shown = useShown();
 
   const hasHisData = nurseStore.isHisConnected ? !!nurseStore.hisSections?.observations : true;
 
@@ -2037,13 +2066,13 @@ function ClinicalObservationsSlide({ theme, isExpanded = false }: { theme: any; 
   const orDash = (v: any) => (v === 0 || (v !== null && v !== undefined && String(v).trim() !== "") ? v : "—");
 
   const readingsFor = (o: any) => [
-    { icon: Gauge,      label: t("care.vitals.bp"),   value: orDash(o.vitals.bp),   unit: t("care.vitals.bpUnit") },
-    { icon: HeartPulse, label: t("care.vitals.hr"),   value: orDash(o.vitals.hr),   unit: t("care.vitals.hrUnit") },
-    { icon: Thermometer,label: t("care.vitals.temp"), value: orDash(o.vitals.temp), unit: "°C" },
-    { icon: Droplet,    label: t("care.vitals.spo2"), value: orDash(o.vitals.spo2), unit: "%" },
-    { icon: Wind,       label: t("care.vitals.resp"), value: orDash(o.vitals.resp), unit: t("care.vitals.respUnit") },
-    { icon: Frown,      label: t("care.vitals.pain"), value: orDash(o.painLevel), unit: "/ 10" },
-  ];
+    { id: "bp", icon: Gauge,      label: t("care.vitals.bp"),   value: orDash(o.vitals.bp),   unit: t("care.vitals.bpUnit") },
+    { id: "hr", icon: HeartPulse, label: t("care.vitals.hr"),   value: orDash(o.vitals.hr),   unit: t("care.vitals.hrUnit") },
+    { id: "temp", icon: Thermometer,label: t("care.vitals.temp"), value: orDash(o.vitals.temp), unit: "°C" },
+    { id: "spo2", icon: Droplet,    label: t("care.vitals.spo2"), value: orDash(o.vitals.spo2), unit: "%" },
+    { id: "resp", icon: Wind,       label: t("care.vitals.resp"), value: orDash(o.vitals.resp), unit: t("care.vitals.respUnit") },
+    { id: "pain", icon: Frown,      label: t("care.vitals.pain"), value: orDash(o.painLevel), unit: "/ 10" },
+  ].filter((r) => shown(`careme.vitals.${r.id}`));
 
   /* Every set of readings is drawn the same way, latest or not — a round of
      observations is a round of observations, and reading the earlier ones as
@@ -2091,8 +2120,9 @@ function ClinicalObservationsSlide({ theme, isExpanded = false }: { theme: any; 
              so the three rows split the height equally and the type below is
              sized to fit that, rather than the rows growing and pushing the
              last two off the card. The expanded column has room to spare, so
-             there the rows take their content height as a floor. */
-          style={{ gridAutoRows: isExpanded ? "minmax(min-content, 1fr)" : "1fr" }}
+             there the rows take their content height as a floor. Always three
+             rows, so fewer readings keep the same tiles instead of stretching. */
+          style={{ gridTemplateRows: `repeat(3, ${isExpanded ? "minmax(min-content, 1fr)" : "1fr"})` }}
         >
           {readingsFor(o).map((r) => {
             const Icon = r.icon;
@@ -3373,13 +3403,15 @@ function PersonCenteredCareSlide({ theme, isExpanded = false, onOpenForm }: {
   /* The goal belongs to the patient now, so the sheet that sets it opens from
      this card rather than from a nurse's tab. */
   const [goalOpen, setGoalOpen] = useState(false);
+  const shown = useShown();
+  const parts = ["goal", "choices", "partner", "questions"].filter((id) => shown(`careme.preferences.${id}`));
 
   return (
     <div className="flex flex-col">
       {/* 1 — Care Goal of the Day. Not collapsible: it is one line, it changes
           daily, and it is the reason the card opens on this section at all —
           a goal behind a chevron is a goal nobody reads. */}
-      <Section
+      {parts.includes("goal") && <Section
         theme={theme}
         isExpanded={isExpanded}
         first
@@ -3403,7 +3435,7 @@ function PersonCenteredCareSlide({ theme, isExpanded = false, onOpenForm }: {
             label={careGoal ? t("care.pcc.goal.change") : t("care.pcc.goal.choose")}
           />
         </div>
-      </Section>
+      </Section>}
 
       {goalOpen && (
         <CareGoalPicker
@@ -3414,34 +3446,37 @@ function PersonCenteredCareSlide({ theme, isExpanded = false, onOpenForm }: {
       )}
 
       {/* 2 — the patient's own preferences */}
-      <Section
+      {parts.includes("choices") && <Section
         theme={theme}
         isExpanded={isExpanded}
+        first={parts[0] === "choices"}
         icon={SlidersHorizontal}
         title={t("care.pcc.preferences.title")}
       >
         <PreferencesBody theme={theme} isExpanded={isExpanded} onOpenForm={onOpenForm} />
-      </Section>
+      </Section>}
 
       {/* 3 — who is with them */}
-      <Section
+      {parts.includes("partner") && <Section
         theme={theme}
         isExpanded={isExpanded}
+        first={parts[0] === "partner"}
         icon={UserRound}
         title={t("care.pcc.partner.title")}
       >
         <CarePartnerBody theme={theme} isExpanded={isExpanded} />
-      </Section>
+      </Section>}
 
       {/* 4 — what they still want to say */}
-      <Section
+      {parts.includes("questions") && <Section
         theme={theme}
         isExpanded={isExpanded}
+        first={parts[0] === "questions"}
         icon={MessageCircleQuestion}
         title={t("care.pcc.board.title")}
       >
         <CommunicationBoardBody theme={theme} isExpanded={isExpanded} />
-      </Section>
+      </Section>}
     </div>
   );
 }
@@ -3688,6 +3723,7 @@ export function CareMe({ onExpand, onOpenPreferences }: { onExpand?: () => void;
   const { theme } = useTheme();
   const { t, isRTL, dir } = useLocale();
   const nurseStore = useNurseStore();
+  const shown = useShown();
   const [activeIndex, setActiveIndex] = useState(1); // Start at index 1 because of clones
   const [isBlurred, setIsBlurred] = useState(false);
   const [isPinned, setIsPinned] = useState(false);
@@ -3705,8 +3741,8 @@ export function CareMe({ onExpand, onOpenPreferences }: { onExpand?: () => void;
 
   // Filter slides based on nurse store section visibility
   const slides = useMemo(() =>
-    ALL_SLIDES.filter((s) => slideVisible(s.key, nurseStore.sectionVisibility)),
-    [nurseStore.sectionVisibility]
+    ALL_SLIDES.filter((s) => slideVisible(s.key, nurseStore.sectionVisibility, shown)),
+    [nurseStore.sectionVisibility, shown]
   );
 
   // Reset activeIndex when slides change (sections toggled)
@@ -3861,6 +3897,9 @@ export function CareMe({ onExpand, onOpenPreferences }: { onExpand?: () => void;
       setTimeout(() => setIsSnapping(false), 50);
     }
   };
+
+  // Everything switched off in the dashboard; PatientGreeting takes the card's place.
+  if (!slides.length) return null;
 
   const activeSlide = extendedSlides[activeIndex] || slides[0];
   const realIndex =
@@ -4113,13 +4152,15 @@ export function CareMeExpanded({ onClose, onOpenPreferences }: { onClose: () => 
   const { theme } = useTheme();
   const { t, isRTL } = useLocale();
   const nurseStore = useNurseStore();
+  const shown = useShown();
+  useCloseWhenHidden("careme", onClose);
   const primary = theme.primary;
   const { portrait, compact, width } = useCanvasSize();
 
   // Filter slides by nurse visibility
   const slides = useMemo(() =>
-    ALL_SLIDES.filter((s) => slideVisible(s.key, nurseStore.sectionVisibility)),
-    [nurseStore.sectionVisibility]
+    ALL_SLIDES.filter((s) => slideVisible(s.key, nurseStore.sectionVisibility, shown)),
+    [nurseStore.sectionVisibility, shown]
   );
 
   /* Portrait: a grid of equal cards, in as many columns as the screen is wide

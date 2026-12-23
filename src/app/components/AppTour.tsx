@@ -19,6 +19,7 @@ import {
 import { useTheme, TEXT_STYLE, WEIGHT, SHADOW, TYPE_SCALE, SPACE } from "./ThemeContext";
 import { useLocale } from "./i18n";
 import { useCanvasSize } from "../lib/canvasSize";
+import { careMeShown, useShown } from "../lib/screenSections";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * TOUR STEP DEFINITIONS
@@ -182,7 +183,20 @@ export function AppTour({ onClose }: { onClose: () => void }) {
      id>" instead of the landscape coordinates. Prayer times live in
      Settings there, so that step is left out. */
   const { portrait, width: cw, height: ch } = useCanvasSize();
-  const steps = useMemo(() => (portrait ? STEPS.filter((s) => s.id !== "prayer") : STEPS), [portrait]);
+  /* CareMe and Feedback can be switched off in the dashboard: no step for them,
+     and in landscape the card above has taken their place. */
+  const shown = useShown();
+  const careMe = careMeShown(shown);
+  const feedback = shown("feedback");
+  const steps = useMemo(() => {
+    const down = (id: string, last: string): TourStep => {
+      const step = STEPS.find((s) => s.id === id)!, end = STEPS.find((s) => s.id === last)!.region!;
+      return { ...step, region: { ...step.region!, h: end.y + end.h - step.region!.y } };
+    };
+    return STEPS
+      .filter((s) => (s.id !== "prayer" || !portrait) && (s.id !== "careme" || careMe) && (s.id !== "survey" || feedback))
+      .map((s) => (s.id === "greeting" && !careMe ? down("greeting", "careme") : s.id === "shortcuts" && !feedback ? down("shortcuts", "survey") : s));
+  }, [portrait, careMe, feedback]);
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1); // 1 = forward, -1 = back
 

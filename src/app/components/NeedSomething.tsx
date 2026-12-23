@@ -46,6 +46,7 @@ import imgCrutches from "../../assets/Housekeeping/crutches.webp";
 import imgDentalKit from "../../assets/Housekeeping/dental kit.webp";
 import imgComb from "../../assets/Housekeeping/comb.webp";
 import imgWetWipes from "../../assets/Housekeeping/wet wipes.webp";
+import { useCloseWhenHidden } from "../lib/screenSections";
 import imgNonSlipSocks from "../../assets/Housekeeping/non-slip socks.webp";
 import imgChair from "../../assets/Housekeeping/visitor-chair-cream.jpg";
 
@@ -244,6 +245,7 @@ interface NeedSomethingProps {
 type Tab = NeedKind;
 
 export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
+  useCloseWhenHidden("patient-services", onClose);
   const { theme } = useTheme();
   const { t, isRTL, fontFamily, locale } = useLocale();
   const { compact, portrait } = useCanvasSize();

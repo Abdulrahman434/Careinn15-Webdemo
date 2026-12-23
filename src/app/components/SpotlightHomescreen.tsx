@@ -13,6 +13,7 @@ import { useTheme, TYPE_SCALE, WEIGHT, LEADING, SHADOW, SPACE } from "./ThemeCon
 import { SPOTLIGHT } from "./homeLayout";
 import { useLocale } from "./i18n";
 import { usePatientInfo } from "../lib/usePatientInfo";
+import { careMeShown, useShown } from "../lib/screenSections";
 import { useRipple } from "./useRipple";
 
 /**
@@ -44,6 +45,9 @@ const CARD_W = SPOTLIGHT.cards.width;
 const CARD_H = 254;
 const GRID_GAP = 16;
 
+/** Card → its section in the dashboard (lib/screenSections). */
+const CARD_SECTION: Record<string, string> = { tv: "live-tv", food: "meal-ordering", room: "patient-services", edu: "education", feedback: "feedback" };
+
 export default function SpotlightHomescreen({
   onOpenCategory,
   onLaunchTool,
@@ -61,6 +65,7 @@ export default function SpotlightHomescreen({
   const { greetingName, displayMrn, displayRoom } = usePatientInfo();
   const wallpaper = useTimedImages("wallpapers");
   const slideSeconds = useSlideSeconds();
+  const shown = useShown();
 
   const glass = (strength: number): CSSProperties => ({
     background: `color-mix(in srgb, ${theme.surface} ${strength}%, transparent)`,
@@ -78,7 +83,7 @@ export default function SpotlightHomescreen({
     { key: "Internet", label: t("hub.internet"), icon: Globe },
     { key: "Tools", label: t("hub.tools"), icon: BriefcaseBusiness },
     { key: "About Us", label: t("about.title"), icon: Info },
-  ];
+  ].filter(({ key }) => key !== "About Us" || shown("about-hospital"));
 
   const cards: { key: string; title: string; sub: string; icon: LucideIcon; featured?: boolean; onClick: () => void }[] = [
     { key: "tv", title: t("tv.liveTv"), sub: t("spotlight.liveTv.sub"), icon: Tv, onClick: onShowIptv },
@@ -87,7 +92,7 @@ export default function SpotlightHomescreen({
     { key: "edu", title: t("hub.education"), sub: t("hub.education.desc"), icon: BookOpenText, onClick: () => onOpenCategory("Education") },
     { key: "feedback", title: t("service.shareFeedback"), sub: t("spotlight.feedback.sub"), icon: MessagesSquare, onClick: onOpenSurvey },
     { key: "careme", title: t("care.title"), sub: t("spotlight.careme.sub"), icon: HandHeart, featured: true, onClick: onShowCareMeExpanded },
-  ];
+  ].filter(({ key }) => (key === "careme" ? careMeShown(shown) : shown(CARD_SECTION[key])));
 
   const actions: { key: string; title: string; sub: string; icon: LucideIcon; featured?: boolean; onClick: () => void }[] = [
     { key: "call", title: t("service.call"), sub: t("spotlight.call.sub"), icon: Phone, featured: true, onClick: () => onOpenCategory("Call") },

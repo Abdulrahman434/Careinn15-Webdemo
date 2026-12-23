@@ -1,5 +1,5 @@
 import type React from "react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { fetchPatientForDevice } from "../lib/hospitalApi";
 import { isAndroidApp, getDeviceInfo } from "../utils/androidBridge";
 import { useTheme, WEIGHT, SHADOW, TEXT_STYLE, SPACE, LEADING } from "./ThemeContext";
@@ -8,6 +8,7 @@ import { useRipple } from "./useRipple";
 import { HelpCircle, LogOut } from "lucide-react";
 import { AutoCarousel } from "./AutoCarousel";
 import { useNurseStore } from "./NurseDataStore";
+import { careMeShown, useShown } from "../lib/screenSections";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { useGuestMode } from "../lib/guestMode";
 import { useAuth } from "./AuthContext";
@@ -150,8 +151,22 @@ export function PatientGreeting({
   const showWallpapers = wallpapers.length > 0 && !ownPhoto;
   const photos = showWallpapers ? wallpapers : heroImages;
 
+  /* Every home that has this card puts CareMe (or its locked or guest card) in the
+     next box. With CareMe switched off that box goes too, so this card takes its
+     space instead of sitting beside a blank. */
+  const shown = useShown();
+  const careMe = careMeShown(shown);
+  const cardRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = cardRef.current?.parentElement?.nextElementSibling as HTMLElement | null;
+    if (careMe || !box) return;
+    box.style.display = "none";
+    return () => { box.style.display = ""; };
+  }, [careMe]);
+
   return (
     <div
+      ref={cardRef}
       className={`relative overflow-hidden w-full ${fillImage ? "flex-1 flex flex-col min-h-0" : "shrink-0"}`}
       style={{
         textAlign: isRTL ? "right" : "left",
@@ -350,7 +365,7 @@ export function PatientGreeting({
 
       {/* About Us — pill below image */}
       {/* mb-2: the two buttons read as one pair; the photo takes the space */}
-      {showAboutUs && (
+      {showAboutUs && shown("about-hospital") && (
         <div className="mx-4 mb-2" style={{ position: "relative", zIndex: 10 }}>
           <button
             data-nav="true"

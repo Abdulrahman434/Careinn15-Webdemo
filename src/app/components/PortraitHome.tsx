@@ -11,6 +11,7 @@ import { useTheme, WEIGHT, SHADOW, SPACE, TEXT_STYLE, WEATHER_TINT } from "./The
 import { useLocale } from "./i18n";
 import { localizeDigits } from "../utils/prayerUtils";
 import { useLongPress } from "../lib/useLongPress";
+import { useShown } from "../lib/screenSections";
 import { ConnectionStatus } from "./ConnectionStatus";
 import { PORTRAIT } from "./homeLayout";
 import { setPageLeavesLane, useContinueLane } from "../lib/continueLane";
@@ -83,6 +84,7 @@ export default function PortraitHome({
   const { t, fontFamily } = useLocale();
   const wallpaper = useTimedImages("wallpapers");
   const slideSeconds = useSlideSeconds();
+  const feedbackShown = useShown()("feedback");
   const compact = width < 700;
   /* The 1080×1920 bedside screen has far more height than the summary card
      needs, so there CareMe shows in full — the same card as landscape. */
@@ -288,16 +290,16 @@ export default function PortraitHome({
             height: roomy ? PORTRAIT.shortcutsRow.roomy : compact ? PORTRAIT.shortcutsRow.phone : PORTRAIT.shortcutsRow.tablet,
           }}
         >
-          <div data-tour="shortcuts" className="col-span-3 flex flex-col min-w-0 min-h-0">
+          <div data-tour="shortcuts" className={`${feedbackShown ? "col-span-3" : "col-span-4"} flex flex-col min-w-0 min-h-0`}>
             <ShortcutsColumn
-              portrait={{ part: "shortcuts", iconSize: roomy ? 64 : compact ? 40 : 48, small: compact, maxTiles: compact ? 3 : 4, moreColumns: compact ? 2 : 4 }}
+              portrait={{ part: "shortcuts", iconSize: roomy ? 64 : compact ? 40 : 48, small: compact, maxTiles: (compact ? 3 : 4) + (feedbackShown ? 0 : 1), moreColumns: compact ? 2 : 4 }}
               onOpenSurvey={onOpenSurvey}
               onLaunchTool={onLaunchTool}
               onRequestPinSetup={onRequestPinSetup}
               guestMode={guestSession}
             />
           </div>
-          <div data-tour="survey" className="min-w-0 min-h-0">
+          {feedbackShown && <div data-tour="survey" className="min-w-0 min-h-0">
             <ShortcutsColumn
               portrait={{ part: "feedback", compact: !roomy, small: compact }}
               onOpenSurvey={onOpenSurvey}
@@ -305,7 +307,7 @@ export default function PortraitHome({
               onRequestPinSetup={onRequestPinSetup}
               guestMode={guestSession}
             />
-          </div>
+          </div>}
         </div>
       </div>
 
