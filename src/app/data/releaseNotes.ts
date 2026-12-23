@@ -35,6 +35,15 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.48.0",
+    date: "2026-12-23",
+    changes: [
+      { type: "new", area: "Patient Services", text: "On a tablet registered to a site, the categories and services are the ones the hospital makes in its dashboard (CareSuite Manager), and a change there arrives within seconds." },
+      { type: "new", area: "Patient Services", text: "Requests are real: they reach the dashboard at once, and each status staff set there shows under My Requests. What was asked on the TV of the same bed is listed too." },
+      { type: "improved", area: "Patient Services", text: "A request that could not be sent says so and keeps what was chosen and typed, ready to send again." },
+    ],
+  },
+  {
     version: "1.47.2",
     date: "2026-12-23",
     changes: [
