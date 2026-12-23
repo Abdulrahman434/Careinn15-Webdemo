@@ -1,4 +1,4 @@
-import { CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DialogFrame, DialogTitleBar, DialogText, DialogActions, DialogButton } from "./dialogKit";
 import { useSettingsPreview } from "./settingsPreview";
 import { SearchField } from "./searchField";
@@ -18,12 +18,15 @@ import {
   createLucideIcon, type LucideIcon,
 } from "lucide-react";
 import { useTheme, TYPE_SCALE, WEIGHT, TEXT_STYLE, SHADOW, SPACE, LEADING } from "./ThemeContext";
-import { useLocale } from "./i18n";
+import { useLocale, translateWithLocale } from "./i18n";
 import { InternalPageHeader } from "./InternalPageHeader";
 import { useCanvasSize } from "../lib/canvasSize";
 import { pageRail, pageRailCard, pageRailItem, pageRailContentPad } from "./pageRail";
 import { ApiImage } from "./ApiImage";
 import { PatientServicesIcon } from "./appIcons";
+import { sendServiceRequest, useServiceRequests, type ServiceItem } from "../lib/serviceRequests";
+import { getMomentsFeed } from "../lib/momentsFeed";
+import { deviceSerial } from "../lib/tabletLink";
 
 /* ── Housekeeping product photos (compressed JPEG — 12-31 KB each) ── */
 import imgBlanket from "../../assets/Housekeeping/blanket.webp";
@@ -64,8 +67,10 @@ import imgChair from "../../assets/Housekeeping/visitor-chair-cream.jpg";
  * hardcoded. Semantic status colours use the theme's success / warning tokens
  * rather than literal green / amber, so they re-theme per hospital.
  *
- * There is no backend: each request is persisted to localStorage and its status
- * is derived from how long ago it was created, so the list looks alive.
+ * On a tablet registered to a site, the categories, services and requests come
+ * from the dashboard (lib/serviceRequests.ts). Otherwise this is the demo: each
+ * request is persisted to localStorage and its status is derived from how long
+ * ago it was created, so the list looks alive.
  */
 
 /* localStorage key — patient's own service requests for the "I Need Something" flow. */
@@ -125,6 +130,21 @@ interface CardDef {
   Icon: LucideIcon; // unified vector icon shown in the light-blue container
   image?: string; // optional product photo — replaces the icon box in the grid
   subtitle?: string; // short issue hints (shown beneath the title on report cards)
+  id?: string; // the dashboard's id for it (registered tablets)
+  label?: string; // its name from the dashboard, in the screen's language
+}
+
+/* One category of the rail: the demo's own, or one made in the dashboard. */
+interface TabDef {
+  key: Tab;
+  Icon: LucideIcon;
+  label: string;
+  title: string;
+  sub: string;
+  alert: boolean; // in red: something is wrong
+  multi: boolean; // several items in one request
+  iconArt: boolean; // icon cards instead of photo cards
+  items: CardDef[];
 }
 
 /* Issue-type chip options for the report dialog */
@@ -236,13 +256,48 @@ function deriveStatus(createdAt: number, now: number): StatusKey {
   return "delivered";
 }
 
+/* ── Services from the dashboard ──
+   CareInn's own services keep their ids there (svc-item-blanket, cat-issue), so
+   the tablet still knows their Urdu names, issue choices and photos. */
+const CATEGORY_TAB: Record<string, NeedKind> = {
+  "cat-need": "request", "cat-room-care": "roomcare", "cat-support": "support",
+  "cat-complaint": "complaint", "cat-medical": "medical", "cat-issue": "report",
+};
+const tabOfCategory = (id: string): Tab => CATEGORY_TAB[id] ?? id;
+const keyOfItem = (id: string) => id.replace(/^svc-(\w+)-/, "need.$1.");
+const PHOTOS = Object.fromEntries(REQUEST_ITEMS.map((c) => [c.key.split(".").pop()!, c.image!]));
+/* CareInn's own photos are on the tablet already; the hospital's own come from its link. */
+const photoOf = (url: string): string | undefined => PHOTOS[/\/services\/(\w+)\.\w+$/.exec(url)?.[1] ?? ""] ?? (url || undefined);
+
+/* An icon chosen in the dashboard (SVG), drawn as a mask so it takes the brand colour. */
+const dashboardIcons = new Map<string, LucideIcon>();
+function dashboardIcon(svg: string): LucideIcon | undefined {
+  if (!svg) return undefined;
+  if (!dashboardIcons.has(svg)) {
+    const mask = `url("${svg}") center / contain no-repeat`;
+    const Icon = ({ size = 24, color = "currentColor" }: { size?: number | string; color?: string }) => (
+      <span aria-hidden className="block shrink-0" style={{ width: size, height: size, backgroundColor: color, WebkitMask: mask, mask }} />
+    );
+    dashboardIcons.set(svg, Icon as unknown as LucideIcon);
+  }
+  return dashboardIcons.get(svg);
+}
+/* A service limited to device groups shows on tablets of those groups only. */
+function forThisTablet(i: ServiceItem): boolean {
+  if (!i.platforms.includes("bedside")) return false;
+  if (!i.groups.length) return true;
+  const mine = getMomentsFeed()?.settings?.device_groups?.[deviceSerial()]?.name.toLowerCase();
+  return !!mine && i.groups.some((g) => g.toLowerCase() === mine);
+}
+
 interface NeedSomethingProps {
   onClose: () => void;
   /** When provided, opens directly to this tab (e.g. "mine" for My Requests) */
   initialTab?: Tab;
 }
 
-type Tab = NeedKind;
+/* A demo category, or the id of one the hospital made in the dashboard. */
+type Tab = string;
 
 export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
   useCloseWhenHidden("patient-services", onClose);
@@ -277,8 +332,63 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
   const [tab, setTab] = useState<Tab>(initialTab || "request");
   const [showRequestsOverlay, setShowRequestsOverlay] = useState(false);
   /* My Requests filter — "all" or one of the four categories. */
-  const [mineFilter, setMineFilter] = useState<"all" | NeedRequest["kind"]>("all");
-  const [selected, setSelected] = useState<{ cards: CardDef[]; kind: NeedKind } | null>(null);
+  const [mineFilter, setMineFilter] = useState<Tab>("all");
+  const [selected, setSelected] = useState<{ cards: CardDef[]; kind: Tab } | null>(null);
+  /* Registered tablet: the dashboard's services and this bed's real requests. */
+  const service = useServiceRequests();
+  const live = service.live;
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
+
+  /* ── Categories ── */
+  /* Two cases, chosen per hospital (demo: nurse-view switch).
+     Several per request: Request and Room care tick items, then Continue (N).
+     One per request: a tap on any item opens its popup straight away. A registered tablet follows the dashboard's
+     "several items" switch on each category instead. */
+  const onePerRequest = useSettingsPreview().psSingle && !live;
+  const isBurjeel = theme.id === "burjeel";
+  const nameOf = (c: CardDef) => c.label ?? t(c.key);
+  /* A dashboard name in the screen's language. The dashboard has English and
+     Arabic; Urdu is ours, for as long as the hospital keeps our English name. */
+  const say = (en: string, ar: string, key: string) =>
+    locale === "ar" ? ar || en : locale === "ur" && en === translateWithLocale(key, "en") ? t(key) : en || ar;
+  const TAB_ICON: Record<string, LucideIcon> = {
+    request: HandHelping, roomcare: Sparkles, support: HeartHandshake,
+    complaint: MessageSquareWarning, medical: Stethoscope, report: Wrench,
+  };
+  const TAB_ITEMS: [NeedKind, CardDef[]][] = [
+    ["request", REQUEST_ITEMS],
+    ["roomcare", ROOM_CARE_ITEMS],
+    ["support", SUPPORT_ITEMS],
+    ["complaint", COMPLAINT_ITEMS],
+    ["medical", MEDICAL_ITEMS],
+    ["report", isBurjeel ? [...BURJEEL_REPORT_EXTRA, ...REPORT_ITEMS] : REPORT_ITEMS],
+  ];
+  const tabs = useMemo<TabDef[]>(() => {
+    if (!service.menu) {
+      return TAB_ITEMS.filter(([key]) => !(isBurjeel ? BURJEEL_HIDDEN_TABS : BURJEEL_ONLY_TABS).includes(key)).map(([key, items]) => ({
+        key, Icon: TAB_ICON[key], label: t(`need.tab.${key}`), title: t(`need.title.${key}`), sub: t(`need.sub.${key}`),
+        alert: key === "report", multi: !onePerRequest && (key === "request" || key === "roomcare"), iconArt: key !== "request", items,
+      }));
+    }
+    return service.menu.categories.map((c) => {
+      const key = tabOfCategory(c.id), icon = dashboardIcon(c.icon_svg) ?? TAB_ICON[key] ?? HandHelping;
+      const label = say(c.name_en, c.name_ar, `need.tab.${key}`);
+      const ours = c.name_en === translateWithLocale(`need.tab.${key}`, "en");
+      return {
+        key, Icon: icon, label, title: ours ? t(`need.title.${key}`) : label, sub: say(c.subheading_en, c.subheading_ar, `need.sub.${key}`),
+        alert: c.tone === "alert", multi: c.allow_multiple, iconArt: c.card_style !== "image",
+        items: c.items.filter(forThisTablet).map((i) => ({
+          id: i.id, key: keyOfItem(i.id), emoji: "", Icon: dashboardIcon(i.icon_svg) ?? icon,
+          image: c.card_style === "image" ? photoOf(i.image) : undefined, label: say(i.name_en, i.name_ar, keyOfItem(i.id)),
+        })),
+      };
+    }).filter((c) => c.items.length > 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [service.menu, locale, isBurjeel, onePerRequest]);
+  const tabOf = (key: Tab) => tabs.find((tb) => tb.key === key);
+  const current = tabOf(tab) ?? tabs[0];
+  const isMultiTab = !!current?.multi;
 
   /* Items ticked in the grid but not yet sent.
    *
@@ -288,11 +398,6 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
    * — an interpreter and a barber are two visits, not one basket — and asking
    * for them together would tell the ward nothing useful about either. */
   const [picked, setPicked] = useState<CardDef[]>([]);
-  /* Two cases, chosen per hospital (demo: nurse-view switch).
-     Several per request: Request and Room care tick items, then Continue (N).
-     One per request: a tap on any item opens its popup straight away. */
-  const onePerRequest = useSettingsPreview().psSingle;
-  const isMultiTab = !onePerRequest && (tab === "request" || tab === "roomcare");
   const togglePick = (card: CardDef) =>
     setPicked((prev) => prev.some((c) => c.key === card.key)
       ? prev.filter((c) => c.key !== card.key)
@@ -341,10 +446,11 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
     };
   }, [success]);
 
-  const openSheet = (cards: CardDef[], kind: NeedKind) => {
+  const openSheet = (cards: CardDef[], kind: Tab) => {
     setSelected({ cards, kind });
     setNote("");
     setSelectedChip(null);
+    setSendError("");
   };
 
   const closeSheet = () => {
@@ -357,14 +463,46 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
      one and will not send until it has it. */
   /* Supplies and room care always show the basket layout — "N selected" plus
      a chip per item — so one item and five items look the same. */
-  const isBatchSheet = !onePerRequest && !!selected && (selected.kind === "request" || selected.kind === "roomcare");
+  const isBatchSheet = !!selected && !!tabOf(selected.kind)?.multi;
+  const isReportSheet = !!selected && !!tabOf(selected.kind)?.alert;
 
   const asksLanguage = !!selected && selected.cards.some((c) => c.key === INTERPRETER_KEY);
   const languageMissing = asksLanguage && !selectedChip;
 
+  const sent = (kind: Tab) => {
+    setSelected(null);
+    setPicked([]);
+    setNote("");
+    setSelectedChip(null);
+    setSuccess(tabOf(kind)?.alert ? "report" : "request");
+  };
+
+  /* To the server. "Thank you" only once it has it: until then the sheet stays
+     open with everything typed, and the same request can be sent again. Staff
+     read the chosen language or fault in English. */
+  const sendLive = async () => {
+    if (!selected || sending) return;
+    const { cards, kind } = selected;
+    const chip = (l: typeof locale) => !selectedChip ? ""
+      : asksLanguage ? translateWithLocale("need.support.interpreter.summary", l).replace("{0}", translateWithLocale(selectedChip, l))
+      : translateWithLocale(selectedChip, l);
+    const text = (l: typeof locale) => [chip(l), note.trim()].filter(Boolean).join(" \u00b7 ");
+    setSending(true);
+    setSendError("");
+    try {
+      await sendServiceRequest(cards.map((c) => c.id!), text("en"), text(locale));
+      sent(kind);
+    } catch (e) {
+      setSendError(t(/no longer available/i.test(String((e as Error)?.message)) ? "need.send.gone" : "need.send.failed"));
+    } finally {
+      setSending(false);
+    }
+  };
+
   const sendRequest = () => {
     if (!selected || selected.cards.length === 0) return;
     if (languageMissing) return;
+    if (live) { void sendLive(); return; }
     const at = Date.now();
     /* Everything ticked together is one order: one entry, one reference
        number, one status — the items keep the order the patient ticked them. */
@@ -374,7 +512,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
     ].filter(Boolean).join(" \u00b7 ");
     const entry: NeedRequest = {
       id: `${at}-${Math.random().toString(36).slice(2, 7)}`,
-      kind: selected.kind,
+      kind: selected.kind as NeedKind,
       itemKey: selected.cards[0].key,
       itemKeys: selected.cards.map((c) => c.key),
       emoji: selected.cards[0].emoji,
@@ -382,12 +520,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
       createdAt: at,
     };
     setRequests((prev) => [entry, ...prev]);
-    const kind = selected.kind;
-    setSelected(null);
-    setPicked([]);
-    setNote("");
-    setSelectedChip(null);
-    setSuccess(kind);
+    sent(selected.kind);
   };
 
   const backToMine = () => {
@@ -429,15 +562,29 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
     return t(`need.status.${status}`);
   };
 
-  const isBurjeel = theme.id === "burjeel";
-  const allGridItems =
-    tab === "report" ? (isBurjeel ? [...BURJEEL_REPORT_EXTRA, ...REPORT_ITEMS] : REPORT_ITEMS)
-      : tab === "roomcare" ? ROOM_CARE_ITEMS
-      : tab === "support" ? SUPPORT_ITEMS
-      : tab === "complaint" ? COMPLAINT_ITEMS
-      : tab === "medical" ? MEDICAL_ITEMS
-      : REQUEST_ITEMS;
-  const gridKind: NeedKind = tab;
+  const allGridItems = current?.items ?? [];
+  const gridKind = current?.key ?? tab;
+
+  /* ── My Requests: the bed's real ones, or the demo's own ── */
+  const STATUS_KEY: Record<string, string> = { Sent: "sent", Accepted: "accepted", "In Progress": "inProgress", Delivered: "delivered" };
+  const rows: { id: string; kind: Tab; names: string[]; note: string; createdAt: number; status: string; style: { fg: string; Icon: typeof Check }; ref?: string }[] = live
+    ? service.requests.map((r) => {
+      const kind = tabOfCategory(r.items[0]?.category_id ?? ""), done = r.step >= r.steps - 1;
+      const ar = service.menu?.workflow.find((w) => w.status === r.status)?.status_ar ?? "";
+      return {
+        id: r.id, kind, names: r.items.map((i) => say(i.name_en, i.name_ar, keyOfItem(i.id))), note: service.notes[r.id] ?? "", createdAt: Date.parse(r.created_at),
+        status: r.status === "Delivered" && tabOf(kind)?.alert ? t("need.status.fixed") : say(r.status, ar, `need.status.${STATUS_KEY[r.status]}`),
+        style: done ? STATUS_STYLE.delivered : r.step <= 0 ? STATUS_STYLE.sent : r.step === 1 ? STATUS_STYLE.preparing : { ...STATUS_STYLE.onway, Icon: Clock },
+      };
+    })
+    : requests.map((r) => {
+      const status = deriveStatus(r.createdAt, now);
+      return {
+        id: r.id, kind: r.kind, names: (r.itemKeys?.length ? r.itemKeys : [r.itemKey]).map((k) => t(k)), note: r.note, createdAt: r.createdAt,
+        status: statusLabel(r.kind, status), style: STATUS_STYLE[status], ref: refFor(r),
+      };
+    });
+  const shown = mineFilter === "all" ? rows : rows.filter((r) => r.kind === mineFilter);
 
   /* ── One vertical scrolling grid ──
      Every item of the tab is laid out at once and the patient scrolls up/down
@@ -447,7 +594,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
      It starts empty on every category, like the ticks. */
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
-  const gridItems = q ? allGridItems.filter((c) => t(c.key).toLowerCase().includes(q)) : allGridItems;
+  const gridItems = q ? allGridItems.filter((c) => nameOf(c).toLowerCase().includes(q)) : allGridItems;
   const gridScrollRef = useRef<HTMLDivElement>(null);
   const [scrollEdge, setScrollEdge] = useState({ top: true, bottom: true });
   const updateScrollEdge = useCallback(() => {
@@ -468,20 +615,8 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
     opened.current = true;
     requestAnimationFrame(updateScrollEdge);
   }, [tab, q, updateScrollEdge]);
-
-  const tabs: { key: Tab; Icon: typeof HandHelping; label: string; count?: number }[] = [
-    { key: "request", Icon: HandHelping, label: t("need.tab.request") },
-    { key: "roomcare", Icon: Sparkles, label: t("need.tab.roomcare") },
-    { key: "support", Icon: HeartHandshake, label: t("need.tab.support") },
-    { key: "complaint", Icon: MessageSquareWarning, label: t("need.tab.complaint") },
-    { key: "medical", Icon: Stethoscope, label: t("need.tab.medical") },
-    { key: "report", Icon: Wrench, label: t("need.tab.report") },
-  ].filter((tb) => isBurjeel
-    ? !BURJEEL_HIDDEN_TABS.includes(tb.key as Tab)
-    : !BURJEEL_ONLY_TABS.includes(tb.key as Tab)) as { key: Tab; Icon: typeof HandHelping; label: string; count?: number }[];
-
-  const titleKey = `need.title.${tab}`;
-  const subKey = `need.sub.${tab}`;
+  /* The dashboard changed the services on this page. */
+  useEffect(() => { requestAnimationFrame(updateScrollEdge); }, [gridItems.length, updateScrollEdge]);
 
   return (
     <div
@@ -617,9 +752,9 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
             }}
           >
             {tabs.map((tb) => {
-              const active = tab === tb.key;
+              const active = current === tb;
               const TIcon = tb.Icon;
-              const isReportTab = tb.key === "report";
+              const isReportTab = tb.alert;
               const activeBg = isReportTab ? theme.error : theme.primary;
               const restTone = isReportTab ? theme.errorOn : theme.primaryOn;
               return (
@@ -663,26 +798,6 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                   >
                     {tb.label}
                   </span>
-                  {tb.count !== undefined && tb.count > 0 && (
-                    <span
-                      style={{
-                        minWidth: 26,
-                        height: 26,
-                        padding: "0 8px",
-                        borderRadius: theme.radiusFull,
-                        backgroundColor: active ? "rgba(255,255,255,0.22)" : theme.primarySubtle,
-                        color: active ? theme.textInverse : theme.primaryOn,
-                        fontFamily,
-                        fontSize: TYPE_SCALE.sm,
-                        fontWeight: WEIGHT.bold,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {tb.count}
-                    </span>
-                  )}
                 </button>
               );
             })}
@@ -695,10 +810,10 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
             <div className={`ns-head shrink-0 mb-4 flex ${portrait ? "flex-col items-stretch gap-3" : "items-center gap-6"}`}>
               <div className="flex-1 min-w-0">
                 <h3 className="truncate" style={{ ...TEXT_STYLE.pageTitle, fontFamily, color: theme.textHeading }}>
-                  {t(titleKey)}
+                  {current?.title}
                 </h3>
                 <p style={{ ...TEXT_STYLE.body, fontFamily, color: theme.textMuted, marginTop: 4 }}>
-                  {t(subKey)}
+                  {current?.sub}
                 </p>
               </div>
               <SearchField value={query} onChange={setQuery} placeholder={t("need.search")} clearLabel={t("tv.clearSearch")} />
@@ -714,7 +829,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                     style={{ touchAction: "pan-y", overscrollBehavior: "contain", paddingBottom: 8 }}
                   >
                     <div
-                      key={`grid-${tab}`}
+                      key={`grid-${current?.key}`}
                       className="grid w-full"
                       style={{
                         /* One frame for every tab: 4 per row, 245 tall — the
@@ -730,8 +845,8 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                     >
                     {gridItems.map((card) => {
                       const CardIcon = card.Icon;
-                      const isCompactCard = tab !== "request";
-                      const isReport = tab === "report";
+                      const isCompactCard = !!current?.iconArt;
+                      const isReport = !!current?.alert;
                       const isPicked = picked.some((c) => c.key === card.key);
                       const isCardSelected = isMultiTab
                         ? isPicked
@@ -791,7 +906,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                               >
                                 <img
                                   src={card.image}
-                                  alt={t(card.key)}
+                                  alt={nameOf(card)}
                                   loading="lazy"
                                   draggable={false}
                                   style={{
@@ -814,7 +929,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                                     display: "block",
                                   }}
                                 >
-                                  {t(card.key)}
+                                  {nameOf(card)}
                                 </span>
                               </div>
                             </>
@@ -854,7 +969,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                                     display: "block",
                                   }}
                                 >
-                                  {t(card.key)}
+                                  {nameOf(card)}
                                 </span>
                               </div>
                             </>
@@ -883,7 +998,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                                     display: "block",
                                   }}
                                 >
-                                  {t(card.key)}
+                                  {nameOf(card)}
                                 </span>
                               </div>
                             </>
@@ -1014,16 +1129,16 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
              then Cancel and Send. */
           <DialogFrame size="content" zIndex={60} onClose={closeSheet}>
             <DialogTitleBar
-              title={selected.cards.length > 1 ? t("need.multi.selected", String(selected.cards.length)) : t(selected.cards[0].key)}
+              title={selected.cards.length > 1 ? t("need.multi.selected", String(selected.cards.length)) : nameOf(selected.cards[0])}
               onClose={closeSheet}
               /* The tab's icon, not the item's: items are photos from the
                  server, unreadable at tile size; the title and the chip
                  already name the item. */
-              icon={tabs.find((tb) => tb.key === selected.kind)?.Icon ?? HandHelping}
-              tone={selected.kind === "report" ? "danger" : "brand"}
+              icon={tabOf(selected.kind)?.Icon ?? HandHelping}
+              tone={isReportSheet ? "danger" : "brand"}
             />
             <DialogText style={{ marginTop: "8px", marginBottom: "20px" }}>
-              {selected.kind === "report" ? t("need.report.whatIssue") : selected.kind === "complaint" ? t("need.complaint.whatHappened") : t("need.notes.title")}
+              {isReportSheet ? t("need.report.whatIssue") : selected.kind === "complaint" ? t("need.complaint.whatHappened") : t("need.notes.title")}
             </DialogText>
 
               {/* What is about to be sent — a last look before it goes, and a
@@ -1049,7 +1164,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                       }}
                     >
                       <span style={{ ...TEXT_STYLE.buttonSm, fontFamily, color: theme.primaryOn }}>
-                        {t(card.key)}
+                        {nameOf(card)}
                       </span>
                       <X size={15} color={theme.primaryOn} strokeWidth={2.6} />
                     </button>
@@ -1058,7 +1173,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
               )}
 
               {/* Issue-type chip selector (report only) */}
-              {selected.kind === "report" && ISSUE_CHIPS[selected.cards[0].key] && (
+              {isReportSheet && ISSUE_CHIPS[selected.cards[0].key] && (
                 <div className="flex flex-wrap gap-2 mb-4">
                   {ISSUE_CHIPS[selected.cards[0].key].map((chipKey) => {
                     const isActive = selectedChip === chipKey;
@@ -1127,7 +1242,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
               )}
 
               {/* Details label */}
-              {selected.kind === "report" && (
+              {isReportSheet && (
                 <p style={{ ...TEXT_STYLE.body, fontFamily, color: theme.textMuted, marginBottom: 8 }}>
                   {t("need.report.addDetails")}
                 </p>
@@ -1139,8 +1254,9 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                 onChange={(e) => setNote(e.target.value)}
                 /* "Describe the issue" is the wording for a fault report; a
                    supplies request is not an issue. */
-                placeholder={t(selected.kind === "report" || selected.kind === "complaint" ? "need.notes.placeholder" : "need.notes.placeholderRequest")}
+                placeholder={t(isReportSheet || selected.kind === "complaint" ? "need.notes.placeholder" : "need.notes.placeholderRequest")}
                 rows={3}
+                maxLength={800}
                 dir={isRTL ? "rtl" : "ltr"}
                 style={{
                   resize: "none",
@@ -1161,13 +1277,19 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                 </p>
               )}
 
+              {sendError && (
+                <p role="alert" style={{ ...TEXT_STYLE.body, fontFamily, color: theme.errorOn, fontWeight: WEIGHT.semibold, marginTop: 14 }}>
+                  {sendError}
+                </p>
+              )}
+
               <DialogActions>
                 <DialogButton kind="secondary" label={t("need.cancel")} onClick={closeSheet} />
                 <DialogButton
-                  kind={selected.kind === "report" ? "danger" : "primary"}
-                  label={selected.kind === "report" ? t("need.report.submit") : t("need.send")}
+                  kind={isReportSheet ? "danger" : "primary"}
+                  label={sending ? t("need.sending") : isReportSheet ? t("need.report.submit") : t("need.send")}
                   onClick={sendRequest}
-                  disabled={languageMissing}
+                  disabled={languageMissing || sending}
                 />
               </DialogActions>
           </DialogFrame>
@@ -1218,18 +1340,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
               </div>
               {/* Category tabs + total — fixed above the list; only the list scrolls */}
               {(() => {
-                const filters: { key: "all" | NeedRequest["kind"]; label: string }[] = [
-                  { key: "all", label: t("need.mine.all") },
-                  { key: "request", label: t("need.tab.request") },
-                  { key: "roomcare", label: t("need.tab.roomcare") },
-                  ...(isBurjeel ? [] : [{ key: "support" as const, label: t("need.tab.support") }]),
-                  ...(isBurjeel ? [
-                    { key: "complaint" as const, label: t("need.tab.complaint") },
-                    { key: "medical" as const, label: t("need.tab.medical") },
-                  ] : []),
-                  { key: "report", label: t("need.tab.report") },
-                ];
-                const shown = mineFilter === "all" ? requests : requests.filter((r) => r.kind === mineFilter);
+                const filters: { key: Tab; label: string }[] = [{ key: "all", label: t("need.mine.all") }, ...tabs];
                 return (
                   /* Phones: the filters scroll sideways in one row, the
                      total under them. */
@@ -1240,7 +1351,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                     >
                       {filters.map((f) => {
                         const active = mineFilter === f.key;
-                        const count = f.key === "all" ? requests.length : requests.filter((r) => r.kind === f.key).length;
+                        const count = f.key === "all" ? rows.length : rows.filter((r) => r.kind === f.key).length;
                         return (
                           <button
                             key={f.key}
@@ -1282,7 +1393,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
               })()}
               {/* Overlay content */}
               <div className={`flex-1 min-h-0 overflow-y-auto pt-2 flex flex-col ${compact ? "px-4 pb-4" : "px-8 pb-6"}`}>
-                {(mineFilter === "all" ? requests : requests.filter((r) => r.kind === mineFilter)).length === 0 ? (
+                {shown.length === 0 ? (
                   /* flex-1: centred in the space under the tabs, not pinned to the top */
                   <div className="flex-1 flex flex-col items-center justify-center text-center gap-4 min-h-[300px]">
                     <div
@@ -1296,17 +1407,17 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                       <Inbox size={44} color={theme.primaryOn} strokeWidth={1.8} />
                     </div>
                     <p style={{ ...TEXT_STYLE.sectionTitle, fontFamily, color: theme.textHeading }}>
-                      {mineFilter === "report" ? t("need.empty.reportTitle") : t("need.empty.title")}
+                      {tabOf(mineFilter)?.alert ? t("need.empty.reportTitle") : t("need.empty.title")}
                     </p>
                     {/* The category's own subheading, and the button goes
                         straight to it. */}
                     <p style={{ ...TEXT_STYLE.body, fontFamily, color: theme.textMuted, maxWidth: 560 }}>
-                      {mineFilter === "all" ? t("need.header.subtitle") : t(`need.sub.${mineFilter}`)}
+                      {tabOf(mineFilter)?.sub ?? t("need.header.subtitle")}
                     </p>
                     <button
                       onClick={() => {
                         setShowRequestsOverlay(false);
-                        setTab(mineFilter === "all" ? "request" : mineFilter);
+                        setTab((tabOf(mineFilter) ?? tabs[0])?.key ?? "request");
                       }}
                       className="flex items-center gap-[10px] cursor-pointer active:scale-95 transition-transform"
                       style={{
@@ -1321,29 +1432,21 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                       }}
                     >
                       <span style={{ ...TEXT_STYLE.button, fontWeight: WEIGHT.semibold, fontFamily, color: theme.primaryOn }}>
-                        {t("need.empty.goTo", t(`need.tab.${mineFilter === "all" ? "request" : mineFilter}`))}
+                        {t("need.empty.goTo", (tabOf(mineFilter) ?? tabs[0])?.label ?? "")}
                       </span>
                       <ChevronRight size={22} color={theme.primaryOn} strokeWidth={2.5} style={isRTL ? { transform: "scaleX(-1)" } : undefined} />
                     </button>
                   </div>
                 ) : (
                   <div className="flex flex-col gap-4">
-                    {(mineFilter === "all" ? requests : requests.filter((r) => r.kind === mineFilter)).map((r) => {
-                      const status = deriveStatus(r.createdAt, now);
-                      const st = STATUS_STYLE[status];
+                    {shown.map((r) => {
+                      const st = r.style;
                       const StatusIcon = st.Icon;
-                      const isComplaint = r.kind === "report" || r.kind === "complaint";
+                      const isComplaint = !!tabOf(r.kind)?.alert || r.kind === "complaint";
                       const typeColor = isComplaint ? theme.accent : theme.primary;
-                      const orderKeys = r.itemKeys && r.itemKeys.length > 0 ? r.itemKeys : [r.itemKey];
                       /* Each row wears its category's icon — the same glyph as
                          the tab it was sent from. */
-                      const RowIcon =
-                        r.kind === "report" ? Wrench
-                          : r.kind === "roomcare" ? Sparkles
-                          : r.kind === "support" ? HeartHandshake
-                          : r.kind === "complaint" ? MessageSquareWarning
-                          : r.kind === "medical" ? Stethoscope
-                          : HandHelping;
+                      const RowIcon = tabOf(r.kind)?.Icon ?? HandHelping;
                       /* Status pill — at the row's end; on phones under the
                          row's text, where there is width for it. */
                       const statusPill = (
@@ -1367,7 +1470,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                                 lineHeight: 1,
                               }}
                             >
-                              {statusLabel(r.kind, status)}
+                              {r.status}
                             </span>
                           </div>
                       );
@@ -1411,7 +1514,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                               {isComplaint ? t("need.type.complaint") : t("need.type.request")}
                             </span>
                             <p style={{ ...TEXT_STYLE.cardTitle, fontFamily, color: theme.textHeading }}>
-                              {orderKeys.map((k) => t(k)).join(", ")}
+                              {r.names.join(", ")}
                             </p>
                             {r.note ? (
                               <p
@@ -1427,7 +1530,7 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                                 {t("need.requestedOn")} {formatDateTime(r.createdAt)}
                               </span>
                             </div>
-                            <span
+                            {r.ref && <span
                               style={{
                                 display: "block",
                                 marginTop: 4,
@@ -1438,8 +1541,8 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
                                 letterSpacing: "0.2px",
                               }}
                             >
-                              {t("need.ref", refFor(r))}
-                            </span>
+                              {t("need.ref", r.ref)}
+                            </span>}
                             {compact && statusPill}
                           </div>
                           {!compact && statusPill}

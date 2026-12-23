@@ -45,7 +45,7 @@ function serial(): string {
 
 export const deviceSerial = serial;
 
-async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   if (!URL_ || !KEY) throw new Error("Server not configured");
   const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
     method: "POST",
@@ -240,20 +240,26 @@ async function heartbeat() {
 }
 
 // ── Sync requests from the dashboard ─────────────────────────────────────────
+/** Fired when the site's service requests or services changed (detail: what changed), and on every (re)connection (no detail). */
+export const REQUESTS_EVENT = "careinn-requests-changed";
 let ws: WebSocket | null = null;
 function listen() {
   const site = getLinkedSite();
   if (!site || !URL_ || !KEY || ws) return;
-  const topic = `realtime:careinn-usage:${site}`;
+  const topic = `realtime:careinn-usage:${site}`, requests = `realtime:careinn-requests:${site}`;
   ws = new WebSocket(`${URL_.replace(/^http/, "ws")}/realtime/v1/websocket?apikey=${encodeURIComponent(KEY)}&vsn=1.0.0`);
   let beat: number | undefined;
   ws.onopen = () => {
-    ws?.send(JSON.stringify({ topic, event: "phx_join", ref: "1", join_ref: "1", payload: { config: { broadcast: { self: false }, private: false }, access_token: KEY } }));
+    [topic, requests].forEach((t, i) => ws?.send(JSON.stringify({ topic: t, event: "phx_join", ref: `${i + 1}`, join_ref: `${i + 1}`, payload: { config: { broadcast: { self: false }, private: false }, access_token: KEY } })));
     beat = window.setInterval(() => ws?.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: "hb" })), 25_000);
   };
   ws.onmessage = (e) => {
     try {
       const m = JSON.parse(e.data);
+      if (m.topic === requests) {
+        if (m.event === "broadcast" || (m.event === "phx_reply" && m.ref === "2")) window.dispatchEvent(new CustomEvent(REQUESTS_EVENT, { detail: m.payload?.payload }));
+        return;
+      }
       const target = m.payload?.payload?.serial as string | undefined;
       if (m.event === "broadcast" && m.payload?.event === "sync" && (!target || target === serial())) void syncUsage();
     } catch { /* ignore */ }

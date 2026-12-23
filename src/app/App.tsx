@@ -108,6 +108,7 @@ import { matchBinding } from "./lib/handsetConfig";
 import { CanvasSizeProvider, canvasSize } from "./lib/canvasSize";
 import { sip, iptv, _getIptvChannels, _getIptvPlayingId, isAndroidApp, IptvChannel } from "./utils/androidBridge";
 import { startTabletLink, openSpan, setStandby, setPatient, markFirstLogin } from "./lib/tabletLink";
+import { startServiceRequests, setServicePatient } from "./lib/serviceRequests";
 import { usePatientInfo } from "./lib/usePatientInfo";
 
 
@@ -396,6 +397,7 @@ function BedsideScreen() {
             const p = result.patient;
             const newAdmitRef = result.location.admit_data || "";
             const newMrn = (p.mrn || result.location.patient_id || "").trim();
+            setServicePatient(newMrn, p.room, p.bed);
 
             // Current admission reference — the onboarding wizard binds
             // its completion record to this value
@@ -443,6 +445,7 @@ function BedsideScreen() {
             nurseActions.setHisConnected(true, !!result.isFallback);
             setConnectionError(false);
           } else {
+            setServicePatient("");
             nurseActions.setHisConnected(false);
             setConnectionError(true);
           }
@@ -907,7 +910,7 @@ function BedsideScreen() {
       if (name && !usageOpen.current[slot]) usageOpen.current[slot] = { name, close: openSpan("module", name) };
     });
   }, [screenKey]);
-  useEffect(() => { startTabletLink(); }, []);
+  useEffect(() => { startTabletLink(); startServiceRequests(); }, []);
   useEffect(() => { setStandby(showTasbih); }, [showTasbih]);
   const usagePatient = usePatientInfo();
   useEffect(() => {
