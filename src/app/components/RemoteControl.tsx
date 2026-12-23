@@ -87,11 +87,13 @@ export function RemoteControl() {
   }, [s.pairUrl]);
 
   const [now, setNow] = useState(() => Date.now());
+  const counting = pairing || !!s.backUntil;
   useEffect(() => {
-    if (!pairing) return;
+    if (!counting) return;
+    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [pairing]);
+  }, [counting]);
 
   const [notice, setNotice] = useState("");
   useEffect(() => {
@@ -190,6 +192,7 @@ export function RemoteControl() {
           <Smartphone size={18} color={theme.primary} />
           <span style={{ fontSize: "15px", fontWeight: 600 }}>
             {t(s.phase === "connected" ? "remote.chip.connected" : "remote.chip.reconnecting")}
+            {s.backUntil && <span style={{ marginInlineStart: "8px", fontVariantNumeric: "tabular-nums" }}>{Math.max(0, Math.ceil((s.backUntil - now) / 1000))}</span>}
           </span>
           <button
             onClick={() => stopRemote("cancelled")}

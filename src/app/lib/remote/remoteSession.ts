@@ -1,11 +1,12 @@
 /**
  * One phone-remote session at a time, owned by the terminal.
  *
- * Lifecycle: off → starting → waiting (QR on screen) → connected. A phone
- * that drops (screen lock, network) can come back while the session lives;
- * the session ends on its own after 2 minutes without a scan, 10 minutes
- * without input, or 2 hours in total, and the app ends it on sign-out or a
- * new admission (see RemoteControl).
+ * Lifecycle: off → starting → waiting (QR on screen) → connected. When the
+ * connection drops, on either side, the same phone has 30 seconds to come
+ * back by itself; after that the code has to be scanned again. The session
+ * also ends after 2 minutes without a scan, 10 minutes without input, or
+ * 2 hours in total, and the app ends it on sign-out or a new admission (see
+ * RemoteControl).
  *
  * Two ways to run it, same pairing and phone page either way:
  *  - native: the Android kiosk app (NFCDemo 1.2.30+, accessibility service
@@ -14,9 +15,10 @@
  *    front. This page only shows the QR and the chip, and answers the
  *    app's questions about itself through window.__careinnRemote.
  *  - page: everywhere else, this page connects to the relay and replays
- *    the phone's input on itself.
+ *    the phone's input on itself. The connection is public/phone-link.js,
+ *    the same file the phone's page loads (and the CareInn TV uses).
  */
-import { keyFor, newSecret, roomIdFor, seal, unseal } from "./remoteCrypto";
+import { newSecret } from "./remoteCrypto";
 import {
   adoptFocusedField, blockedAt, longPress, moveBy, noteActivity, onFieldLeft,
   pressEnter, resetRemoteInput, scrollBy, setText, tap,
@@ -28,8 +30,8 @@ export const DEFAULT_RELAY_URL = "wss://careinn-remote.abalfaqih.workers.dev";
 const RELAY_URL: string = (import.meta.env.VITE_REMOTE_RELAY_URL as string | undefined) || DEFAULT_RELAY_URL;
 
 const PAIR_TIMEOUT_MS = 2 * 60 * 1000;
-const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
-const MAX_SESSION_MS = 2 * 60 * 60 * 1000;
+/** To come back after losing the connection (page mode: phone-link.js has the same). */
+const BACK_MS = 30 * 1000;
 
 export type RemotePhase = "off" | "starting" | "waiting" | "connected";
 export type RemoteEndReason = "cancelled" | "code-expired" | "expired" | "idle" | "ended" | "unreachable" | "lost" | "signed-out";
@@ -41,6 +43,8 @@ export interface RemoteState {
   pairExpiresAt?: number;
   /** A phone has paired during this session (so "waiting" means it dropped). */
   phoneSeen: boolean;
+  /** Until when that phone can come back by itself. */
+  backUntil?: number;
   /** The Android app runs the session (and draws the pointer). */
   native?: boolean;
   /** Why the last session ended, until the next one starts. */
@@ -53,19 +57,34 @@ type PhoneMessage =
   | { t: "long" }
   | { t: "scroll"; x?: number; y: number }
   | { t: "text"; v: string }
-  | { t: "enter" }
-  | { t: "bye" };
+  | { t: "enter" };
 
 let state: RemoteState = { phase: "off", phoneSeen: false };
 const listeners = new Set<(s: RemoteState) => void>();
 
-let ws: WebSocket | null = null;
-let key: CryptoKey | null = null;
-let inbound: Promise<void> = Promise.resolve();
-let outbound: Promise<void> = Promise.resolve();
-const timers: Record<"pair" | "idle" | "max", ReturnType<typeof setTimeout> | undefined> = {
-  pair: undefined, idle: undefined, max: undefined,
-};
+/** public/phone-link.js */
+interface LinkState {
+  phase: "off" | "starting" | "waiting" | "connected" | "lost";
+  url: string;
+  /** Seconds the phone still has to come back. */
+  left: number;
+  reason: string;
+}
+interface Link {
+  start(): void;
+  stop(reason: string): void;
+  send(message: unknown): void;
+}
+interface LinkModule {
+  host(options: {
+    page: string; base: string; relay?: string;
+    query(): string; change(s: LinkState): void; joined(again: boolean): void; message(m: PhoneMessage): void;
+  }): Link;
+}
+
+let link: Link | null = null;
+let linkModule: Promise<LinkModule> | null = null;
+let nativeBack: ReturnType<typeof setTimeout> | undefined;
 
 function update(next: Partial<RemoteState>) {
   state = { ...state, ...next };
@@ -83,17 +102,19 @@ export function subscribeRemote(fn: (s: RemoteState) => void): () => void {
 
 // ── Page mode ──
 
-function send(message: unknown) {
-  outbound = outbound.then(async () => {
-    const sock = ws;
-    if (!sock || sock.readyState !== WebSocket.OPEN || !key) return;
-    sock.send(await seal(key, message));
+function loadLink(): Promise<LinkModule> {
+  linkModule ??= new Promise<LinkModule>((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = "/phone-link.js";
+    el.onload = () => resolve((window as unknown as { CAREINN_LINK: LinkModule }).CAREINN_LINK);
+    el.onerror = () => { linkModule = null; el.remove(); reject(new Error("phone-link.js did not load")); };
+    document.head.append(el);
   });
+  return linkModule;
 }
 
-function bumpIdle() {
-  clearTimeout(timers.idle);
-  timers.idle = setTimeout(() => stopRemote("idle"), IDLE_TIMEOUT_MS);
+function send(message: unknown) {
+  link?.send(message);
 }
 
 function report(outcome: TapOutcome) {
@@ -102,7 +123,6 @@ function report(outcome: TapOutcome) {
 }
 
 function handle(m: PhoneMessage) {
-  bumpIdle();
   switch (m.t) {
     case "m": if (Number.isFinite(m.x) && Number.isFinite(m.y)) moveBy(m.x, m.y); break;
     case "tap": report(tap()); break;
@@ -110,52 +130,34 @@ function handle(m: PhoneMessage) {
     case "scroll": if (Number.isFinite(m.y)) report(scrollBy(Number.isFinite(m.x) ? Number(m.x) : 0, m.y)); break;
     case "text": setText(String(m.v ?? "").slice(0, 500)); break;
     case "enter": pressEnter(); break;
-    case "bye": stopRemote("ended"); break;
   }
 }
 
-function onRelayMessage(raw: string) {
-  // Plain JSON comes from the relay itself; everything else is sealed.
-  if (raw.startsWith("{")) {
-    let m: { t?: string; on?: boolean };
-    try { m = JSON.parse(raw); } catch { return; }
-    if (m.t === "peer" && m.on) {
-      clearTimeout(timers.pair);
-      update({ phase: "connected", phoneSeen: true });
-      bumpIdle();
-    } else if (m.t === "peer") {
-      update({ phase: "waiting" });
-    } else if (m.t === "end") {
-      stopRemote("expired");
-    }
-    return;
-  }
-  const k = key;
-  if (!k) return;
-  // In order: a tap must land where the moves before it put the pointer.
-  inbound = inbound.then(async () => {
-    const m = await unseal<PhoneMessage>(k, raw);
-    // The page path has no direct link; the phone keeps to the relay.
-    if (m && key === k && typeof m === "object" && typeof m.t === "string" && m.t !== ("rtc" as string)) handle(m);
+/** Why the shared link ended, in this file's words. */
+const LINK_ENDS: Record<string, RemoteEndReason> = {
+  gone: "lost", other: "lost", unavailable: "unreachable",
+};
+
+function startPage(module: LinkModule, opts: { locale: string; color: string }) {
+  const mine = module.host({
+    page: "remote.html",
+    base: window.location.origin,
+    relay: RELAY_URL === DEFAULT_RELAY_URL ? undefined : RELAY_URL,
+    // v=2: the phone's page uses the shared link too. Without it (the Android app's own session) it speaks as before.
+    query: () => `&v=2&l=${opts.locale}&c=${opts.color.replace("#", "")}`,
+    change: (l) => {
+      if (link !== mine) return;
+      if (l.phase === "off") finish(LINK_ENDS[l.reason] ?? (l.reason as RemoteEndReason));
+      else if (l.phase === "waiting") update({ phase: "waiting", pairUrl: l.url, pairExpiresAt: Date.now() + PAIR_TIMEOUT_MS });
+      else if (l.phase === "connected") update({ phase: "connected", phoneSeen: true, backUntil: undefined });
+      else if (l.phase === "lost" && !state.backUntil) update({ phase: "waiting", backUntil: Date.now() + l.left * 1000 });
+    },
+    joined: () => {},
+    message: handle,
   });
-}
-
-function startPage(room: string, k: CryptoKey, pairUrl: string) {
-  const sock = new WebSocket(`${RELAY_URL}/ws?room=${room}&role=terminal`);
-  ws = sock;
-  key = k;
+  link = mine;
   onFieldLeft(() => send({ t: "blur" }));
-
-  sock.onopen = () => {
-    if (ws !== sock) return;
-    update({ phase: "waiting", pairUrl, pairExpiresAt: Date.now() + PAIR_TIMEOUT_MS });
-    timers.pair = setTimeout(() => stopRemote("code-expired"), PAIR_TIMEOUT_MS);
-    timers.max = setTimeout(() => stopRemote("expired"), MAX_SESSION_MS);
-  };
-  sock.onmessage = (e) => { if (ws === sock) onRelayMessage(String(e.data)); };
-  sock.onclose = () => {
-    if (ws === sock) stopRemote(getRemoteState().phase === "starting" ? "unreachable" : "lost");
-  };
+  mine.start();
 }
 
 // ── Native mode ──
@@ -169,10 +171,20 @@ function onNativeEvent(e: Event) {
   if (d.phase === "off") {
     finish(d.reason ?? "lost");
   } else if (d.phase === "waiting") {
-    update(state.phoneSeen ? { phase: "waiting" } : { phase: "waiting", pairExpiresAt: Date.now() + PAIR_TIMEOUT_MS });
+    if (state.phoneSeen) awaitNativePhone();
+    else update({ phase: "waiting", pairExpiresAt: Date.now() + PAIR_TIMEOUT_MS });
   } else if (d.phase === "connected") {
-    update({ phase: "connected", phoneSeen: true });
+    clearTimeout(nativeBack);
+    update({ phase: "connected", phoneSeen: true, backUntil: undefined });
   }
+}
+
+/** The app keeps its session open for the phone; the 30 seconds are kept here. */
+function awaitNativePhone() {
+  if (state.backUntil) return;
+  update({ phase: "waiting", backUntil: Date.now() + BACK_MS });
+  clearTimeout(nativeBack);
+  nativeBack = setTimeout(() => stopRemote("lost"), BACK_MS);
 }
 
 /** What the Android app asks of this page while it runs the session. */
@@ -206,17 +218,21 @@ export function rejoinNativeSession(): void {
   try { phase = nativeRemote()?.currentPhase?.() ?? "off"; } catch { phase = "off"; }
   if (phase !== "waiting" && phase !== "connected") return;
   attachNative();
-  update({ phase, native: true, phoneSeen: true, endReason: undefined });
+  update({ phase: "connected", native: true, phoneSeen: true, backUntil: undefined, endReason: undefined });
+  if (phase === "waiting") awaitNativePhone();
 }
 
-function startNative(secret: string, pairUrl: string): boolean {
+function startNative(opts: { locale: string; color: string }): boolean {
   const n = nativeRemote();
   if (!n || typeof n.startSession !== "function") return false;
+  const secret = newSecret();
   let ok = false;
   try { ok = n.startSession(secret, RELAY_URL); } catch { ok = false; }
   if (!ok) return false;
+  const fragment = new URLSearchParams({ s: secret, l: opts.locale, c: opts.color.replace("#", "") });
+  if (RELAY_URL !== DEFAULT_RELAY_URL) fragment.set("relay", RELAY_URL);
   attachNative();
-  update({ native: true, pairUrl });
+  update({ native: true, pairUrl: `${window.location.origin}/remote.html#${fragment.toString()}` });
   return true;
 }
 
@@ -224,18 +240,12 @@ function startNative(secret: string, pairUrl: string): boolean {
 
 export async function startRemote(opts: { locale: string; color: string }): Promise<void> {
   if (state.phase !== "off") return;
-  update({ phase: "starting", phoneSeen: false, native: false, endReason: undefined, pairUrl: undefined });
+  update({ phase: "starting", phoneSeen: false, backUntil: undefined, native: false, endReason: undefined, pairUrl: undefined });
   try {
-    const secret = newSecret();
-    const room = await roomIdFor(secret);
-    const k = await keyFor(secret);
-    if (getRemoteState().phase !== "starting") return; // cancelled meanwhile
-
-    const fragment = new URLSearchParams({ s: secret, l: opts.locale, c: opts.color.replace("#", "") });
-    if (RELAY_URL !== DEFAULT_RELAY_URL) fragment.set("relay", RELAY_URL);
-    const pairUrl = `${window.location.origin}/remote.html#${fragment.toString()}`;
-
-    if (!startNative(secret, pairUrl)) startPage(room, k, pairUrl);
+    if (startNative(opts)) return;
+    const module = await loadLink();
+    if (getRemoteState().phase !== "starting" || link) return; // cancelled meanwhile
+    startPage(module, opts);
   } catch {
     stopRemote("unreachable");
   }
@@ -243,17 +253,14 @@ export async function startRemote(opts: { locale: string; color: string }): Prom
 
 function finish(reason: RemoteEndReason) {
   if (state.phase === "off") return;
-  const sock = ws;
-  ws = null;
-  key = null;
-  clearTimeout(timers.pair);
-  clearTimeout(timers.idle);
-  clearTimeout(timers.max);
+  const mine = link;
+  link = null;
+  clearTimeout(nativeBack);
   onFieldLeft(null);
   resetRemoteInput();
   window.removeEventListener("careinn-remote-native", onNativeEvent);
-  try { sock?.close(1000, reason); } catch { /* already closed */ }
-  update({ phase: "off", phoneSeen: false, native: false, pairUrl: undefined, pairExpiresAt: undefined, endReason: reason });
+  mine?.stop(reason);
+  update({ phase: "off", phoneSeen: false, backUntil: undefined, native: false, pairUrl: undefined, pairExpiresAt: undefined, endReason: reason });
 }
 
 export function stopRemote(reason: RemoteEndReason = "cancelled"): void {

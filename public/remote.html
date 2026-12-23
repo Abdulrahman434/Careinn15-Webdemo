@@ -145,6 +145,7 @@
   <button id="shareClose"></button>
 </div>
 <div id="over"><h1 id="overTitle"></h1><p id="overText"></p></div>
+<script src="/phone-link.js"></script>
 <script>
 (() => {
   "use strict";
@@ -157,6 +158,7 @@
       endedTitle: "Disconnected", endedText: "You can close this page. To connect again, open Settings on the screen.",
       expiredTitle: "Session ended", expiredText: "To connect again, open Settings on the screen and scan the new code.",
       noRoomTitle: "Code not active", noRoomText: "This code has expired or was cancelled. Open Settings on the screen to get a new one.",
+      goneTitle: "Connection lost", goneText: "The screen waits 30 seconds for your phone. To connect again, open Settings on the screen and scan the new code.",
       busyTitle: "Already connected", busyText: "Another phone is already controlling this screen.",
       badTitle: "Invalid code", badText: "Please scan the code shown on the screen again." },
     ar: { connecting: "جارٍ الاتصال…", connected: "متصل بالشاشة", reconnecting: "جارٍ إعادة الاتصال…",
@@ -166,6 +168,7 @@
       endedTitle: "تم قطع الاتصال", endedText: "يمكنك إغلاق هذه الصفحة. للاتصال مجدداً افتح الإعدادات على الشاشة.",
       expiredTitle: "انتهت الجلسة", expiredText: "للاتصال مجدداً افتح الإعدادات على الشاشة وامسح الرمز الجديد.",
       noRoomTitle: "الرمز غير فعّال", noRoomText: "انتهت صلاحية هذا الرمز أو أُلغي. افتح الإعدادات على الشاشة للحصول على رمز جديد.",
+      goneTitle: "انقطع الاتصال", goneText: "تنتظر الشاشة جوالك 30 ثانية. للاتصال مجدداً افتح الإعدادات على الشاشة وامسح الرمز الجديد.",
       busyTitle: "متصل بالفعل", busyText: "هناك جوال آخر يتحكم بهذه الشاشة.",
       badTitle: "رمز غير صالح", badText: "يرجى مسح الرمز الظاهر على الشاشة مجدداً." },
     ur: { connecting: "منسلک ہو رہا ہے…", connected: "آپ کی اسکرین سے منسلک", reconnecting: "دوبارہ منسلک ہو رہا ہے…",
@@ -175,15 +178,20 @@
       endedTitle: "منقطع ہو گیا", endedText: "آپ یہ صفحہ بند کر سکتے ہیں۔ دوبارہ منسلک ہونے کے لیے اسکرین پر سیٹنگز کھولیں۔",
       expiredTitle: "سیشن ختم", expiredText: "دوبارہ منسلک ہونے کے لیے اسکرین پر سیٹنگز کھولیں اور نیا کوڈ اسکین کریں۔",
       noRoomTitle: "کوڈ فعال نہیں", noRoomText: "اس کوڈ کی میعاد ختم ہو گئی یا منسوخ ہو گیا۔ نیا کوڈ لینے کے لیے اسکرین پر سیٹنگز کھولیں۔",
+      goneTitle: "کنکشن ٹوٹ گیا", goneText: "اسکرین آپ کے فون کا 30 سیکنڈ انتظار کرتی ہے۔ دوبارہ منسلک ہونے کے لیے اسکرین پر سیٹنگز کھولیں اور نیا کوڈ اسکین کریں۔",
       busyTitle: "پہلے سے منسلک", busyText: "ایک اور فون پہلے ہی اس اسکرین کو کنٹرول کر رہا ہے۔",
       badTitle: "غلط کوڈ", badText: "براہ کرم اسکرین پر دکھایا گیا کوڈ دوبارہ اسکین کریں۔" },
   };
 
   const params = new URLSearchParams(location.hash.slice(1));
   const secret = params.get("s") || "";
-  const lang = T[params.get("l")] ? params.get("l") : "en";
+  // A session the screen's page runs (v=2) goes through the shared link, phone-link.js, which also finds its way back
+  // after a reload of this page. One the Android app runs speaks to the relay from here, as the app does.
+  const link = params.get("v") === "2" || !secret ? CAREINN_LINK.phone("careinn-remote") : null;
+  const code = link ? { l: link.l, c: link.c } : { l: params.get("l"), c: params.get("c") };
+  const lang = T[code.l] ? code.l : "en";
   const tr = T[lang];
-  const color = params.get("c") || "";
+  const color = code.c || "";
   const relay = params.get("relay") || "wss://careinn-remote.abalfaqih.workers.dev";
   // Keep the secret out of history and anything the page might share.
   history.replaceState(null, "", location.pathname);
@@ -232,7 +240,7 @@
     $("status").textContent = text;
   }
 
-  if (!/^[A-Za-z0-9_-]{40,}$/.test(secret) || !window.crypto || !crypto.subtle) { over("bad"); return; }
+  if (!link && !/^[A-Za-z0-9_-]{40,}$/.test(secret) || !window.crypto || !crypto.subtle) { over("bad"); return; }
 
   // ── Crypto (must match src/app/lib/remote/remoteCrypto.ts) ──
   const enc = new TextEncoder(), dec = new TextDecoder();
@@ -243,6 +251,8 @@
   const sha = async (t) => new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(t)));
 
   let key, room, ws, done = false, retries = 0, outbound = Promise.resolve();
+  const BACK_MS = 30 * 1000; // to come back after losing the connection
+  let lostAt = 0, seen = false, countTimer = null;
 
   // ── Direct link: a WebRTC data channel to the terminal, offered through
   // the relay. Only the Android app answers; until (or unless) it opens,
@@ -279,6 +289,7 @@
   }
 
   function send(msg) {
+    if (link) { link.send(msg); return; }
     if (direct()) { try { ch.send(JSON.stringify(msg)); return; } catch {} }
     sendRelay(msg);
   }
@@ -355,13 +366,28 @@
     done = true;
     releaseWake();
     closeRtc();
+    clearInterval(countTimer);
     try { ws && ws.close(1000); } catch {}
     over(kind);
   }
 
+  // The connection is lost: 30 seconds to come back, then the code has to be scanned again.
+  function lost() {
+    if (done || !seen || lostAt) return;
+    lostAt = Date.now();
+    clearInterval(countTimer);
+    const count = () => {
+      const left = Math.ceil((lostAt + BACK_MS - Date.now()) / 1000);
+      if (left > 0) setStatus(false, tr.reconnecting + " " + left); else finish("gone");
+    };
+    countTimer = setInterval(count, 250);
+    count();
+  }
+  function back() { lostAt = 0; seen = true; retries = 0; clearInterval(countTimer); setStatus(true, tr.connected); }
+
   function connect() {
     if (done) return;
-    setStatus(false, retries ? tr.reconnecting : tr.connecting);
+    if (!lostAt) setStatus(false, tr.connecting);
     const sock = new WebSocket(`${relay}/ws?room=${room}&role=phone`);
     ws = sock;
     sock.onmessage = async (e) => {
@@ -369,8 +395,8 @@
       if (raw.startsWith("{")) {
         let m; try { m = JSON.parse(raw); } catch { return; }
         if (m.t === "peer") {
-          setStatus(!!m.on, m.on ? tr.connected : tr.reconnecting);
-          if (m.on) startRtc(); else closeRtc();
+          // Also the first thing the relay says to a phone it lets in.
+          if (m.on) { back(); startRtc(); } else { closeRtc(); lost(); }
         }
         else if (m.t === "end") finish(m.reason === "expired" ? "expired" : "ended");
         return;
@@ -378,16 +404,16 @@
       const m = await open(raw);
       if (m) onTerminal(m);
     };
-    sock.onopen = () => { retries = 0; setStatus(true, tr.connected); };
     sock.onclose = (e) => {
       if (ws !== sock || done) return;
-      if (e.code === 4004) return finish(retries ? "expired" : "noRoom");
-      if (e.code === 4009) return finish("busy");
+      if (e.code === 4004) return finish(lostAt ? "expired" : "noRoom");
+      // Coming back, "taken" is this phone's own lost connection, which the relay has not given up yet.
+      if (e.code === 4009 && !lostAt) return finish("busy");
       if (e.code === 4000) return finish("ended");
       if (e.code === 4001) return finish("expired");
       retries++;
-      setStatus(false, tr.reconnecting);
-      setTimeout(connect, Math.min(8000, 500 * 2 ** Math.min(retries, 4)));
+      lost();
+      setTimeout(connect, Math.min(4000, 500 * 2 ** Math.min(retries, 3)));
     };
   }
 
@@ -395,6 +421,7 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible" || done) return;
     requestWake();
+    if (link) return; // comes back by itself
     if (!ws || ws.readyState > 1) { retries = Math.max(retries, 1); connect(); }
   });
 
@@ -554,7 +581,7 @@
   // Only screens that can leave CareInn (the Android app) offer these.
   $("navBack").addEventListener("click", () => send({ t: "back" }));
   $("navHome").addEventListener("click", () => send({ t: "home" }));
-  $("end").addEventListener("click", () => { send({ t: "bye" }); outbound.then(() => setTimeout(() => finish("ended"), 150)); });
+  $("end").addEventListener("click", () => { if (link) { link.leave(); return; } send({ t: "bye" }); outbound.then(() => setTimeout(() => finish("ended"), 150)); });
 
   // ── Typing into the field the pointer tapped ──
   const field = $("field");
@@ -570,6 +597,16 @@
   field.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); send({ t: "enter" }); hideKeys(); } });
   $("enter").addEventListener("click", () => { send({ t: "enter" }); hideKeys(); });
 
+  if (link) {
+    setStatus(false, tr.connecting);
+    link.join({
+      change: (phase, left) => setStatus(phase === "on", phase === "on" ? tr.connected : phase === "lost" ? tr.reconnecting + " " + left : tr.connecting),
+      joined: () => requestWake(),
+      message: onTerminal,
+      end: finish,
+    });
+    return;
+  }
   (async () => {
     const h = await sha("careinn-remote-room:" + secret);
     room = Array.from(h, (b) => b.toString(16).padStart(2, "0")).join("");

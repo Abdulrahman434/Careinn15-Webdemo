@@ -35,6 +35,14 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.49.0",
+    date: "2026-12-23",
+    changes: [
+      { type: "improved", area: "Use my phone", text: "A phone that loses the connection comes back by itself within 30 seconds, with a countdown on both screens. After that, the code has to be scanned again." },
+      { type: "fixed", area: "Use my phone", text: "A phone coming back after a Wi-Fi drop is no longer told that another phone is connected." },
+    ],
+  },
+  {
     version: "1.48.1",
     date: "2026-12-23",
     changes: [
