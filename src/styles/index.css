@@ -105,3 +105,393 @@ button, a, [role="button"] {
 .is-scrolling::-webkit-scrollbar-thumb {
   background-color: color-mix(in srgb, var(--hbs-text-muted, #6b7280) 45%, transparent) !important;
 }
+
+/* ─── Component styles ───
+ * These live here, not in a <style> inside the component: adding or removing a
+ * <style> makes the browser restyle the whole screen, and that was most of the
+ * delay when a page or dialog opened. */
+
+/* App launcher */
+@keyframes appsFadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes appLauncherIn {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes breathePulse {
+  0%, 100% { transform: scale(0.8); opacity: 0.4; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+@keyframes patternPulse {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+
+
+/* About us */
+@keyframes aboutUsIn {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes contentFadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.about-tabs-sidebar::-webkit-scrollbar {
+  display: none;
+}
+.about-tabs-sidebar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.about-content-wrapper {
+  animation: contentFadeIn 0.3s ease-out;
+}
+.about-content-wrapper::-webkit-scrollbar {
+  width: 4px;
+}
+.about-content-wrapper::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px 0;
+}
+.about-content-wrapper::-webkit-scrollbar-thumb {
+  background: var(--hbs-primary-subtle);
+  border-radius: 100px;
+}
+.about-content-wrapper::-webkit-scrollbar-thumb:active {
+  background: var(--hbs-primary);
+  opacity: 0.35;
+}
+.about-content-wrapper {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hbs-primary-subtle) transparent;
+}
+.about-scrollable-content::-webkit-scrollbar {
+  width: 4px;
+}
+.about-scrollable-content::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px 0;
+}
+.about-scrollable-content::-webkit-scrollbar-thumb {
+  background: var(--hbs-primary-subtle);
+  border-radius: 100px;
+}
+.about-scrollable-content::-webkit-scrollbar-thumb:active {
+  background: var(--hbs-primary);
+  opacity: 0.35;
+}
+.about-scrollable-content {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hbs-primary-subtle) transparent;
+}
+
+
+/* Meal ordering */
+.fo-scroll::-webkit-scrollbar { width: 6px; }
+.fo-scroll::-webkit-scrollbar-track { background: transparent; }
+.fo-scroll::-webkit-scrollbar-thumb { background: var(--fo-card-line); border-radius: 100px; }
+.fo-scroll { scrollbar-width: thin; scrollbar-color: var(--fo-card-line) transparent; }
+/* A scroller that has hit its end does not hand the wheel to the page
+   behind it, so reading the menu never moves anything but the menu. */
+.fo-scroll, .fo-scroll-strong { overscroll-behavior: contain; }
+.fo-scroll-strong::-webkit-scrollbar { width: 10px; }
+.fo-scroll-strong::-webkit-scrollbar-track { background: var(--fo-tint-bg); border-radius: 100px; margin: 4px 0; }
+.fo-scroll-strong::-webkit-scrollbar-thumb { background: var(--fo-primary); border-radius: 100px; border: 2px solid var(--fo-tint-bg); }
+.fo-scroll-strong::-webkit-scrollbar-thumb:hover { background: var(--fo-primary-dark); }
+.fo-scroll-strong { scrollbar-width: thin; scrollbar-color: var(--fo-primary) var(--fo-tint-bg); }
+.fo-carousel::-webkit-scrollbar { height: 0px; display: none; }
+.fo-carousel { scrollbar-width: none; -ms-overflow-style: none; cursor: grab; }
+.fo-carousel:active { cursor: grabbing; }
+@keyframes popIn { 0%{transform:scale(0)} 60%{transform:scale(1.15)} 100%{transform:scale(1)} }
+.pop-in { animation: popIn 0.3s ease forwards; }
+/* Narrow viewports: the menu and the tray stop being two columns and
+   become one, and the footer — flex: none inside the card — is still
+   the last thing on screen. */
+@media (max-width: 900px) {
+  .fo-build-row { flex-direction: column; }
+  .fo-build-row > * { min-height: 0; }
+  .fo-build-tray { width: 100% !important; flex: 0 1 auto; max-height: 42%; }
+  .fo-footer { flex-wrap: wrap; row-gap: 12px; padding-left: 20px; padding-right: 20px; }
+}
+
+
+/* Patient services */
+/* Touch screen: no hover states (they stick after a tap) — press feedback only. */
+.ns-card { transition: transform .15s ease; }
+.ns-card:active { transform: scale(0.97); }
+.ns-textarea::placeholder { color: var(--hbs-text-disabled); }
+.ns-textarea:focus { border-color: var(--ns-primary) !important; }
+.ns-scroll::-webkit-scrollbar { width: 10px; }
+.ns-scroll::-webkit-scrollbar-track { background: transparent; }
+.ns-scroll::-webkit-scrollbar-thumb { background: var(--hbs-border); border-radius: 100px; border: 3px solid transparent; background-clip: content-box; }
+@keyframes nsSpin { to { transform: rotate(360deg); } }
+
+
+/* Live TV */
+.tv-card { transition: transform .12s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.tv-scroll::-webkit-scrollbar { width: 10px; }
+.tv-scroll::-webkit-scrollbar-track { background: transparent; }
+.tv-scroll::-webkit-scrollbar-thumb { background: var(--hbs-border); border-radius: 100px; border: 3px solid transparent; background-clip: content-box; }
+@keyframes tvLivePulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+
+/* Live TV preview */
+@keyframes simFadeIn {
+  from { opacity: 0; transform: scale(0.99); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+
+/* Calls */
+@keyframes callScreenIn { from { opacity:0; transform:scale(1.02); } to { opacity:1; transform:scale(1); } }
+@keyframes callPulseRing { 0% { transform:scale(0.8); opacity:0.6; } 100% { transform:scale(1.6); opacity:0; } }
+@keyframes callDotPulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+@keyframes callDotBounce { 0%,100% { transform:translateY(0); opacity:0.3; } 50% { transform:translateY(-6px); opacity:1; } }
+@keyframes callAcceptPulse { 0%,100% { box-shadow:0 8px 32px rgba(34,197,94,0.35); } 50% { box-shadow:0 8px 32px rgba(34,197,94,0.6),0 0 0 12px rgba(34,197,94,0.1); } }
+
+
+/* Calls, directory */
+@keyframes callCardPopIn { from { opacity:0; transform:scale(0.6); } to { opacity:1; transform:scale(1); } }
+.callscreen-scroll::-webkit-scrollbar { width: 4px; }
+.callscreen-scroll::-webkit-scrollbar-track { background: transparent; margin: 4px 0; }
+.callscreen-scroll::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.08); border-radius: 4px; }
+.callscreen-scroll { scrollbar-width: thin; scrollbar-color: rgba(0,0,0,0.08) transparent; }
+
+
+/* CareMe */
+@keyframes careMePulse {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.2); opacity: 0.7; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes caremeExpandIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.careme-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.careme-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px 0;
+}
+.careme-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--hbs-primary) 30%, transparent);
+  border-radius: 100px;
+}
+.careme-scroll::-webkit-scrollbar-thumb:active {
+  background: var(--hbs-primary);
+  opacity: 0.35;
+}
+.careme-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--brand-primary-on) 30%, transparent) transparent;
+}
+
+
+/* CareMe, baby camera */
+@keyframes babyCamFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+
+/* Room control */
+@keyframes rcIn { from { opacity:0; } to { opacity:1; } }
+
+
+/* Toasts */
+@keyframes hbsToastIn {
+  from { opacity: 0; transform: translateX(24px) scale(0.96); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes hbsToastInRTL {
+  from { opacity: 0; transform: translateX(-24px) scale(0.96); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+
+/* Dialogs */
+@keyframes dialogKitFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialogKitIn { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: none; } }
+.dk-footer:empty, .dk-pinned:empty { display: none; }
+
+
+/* My account */
+@keyframes accountPinShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
+
+/* Settings */
+@keyframes settingsFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes settingsSlideIn {
+  from { transform: translateX(var(--panel-from)); }
+  to { transform: translateX(0); }
+}
+@keyframes castDialogIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes pinShake {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-4px); }
+  100% { transform: translateX(0); }
+}
+
+
+/* Notifications */
+@keyframes notifFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes notifSlideIn {
+  from { transform: translateX(var(--panel-from)); }
+  to { transform: translateX(0); }
+}
+
+
+/* Picture and video viewer */
+.media-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e8e8e8;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.media-btn:active {
+  background: rgba(255, 255, 255, 0.18);
+  transform: scale(0.95);
+}
+
+
+/* PDF reader */
+.pdf-main::-webkit-scrollbar{width:10px}
+.pdf-main::-webkit-scrollbar-track{background:rgba(0,0,0,.1)}
+.pdf-main::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:5px;border:2px solid #525659}
+.pdf-main::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.3)}
+.pdf-side::-webkit-scrollbar{width:5px}
+.pdf-side::-webkit-scrollbar-track{background:transparent}
+.pdf-side::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
+.rail-btn{display:flex;align-items:center;justify-content:center;width:48px;height:48px;
+  border-radius:8px;border:none;background:transparent;color:#E8E8E8;cursor:pointer;
+  transition:background .1s;-webkit-tap-highlight-color:transparent}
+.rail-btn:active{background:#3A3A3A!important}
+.rail-btn[data-active="true"]{background:rgba(74,158,255,.15);color:#4A9EFF}
+.vm-row{display:flex;align-items:center;gap:12px;padding:0 16px;height:48px;cursor:pointer;
+  color:#E8E8E8;font-size:14px;transition:background .1s;border:none;background:transparent;width:100%;text-align:left;font-family:inherit}
+.vm-row:active{background:#3A3A3A}
+.vm-row[data-disabled]{opacity:.35;pointer-events:none}
+.kp-btn{width:72px;height:64px;border-radius:12px;border:1px solid #444;background:#333;
+  color:#fff;font-size:24px;font-weight:600;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:background .1s;-webkit-tap-highlight-color:transparent}
+.kp-btn:active{background:#555}
+.kp-go{background:#10b981;border-color:#10b981;color:#fff;font-size:18px;font-weight:700}
+.kp-go:active{background:#059669}
+
+
+/* Preferences form */
+@keyframes ppfModalIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ppfCardIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+.ppf-wheel::-webkit-scrollbar { display: none; }
+.ppf-wheel {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 76%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 76%, transparent 100%);
+}
+.ppf-scroll::-webkit-scrollbar { width: 6px; }
+.ppf-scroll::-webkit-scrollbar-thumb { background: var(--hbs-border); border-radius: 3px; }
+.ppf-field:focus { border-color: var(--ppf-focus) !important; }
+/* Beats the inline resize:none the field carries by default. */
+.ppf-field[data-grow] { resize: vertical !important; }
+.ppf-field::placeholder { color: var(--hbs-text-disabled); }
+
+
+/* Feedback poster */
+@keyframes smPosterFade { from { opacity: 0; } to { opacity: 1; } }
+
+
+/* Search field */
+.ck-search::placeholder { color: var(--hbs-text-disabled); }
+.ck-search-box:focus-within { border-color: var(--ck-search-focus) !important; }
+
+
+/* Screen savers */
+@keyframes ambient-drift {
+  0%, 100% { transform: translate(0, 0); }
+  17% { transform: translate(190px, -60px); }
+  34% { transform: translate(115px, 75px); }
+  51% { transform: translate(-115px, 64px); }
+  68% { transform: translate(-190px, -49px); }
+  85% { transform: translate(-48px, -75px); }
+}
+@keyframes saver-drift {
+  0%, 100% { transform: translate(0, 0); }
+  17% { transform: translate(190px, -60px); }
+  34% { transform: translate(115px, 75px); }
+  51% { transform: translate(-115px, 64px); }
+  68% { transform: translate(-190px, -49px); }
+  85% { transform: translate(-48px, -75px); }
+}
+.tasbih-azkar-scroll::-webkit-scrollbar { width: 4px; }
+.tasbih-azkar-scroll::-webkit-scrollbar-track { background: transparent; margin: 4px 0; }
+.tasbih-azkar-scroll::-webkit-scrollbar-thumb { background: var(--hbs-primary-subtle); border-radius: 100px; }
+.tasbih-azkar-scroll::-webkit-scrollbar-thumb:active { background: var(--hbs-primary); opacity: 0.35; }
+.tasbih-azkar-scroll { scrollbar-width: thin; scrollbar-color: var(--hbs-primary-subtle) transparent; }
+
+
+/* Care goal picker */
+.cg-field::placeholder { color: var(--field-hint); opacity: 1; }
+
+
+/* Care partner agreement */
+.cp-field::placeholder { color: var(--field-hint); opacity: 1; }
+
+
+/* Hospital messages */
+@keyframes hbs-broadcast-pulse {
+  0% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.15); opacity: 0; }
+  100% { transform: scale(1.15); opacity: 0; }
+}
+@keyframes hbs-broadcast-bell {
+  0%, 100% { transform: rotate(0deg); }
+  10% { transform: rotate(12deg); }
+  20% { transform: rotate(-12deg); }
+  30% { transform: rotate(8deg); }
+  40% { transform: rotate(-8deg); }
+  50% { transform: rotate(0deg); }
+}
+
+
+/* Continue card */
+@keyframes continuePopIn { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
+@keyframes continuePillIn { from { opacity: 0; transform: scale(1.15); } to { opacity: 1; transform: none; } }
+@keyframes continueWiggle { 0%, 100% { transform: none; } 20% { transform: translateY(calc(8px / -2)) rotate(-3deg); } 40% { transform: rotate(3deg); } 60% { transform: rotate(-2deg); } 80% { transform: rotate(1deg); } }
+@keyframes continueHintIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { [data-continue-card], [data-continue-hint] { animation: none !important; transition: none !important; } }
+
+
+/* Hero photo */
+@keyframes careinn-hero-drift {
+  from { transform: scale(1) translate(0, 0); }
+  to   { transform: scale(1.07) translate(-1.5%, -1%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [style*="careinn-hero-drift"] { animation: none !important; }
+}

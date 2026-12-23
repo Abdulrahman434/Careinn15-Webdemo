@@ -536,12 +536,6 @@ export function ContinueCard({
     );
   };
   const ellipsis = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const;
-  const motion = `
-    @keyframes continuePopIn { from { opacity: 0; transform: translateY(${SPACE[6]}); } to { opacity: 1; transform: none; } }
-    @keyframes continuePillIn { from { opacity: 0; transform: scale(1.15); } to { opacity: 1; transform: none; } }
-    @keyframes continueWiggle { 0%, 100% { transform: none; } 20% { transform: translateY(calc(${SPACE[1]} / -2)) rotate(-3deg); } 40% { transform: rotate(3deg); } 60% { transform: rotate(-2deg); } 80% { transform: rotate(1deg); } }
-    @keyframes continueHintIn { from { opacity: 0; } to { opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { [data-continue-card], [data-continue-hint] { animation: none !important; transition: none !important; } }`;
   /* Above the home tiles, under the toasts (80). */
   const restingAt = (children: ReactNode) => (
     <div
@@ -597,7 +591,6 @@ export function ContinueCard({
           : `continuePillIn ${DOCK_MS}ms cubic-bezier(0.16, 1, 0.3, 1)`,
       }}
     >
-      <style>{motion}</style>
       <button
         onClick={onContinue}
         className="flex items-center min-w-0 cursor-pointer active:scale-[0.97] transition-transform"
@@ -712,7 +705,6 @@ export function ContinueCard({
               : { animation: "continuePopIn 0.4s cubic-bezier(0.16, 1, 0.3, 1)" }),
           }}
         >
-          <style>{motion}</style>
           <div className="flex items-center min-w-0" style={{ gap: pad, flex: "1 1 auto" }}>
             {icon(popIcon, theme.radiusMd, compact ? 26 : 34)}
             <div className="flex flex-col min-w-0" style={{ flex: "1 1 auto" }}>

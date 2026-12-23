@@ -33,10 +33,6 @@ export function SearchField({
         ["--ck-search-focus" as any]: theme.primary,
       }}
     >
-      <style>{`
-        .ck-search::placeholder { color: ${theme.textDisabled}; }
-        .ck-search-box:focus-within { border-color: var(--ck-search-focus) !important; }
-      `}</style>
       <Search size={22} color={theme.textMuted} strokeWidth={2.2} />
       <input
         value={value}

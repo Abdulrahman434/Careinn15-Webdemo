@@ -1531,7 +1531,6 @@ export function SurveyModal({ onClose, initialPath = "hub" }: SurveyModalProps) 
                   </button>
                 )}
               </div>
-              <style>{`@keyframes smPosterFade { from { opacity: 0; } to { opacity: 1; } }`}</style>
             </div>
           )}
         </div>

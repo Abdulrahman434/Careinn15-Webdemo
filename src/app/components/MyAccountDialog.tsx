@@ -188,7 +188,7 @@ export function PinKeypad({
               borderRadius: t.radiusFull,
               backgroundColor: i < pin.length ? t.accent : t.borderDefault,
               transition: "background-color 0.15s",
-              animation: error ? "pinShake 0.4s ease-out" : undefined,
+              animation: error ? "accountPinShake 0.4s ease-out" : undefined,
             }}
           />
         ))}
@@ -247,13 +247,6 @@ export function PinKeypad({
 
       {/* The keypad carries its own shake so the wrong-PIN feedback works in
           every dialog that uses it, not only inside SettingsPanel. */}
-      <style>{`
-        @keyframes pinShake {
-          0%, 100% { transform: translateX(0); }
-          20%, 60% { transform: translateX(-4px); }
-          40%, 80% { transform: translateX(4px); }
-        }
-      `}</style>
     </>
   );
 }

@@ -888,34 +888,6 @@ export function FoodOrdering({ onClose, initialView }: { onClose: () => void; in
         className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
         style={{ opacity: 0.08, mixBlendMode: "luminosity", userSelect: "none" }}
       />
-      <style>{`
-        .fo-scroll::-webkit-scrollbar { width: 6px; }
-        .fo-scroll::-webkit-scrollbar-track { background: transparent; }
-        .fo-scroll::-webkit-scrollbar-thumb { background: var(--fo-card-line); border-radius: 100px; }
-        .fo-scroll { scrollbar-width: thin; scrollbar-color: var(--fo-card-line) transparent; }
-        /* A scroller that has hit its end does not hand the wheel to the page
-           behind it, so reading the menu never moves anything but the menu. */
-        .fo-scroll, .fo-scroll-strong { overscroll-behavior: contain; }
-        .fo-scroll-strong::-webkit-scrollbar { width: 10px; }
-        .fo-scroll-strong::-webkit-scrollbar-track { background: var(--fo-tint-bg); border-radius: 100px; margin: 4px 0; }
-        .fo-scroll-strong::-webkit-scrollbar-thumb { background: var(--fo-primary); border-radius: 100px; border: 2px solid var(--fo-tint-bg); }
-        .fo-scroll-strong::-webkit-scrollbar-thumb:hover { background: var(--fo-primary-dark); }
-        .fo-scroll-strong { scrollbar-width: thin; scrollbar-color: var(--fo-primary) var(--fo-tint-bg); }
-        .fo-carousel::-webkit-scrollbar { height: 0px; display: none; }
-        .fo-carousel { scrollbar-width: none; -ms-overflow-style: none; cursor: grab; }
-        .fo-carousel:active { cursor: grabbing; }
-        @keyframes popIn { 0%{transform:scale(0)} 60%{transform:scale(1.15)} 100%{transform:scale(1)} }
-        .pop-in { animation: popIn 0.3s ease forwards; }
-        /* Narrow viewports: the menu and the tray stop being two columns and
-           become one, and the footer — flex: none inside the card — is still
-           the last thing on screen. */
-        @media (max-width: 900px) {
-          .fo-build-row { flex-direction: column; }
-          .fo-build-row > * { min-height: 0; }
-          .fo-build-tray { width: 100% !important; flex: 0 1 auto; max-height: 42%; }
-          .fo-footer { flex-wrap: wrap; row-gap: 12px; padding-left: 20px; padding-right: 20px; }
-        }
-      `}</style>
 
       {/* ─── TOP BAR (translucent white strip) ─── */}
       <TopBar

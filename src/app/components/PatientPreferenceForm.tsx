@@ -1509,22 +1509,6 @@ export function PatientPreferenceForm({
   const padX = compact ? "16px" : "32px";
 
   const renderShell = (body: React.ReactNode) => {
-    const fieldCss = (
-      <style>{`
-        .ppf-wheel::-webkit-scrollbar { display: none; }
-        .ppf-wheel {
-          -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 76%, transparent 100%);
-          mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 76%, transparent 100%);
-        }
-        .ppf-scroll::-webkit-scrollbar { width: 6px; }
-        .ppf-scroll::-webkit-scrollbar-thumb { background: ${theme.borderDefault}; border-radius: 3px; }
-        .ppf-field:focus { border-color: ${iconColor} !important; }
-        /* Beats the inline resize:none the field carries by default. */
-        .ppf-field[data-grow] { resize: vertical !important; }
-        .ppf-field::placeholder { color: ${theme.textDisabled}; }
-      `}</style>
-    );
-
     return (
       <div
         ref={overlayRef}
@@ -1537,13 +1521,9 @@ export function PatientPreferenceForm({
           WebkitBackdropFilter: "blur(4px)",
           direction: isRTL ? "rtl" : "ltr",
           animation: "ppfModalIn 0.2s ease-out",
+          ["--ppf-focus" as any]: iconColor,
         }}
       >
-        <style>{`
-          @keyframes ppfModalIn { from { opacity: 0; } to { opacity: 1; } }
-          @keyframes ppfCardIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
-        `}</style>
-        {fieldCss}
 
         <div
           role="dialog"

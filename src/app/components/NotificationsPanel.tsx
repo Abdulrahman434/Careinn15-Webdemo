@@ -509,6 +509,7 @@ export function NotificationsPanel({
           backgroundColor: theme.panelBg,
           [isRTL ? "borderRight" : "borderLeft"]: `1px solid ${theme.borderSubtle}`,
           boxShadow: `${isRTL ? "8px" : "-8px"} 0 40px rgba(0,0,0,0.12)`,
+          ["--panel-from" as any]: isRTL ? "-100%" : "100%",
           animation: "notifSlideIn 0.25s ease-out",
         }}
       >
@@ -889,16 +890,6 @@ export function NotificationsPanel({
         </div>
       </div>
 
-      <style>{`
-        @keyframes notifFadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes notifSlideIn {
-          from { transform: translateX(${isRTL ? "-100%" : "100%"}); }
-          to { transform: translateX(0); }
-        }
-      `}</style>
     </div>
   );
 }

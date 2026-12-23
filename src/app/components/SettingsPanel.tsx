@@ -1577,6 +1577,7 @@ export function SettingsPanel({
           backgroundColor: t.panelBg,
           [isRTL ? "borderRight" : "borderLeft"]: `1px solid ${t.borderSubtle}`,
           boxShadow: `${isRTL ? "8px" : "-8px"} 0 40px rgba(0,0,0,0.12)`,
+          ["--panel-from" as any]: isRTL ? "-100%" : "100%",
           animation: "settingsSlideIn 0.25s ease-out",
         }}
       >
@@ -2197,31 +2198,6 @@ export function SettingsPanel({
         </div>
       )}
 
-      <style>{`
-        @keyframes settingsFadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes settingsSlideIn {
-          from { transform: translateX(${isRTL ? "-100%" : "100%"}); }
-          to { transform: translateX(0); }
-        }
-        @keyframes castDialogIn {
-          from { opacity: 0; transform: scale(0.95); }
-          to { opacity: 1; transform: scale(1); }
-        }
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        @keyframes pinShake {
-          0% { transform: translateX(0); }
-          25% { transform: translateX(-4px); }
-          50% { transform: translateX(4px); }
-          75% { transform: translateX(-4px); }
-          100% { transform: translateX(0); }
-        }
-      `}</style>
     </div>
   );
 }

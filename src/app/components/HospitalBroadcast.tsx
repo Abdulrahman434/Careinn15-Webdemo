@@ -93,23 +93,6 @@ function PriorityIcon({ priority, size = 28, color }: { priority: BroadcastPrior
     : <Megaphone size={size} style={{ color: c }} />;
 }
 
-/* Keyframe injection for pulse ring animation */
-const PULSE_KEYFRAMES = `
-@keyframes hbs-broadcast-pulse {
-  0% { transform: scale(1); opacity: 0.6; }
-  50% { transform: scale(1.15); opacity: 0; }
-  100% { transform: scale(1.15); opacity: 0; }
-}
-@keyframes hbs-broadcast-bell {
-  0%, 100% { transform: rotate(0deg); }
-  10% { transform: rotate(12deg); }
-  20% { transform: rotate(-12deg); }
-  30% { transform: rotate(8deg); }
-  40% { transform: rotate(-8deg); }
-  50% { transform: rotate(0deg); }
-}
-`;
-
 export function HospitalBroadcast({
   notification,
   onAcknowledge,
@@ -155,9 +138,6 @@ export function HospitalBroadcast({
         WebkitBackdropFilter: "blur(8px)",
       }}
     >
-      {/* Inject keyframes */}
-      <style>{PULSE_KEYFRAMES}</style>
-
       {/* Broadcast Card */}
       <div
         style={{

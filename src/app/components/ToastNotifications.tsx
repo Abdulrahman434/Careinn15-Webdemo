@@ -371,17 +371,6 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
             </div>
           </div>
         </div>
-
-        <style>{`
-          @keyframes hbsToastIn {
-            from { opacity: 0; transform: translateX(24px) scale(0.96); }
-            to   { opacity: 1; transform: translateX(0) scale(1); }
-          }
-          @keyframes hbsToastInRTL {
-            from { opacity: 0; transform: translateX(-24px) scale(0.96); }
-            to   { opacity: 1; transform: translateX(0) scale(1); }
-          }
-        `}</style>
       </div>
     );
   }
@@ -536,17 +525,6 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
           )}
         </div>
       </div>
-
-      <style>{`
-        @keyframes hbsToastIn {
-          from { opacity: 0; transform: translateX(24px) scale(0.96); }
-          to   { opacity: 1; transform: translateX(0) scale(1); }
-        }
-        @keyframes hbsToastInRTL {
-          from { opacity: 0; transform: translateX(-24px) scale(0.96); }
-          to   { opacity: 1; transform: translateX(0) scale(1); }
-        }
-      `}</style>
     </div>
   );
 }

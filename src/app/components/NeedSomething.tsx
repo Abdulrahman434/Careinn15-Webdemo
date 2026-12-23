@@ -509,17 +509,6 @@ export function NeedSomething({ onClose, initialTab }: NeedSomethingProps) {
         style={{ opacity: 0.08, mixBlendMode: "luminosity", userSelect: "none" }}
       />
 
-      <style>{`
-        /* Touch screen: no hover states (they stick after a tap) — press feedback only. */
-        .ns-card { transition: transform .15s ease; }
-        .ns-card:active { transform: scale(0.97); }
-        .ns-textarea::placeholder { color: ${theme.textDisabled}; }
-        .ns-textarea:focus { border-color: var(--ns-primary) !important; }
-        .ns-scroll::-webkit-scrollbar { width: 10px; }
-        .ns-scroll::-webkit-scrollbar-track { background: transparent; }
-        .ns-scroll::-webkit-scrollbar-thumb { background: ${theme.borderDefault}; border-radius: 100px; border: 3px solid transparent; background-clip: content-box; }
-        @keyframes nsSpin { to { transform: rotate(360deg); } }
-      `}</style>
 
       {/* ─── Header (white text on brand gradient) ─── */}
       <InternalPageHeader

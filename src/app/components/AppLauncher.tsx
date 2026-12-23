@@ -1861,24 +1861,6 @@ export function AppLauncher({
         className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
         style={{ opacity: 0.08, mixBlendMode: "luminosity", userSelect: "none" }}
       />
-      <style>{`
-        @keyframes appsFadeIn {
-          from { opacity: 0; transform: translateY(10px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes appLauncherIn {
-          from { opacity: 0; transform: scale(0.98); }
-          to { opacity: 1; transform: scale(1); }
-        }
-        @keyframes breathePulse {
-          0%, 100% { transform: scale(0.8); opacity: 0.4; }
-          50% { transform: scale(1.1); opacity: 1; }
-        }
-        @keyframes patternPulse {
-          0%, 100% { opacity: 0.2; }
-          50% { opacity: 1; }
-        }
-      `}</style>
 
       {/* Header */}
       <InternalPageHeader

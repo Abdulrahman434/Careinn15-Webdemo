@@ -443,7 +443,6 @@ export function RoomControl({ onClose }: { onClose: () => void }) {
           </div>
         </div>
       </div>
-      <style>{`@keyframes rcIn { from { opacity:0; } to { opacity:1; } }`}</style>
     </div>
   );
 }

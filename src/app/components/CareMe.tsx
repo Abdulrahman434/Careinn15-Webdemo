@@ -9,7 +9,7 @@ import {
   PREFS_SAVED_EVENT, clearPreferenceRecord, preferenceAppName, preferenceSummaryRows,
   readPreferenceRecord, setCarePartnerAnswer, type PreferenceSummaryRow,
 } from "./PatientPreferenceForm";
-import React, { useState, useRef, useCallback, useEffect, useMemo } from "react";
+import React, { memo, useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { SlidersHorizontal,
   Heart,
@@ -2317,7 +2317,7 @@ function BabyCameraSlide({}: {}) {
         <div className="absolute inset-0 p-3 flex flex-col justify-between pointer-events-none">
           {/* Top: LIVE badge */}
           <div className="flex items-center gap-2 px-2.5 py-1 rounded-md self-start" style={{ backgroundColor: "rgba(239,68,68,0.9)" }}>
-            <Circle size={7} fill="#fff" style={{ color: "#fff", animation: "pulse 1.5s infinite" }} />
+            <Circle size={7} fill="#fff" style={{ color: "#fff", animation: "careMePulse 1.5s infinite" }} />
             <span style={{ fontSize: "12px", fontWeight: 800, color: "#fff", letterSpacing: "0.5px", textTransform: "uppercase" }}>{t("care.baby.live")}</span>
           </div>
           {/* Bottom-right: expand icon */}
@@ -2375,13 +2375,6 @@ function BabyCameraSlide({}: {}) {
         document.body
       )}
 
-      <style>{`
-        @keyframes pulse {
-          0% { transform: scale(1); opacity: 1; }
-          50% { transform: scale(1.2); opacity: 0.7; }
-          100% { transform: scale(1); opacity: 1; }
-        }
-      `}</style>
     </div>
   );
 }
@@ -2414,7 +2407,7 @@ function BabyCameraFullscreen({ onClose, cameraImage }: { onClose: () => void, c
         >
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-3 px-4 py-2 rounded-full" style={{ backgroundColor: "rgba(239,68,68,0.9)" }}>
-              <Circle size={10} fill="#fff" style={{ color: "#fff", animation: "pulse 1.5s infinite" }} />
+              <Circle size={10} fill="#fff" style={{ color: "#fff", animation: "careMePulse 1.5s infinite" }} />
               <span style={{ fontSize: "14px", fontWeight: 800, color: "#fff", letterSpacing: "1px" }}>{t("care.baby.live")}</span>
             </div>
             <div>
@@ -2433,12 +2426,6 @@ function BabyCameraFullscreen({ onClose, cameraImage }: { onClose: () => void, c
         </div>
       </div>
 
-      <style>{`
-        @keyframes babyCamFadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-      `}</style>
     </div>
   );
 }
@@ -3718,7 +3705,7 @@ function DateStrip() {
 
 /* ─── Main Component ─── */
 
-export function CareMe({ onExpand, onOpenPreferences }: { onExpand?: () => void; onOpenPreferences?: () => void }) {
+function CareMeInner({ onExpand, onOpenPreferences }: { onExpand?: () => void; onOpenPreferences?: () => void }) {
   const R = roles(true);
   const { theme } = useTheme();
   const { t, isRTL, dir } = useLocale();
@@ -4089,31 +4076,12 @@ export function CareMe({ onExpand, onOpenPreferences }: { onExpand?: () => void;
         </TapTarget>
       </div>
 
-      {/* Custom scrollbar styles */}
-      <style>{`
-        .careme-scroll::-webkit-scrollbar {
-          width: 4px;
-        }
-        .careme-scroll::-webkit-scrollbar-track {
-          background: transparent;
-          margin: 4px 0;
-        }
-        .careme-scroll::-webkit-scrollbar-thumb {
-          background: ${theme.primary}4D; /* 30% opacity */
-          border-radius: 100px;
-        }
-        .careme-scroll::-webkit-scrollbar-thumb:active {
-          background: ${theme.primary};
-          opacity: 0.35;
-        }
-        .careme-scroll {
-          scrollbar-width: thin;
-          scrollbar-color: ${theme.primaryOn}4D transparent;
-        }
-      `}</style>
     </div>
   );
 }
+
+/* Its only props open other screens, so the home screen redrawing is no reason to redraw all the slides. */
+export const CareMe = memo(CareMeInner, () => true);
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * CareMeExpanded — Full-screen overlay showing all 6 slides as columns
@@ -4283,32 +4251,6 @@ export function CareMeExpanded({ onClose, onOpenPreferences }: { onClose: () => 
         </div>
       </div>
 
-      {/* Scrollbar + animation styles */}
-      <style>{`
-        @keyframes caremeExpandIn {
-          from { opacity: 0; transform: translateY(8px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .careme-scroll::-webkit-scrollbar {
-          width: 4px;
-        }
-        .careme-scroll::-webkit-scrollbar-track {
-          background: transparent;
-          margin: 4px 0;
-        }
-        .careme-scroll::-webkit-scrollbar-thumb {
-          background: ${theme.primary}4D;
-          border-radius: 100px;
-        }
-        .careme-scroll::-webkit-scrollbar-thumb:active {
-          background: ${theme.primary};
-          opacity: 0.35;
-        }
-        .careme-scroll {
-          scrollbar-width: thin;
-          scrollbar-color: ${theme.primaryOn}4D transparent;
-        }
-      `}</style>
     </div>
   );
 }

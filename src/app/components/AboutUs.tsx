@@ -972,64 +972,6 @@ export function AboutUs({ onClose }: { onClose: () => void }) {
         className="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
         style={{ opacity: 0.08, mixBlendMode: "luminosity", userSelect: "none" }}
       />
-      <style>{`
-        @keyframes aboutUsIn {
-          from { opacity: 0; transform: scale(0.98); }
-          to { opacity: 1; transform: scale(1); }
-        }
-        @keyframes contentFadeIn {
-          from { opacity: 0; transform: translateY(10px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .about-tabs-sidebar::-webkit-scrollbar {
-          display: none;
-        }
-        .about-tabs-sidebar {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-        .about-content-wrapper {
-          animation: contentFadeIn 0.3s ease-out;
-        }
-        .about-content-wrapper::-webkit-scrollbar {
-          width: 4px;
-        }
-        .about-content-wrapper::-webkit-scrollbar-track {
-          background: transparent;
-          margin: 4px 0;
-        }
-        .about-content-wrapper::-webkit-scrollbar-thumb {
-          background: var(--hbs-primary-subtle);
-          border-radius: 100px;
-        }
-        .about-content-wrapper::-webkit-scrollbar-thumb:active {
-          background: var(--hbs-primary);
-          opacity: 0.35;
-        }
-        .about-content-wrapper {
-          scrollbar-width: thin;
-          scrollbar-color: var(--hbs-primary-subtle) transparent;
-        }
-        .about-scrollable-content::-webkit-scrollbar {
-          width: 4px;
-        }
-        .about-scrollable-content::-webkit-scrollbar-track {
-          background: transparent;
-          margin: 4px 0;
-        }
-        .about-scrollable-content::-webkit-scrollbar-thumb {
-          background: var(--hbs-primary-subtle);
-          border-radius: 100px;
-        }
-        .about-scrollable-content::-webkit-scrollbar-thumb:active {
-          background: var(--hbs-primary);
-          opacity: 0.35;
-        }
-        .about-scrollable-content {
-          scrollbar-width: thin;
-          scrollbar-color: var(--hbs-primary-subtle) transparent;
-        }
-      `}</style>
 
       {/* Header */}
       <InternalPageHeader

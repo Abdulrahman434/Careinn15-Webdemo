@@ -595,14 +595,6 @@ export function TasbihScreenSaver({ onClose }: TasbihScreenSaverProps) {
 
   const amiriFont = "'Amiri', 'Almarai', serif";
 
-  const scrollbarCSS = `
-    .tasbih-azkar-scroll::-webkit-scrollbar { width: 4px; }
-    .tasbih-azkar-scroll::-webkit-scrollbar-track { background: transparent; margin: 4px 0; }
-    .tasbih-azkar-scroll::-webkit-scrollbar-thumb { background: var(--hbs-primary-subtle); border-radius: 100px; }
-    .tasbih-azkar-scroll::-webkit-scrollbar-thumb:active { background: var(--hbs-primary); opacity: 0.35; }
-    .tasbih-azkar-scroll { scrollbar-width: thin; scrollbar-color: var(--hbs-primary-subtle) transparent; }
-  `;
-
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -616,7 +608,6 @@ export function TasbihScreenSaver({ onClose }: TasbihScreenSaverProps) {
       onPointerUp={handlePointerUp}
       onPointerMove={handlePointerMove}
     >
-      <style>{scrollbarCSS}</style>
       {/* ── Background image ── */}
       <ApiImage
         src={islamicBg}

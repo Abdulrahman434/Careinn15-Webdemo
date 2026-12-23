@@ -113,16 +113,6 @@ export function AmbientScreenSaver({ onClose }: { onClose: () => void }) {
       onPointerCancel={cancelPress}
       onPointerMove={movePress}
     >
-      <style>{`
-        @keyframes ambient-drift {
-          0%, 100% { transform: translate(0, 0); }
-          17% { transform: translate(190px, -60px); }
-          34% { transform: translate(115px, 75px); }
-          51% { transform: translate(-115px, 64px); }
-          68% { transform: translate(-190px, -49px); }
-          85% { transform: translate(-48px, -75px); }
-        }
-      `}</style>
       <div
         className="flex flex-col items-center text-center"
         style={{

@@ -36,25 +36,6 @@ export function MediaViewerModal({ onClose, type, src, title }: MediaViewerModal
       }}
     >
       {/* CSS Keyframes for animated entries */}
-      <style>{`
-        .media-btn {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 44px;
-          height: 44px;
-          border-radius: 8px;
-          border: none;
-          background: rgba(255, 255, 255, 0.08);
-          color: #e8e8e8;
-          cursor: pointer;
-          transition: background 0.15s, transform 0.1s;
-        }
-        .media-btn:active {
-          background: rgba(255, 255, 255, 0.18);
-          transform: scale(0.95);
-        }
-      `}</style>
 
       {/* TOP HEADER BAR */}
       {!isVideoFullscreen && (

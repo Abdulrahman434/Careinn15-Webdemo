@@ -49,17 +49,6 @@ export function AutoCarousel({
   const driftStyle: React.CSSProperties = drifting
     ? { animation: "careinn-hero-drift 22s ease-in-out infinite alternate", willChange: "transform" }
     : {};
-  const driftKeyframes = drifting ? (
-    <style>{`
-      @keyframes careinn-hero-drift {
-        from { transform: scale(1) translate(0, 0); }
-        to   { transform: scale(1.07) translate(-1.5%, -1%); }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        [style*="careinn-hero-drift"] { animation: none !important; }
-      }
-    `}</style>
-  ) : null;
   const isLayerMounted = (i: number, len: number): boolean => {
     if (!aggressive) return true;
     const prev = (index - 1 + len) % len;
@@ -81,7 +70,6 @@ export function AutoCarousel({
   if (validImages.length === 1) {
     return (
       <>
-      {driftKeyframes}
       <ApiImage
         src={validImages[0]}
         alt=""
@@ -121,7 +109,6 @@ export function AutoCarousel({
       }}
       onClick={onImageClick ? () => onImageClick(validImages[index], index) : undefined}
     >
-      {driftKeyframes}
       {validImages.map((img, i) =>
         isLayerMounted(i, validImages.length) ? (
           <ApiImage

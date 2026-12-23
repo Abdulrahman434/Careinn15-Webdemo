@@ -107,14 +107,11 @@ export function CarePartnerAgreement({
          that opens this — answering "yes" there has to put the agreement in
          front of the question that asked, not behind it. Still below the PIN
          dialogs (z 10000), which must be able to cover everything. */
-      style={{ zIndex: 8700, backgroundColor: t.overlay, backdropFilter: "blur(4px)" }}
+      style={{ zIndex: 8700, backgroundColor: t.overlay, backdropFilter: "blur(4px)", ["--field-hint" as any]: darkMode ? t.textMuted : t.textDisabled }}
     >
       {/* Placeholders come from the browser otherwise, which in dark mode puts
           faint grey on a dark field — the one piece of text in here that says
           what a field wants. */}
-      <style>{`
-        .cp-field::placeholder { color: ${darkMode ? t.textMuted : t.textDisabled}; opacity: 1; }
-      `}</style>
 
       <div
         className="relative flex flex-col"

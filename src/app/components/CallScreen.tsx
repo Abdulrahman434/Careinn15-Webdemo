@@ -819,13 +819,6 @@ export function CallScreen({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        <style>{`
-          @keyframes callScreenIn { from { opacity:0; transform:scale(1.02); } to { opacity:1; transform:scale(1); } }
-          @keyframes callPulseRing { 0% { transform:scale(0.8); opacity:0.6; } 100% { transform:scale(1.6); opacity:0; } }
-          @keyframes callDotPulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
-          @keyframes callDotBounce { 0%,100% { transform:translateY(0); opacity:0.3; } 50% { transform:translateY(-6px); opacity:1; } }
-          @keyframes callAcceptPulse { 0%,100% { box-shadow:0 8px 32px rgba(34,197,94,0.35); } 50% { box-shadow:0 8px 32px rgba(34,197,94,0.6),0 0 0 12px rgba(34,197,94,0.1); } }
-        `}</style>
       </div>
     );
   }
@@ -1158,14 +1151,6 @@ export function CallScreen({ onClose }: { onClose: () => void }) {
         </div>
       )}
 
-      <style>{`
-        @keyframes callScreenIn { from { opacity:0; transform:scale(1.02); } to { opacity:1; transform:scale(1); } }
-        @keyframes callCardPopIn { from { opacity:0; transform:scale(0.6); } to { opacity:1; transform:scale(1); } }
-        .callscreen-scroll::-webkit-scrollbar { width: 4px; }
-        .callscreen-scroll::-webkit-scrollbar-track { background: transparent; margin: 4px 0; }
-        .callscreen-scroll::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.08); border-radius: 4px; }
-        .callscreen-scroll { scrollbar-width: thin; scrollbar-color: rgba(0,0,0,0.08) transparent; }
-      `}</style>
     </div>
   );
 }

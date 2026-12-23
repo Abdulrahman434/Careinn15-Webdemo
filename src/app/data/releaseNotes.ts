@@ -35,6 +35,14 @@ export const CHANGE_TYPES: { type: ChangeType; label: string }[] = [
 
 export const RELEASES: Release[] = [
   {
+    version: "1.47.1",
+    date: "2026-12-23",
+    changes: [
+      { type: "fixed", area: "Whole app", text: "Pages and panels open and close faster: opening one no longer makes the tablet redraw the whole screen." },
+      { type: "fixed", area: "Home", text: "CareMe and the news strip are no longer redrawn on every tap." },
+    ],
+  },
+  {
     version: "1.47.0",
     date: "2026-12-23",
     changes: [

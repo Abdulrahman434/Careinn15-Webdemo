@@ -369,12 +369,6 @@ function ChannelPlayerSimulation({
         </div>
       </div>
 
-      <style>{`
-        @keyframes simFadeIn {
-          from { opacity: 0; transform: scale(0.99); }
-          to { opacity: 1; transform: scale(1); }
-        }
-      `}</style>
     </div>
   );
 }
@@ -605,17 +599,6 @@ export function IptvChannels({ onClose }: { onClose: () => void }) {
         style={{ opacity: 0.08, mixBlendMode: "luminosity", userSelect: "none" }}
       />
 
-      <style>{`
-        .tv-card { transition: transform .12s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-        .tv-scroll::-webkit-scrollbar { width: 10px; }
-        .tv-scroll::-webkit-scrollbar-track { background: transparent; }
-        .tv-scroll::-webkit-scrollbar-thumb { background: ${theme.borderDefault}; border-radius: 100px; border: 3px solid transparent; background-clip: content-box; }
-        @keyframes tvLivePulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-        @keyframes appLauncherIn {
-          from { opacity: 0; transform: scale(0.98); }
-          to { opacity: 1; transform: scale(1); }
-        }
-      `}</style>
 
       <InternalPageHeader
         title={`${t("hub.media")} - ${t("tv.liveTv")}`}

@@ -702,31 +702,6 @@ export function PdfReaderModal({ onClose, pdfSource, title }: Props) {
       style={{ backgroundColor: "#525659", touchAction: "manipulation", userSelect: "none", WebkitTouchCallout: "none" } as any}
       onContextMenu={e => e.preventDefault()}
     >
-      {/* ═══ CSS ═══ */}
-      <style>{`
-        .pdf-main::-webkit-scrollbar{width:10px}
-        .pdf-main::-webkit-scrollbar-track{background:rgba(0,0,0,.1)}
-        .pdf-main::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:5px;border:2px solid #525659}
-        .pdf-main::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.3)}
-        .pdf-side::-webkit-scrollbar{width:5px}
-        .pdf-side::-webkit-scrollbar-track{background:transparent}
-        .pdf-side::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
-        .rail-btn{display:flex;align-items:center;justify-content:center;width:48px;height:48px;
-          border-radius:8px;border:none;background:transparent;color:#E8E8E8;cursor:pointer;
-          transition:background .1s;-webkit-tap-highlight-color:transparent}
-        .rail-btn:active{background:#3A3A3A!important}
-        .rail-btn[data-active="true"]{background:rgba(74,158,255,.15);color:#4A9EFF}
-        .vm-row{display:flex;align-items:center;gap:12px;padding:0 16px;height:48px;cursor:pointer;
-          color:#E8E8E8;font-size:14px;transition:background .1s;border:none;background:transparent;width:100%;text-align:left;font-family:inherit}
-        .vm-row:active{background:#3A3A3A}
-        .vm-row[data-disabled]{opacity:.35;pointer-events:none}
-        .kp-btn{width:72px;height:64px;border-radius:12px;border:1px solid #444;background:#333;
-          color:#fff;font-size:24px;font-weight:600;display:flex;align-items:center;justify-content:center;
-          cursor:pointer;transition:background .1s;-webkit-tap-highlight-color:transparent}
-        .kp-btn:active{background:#555}
-        .kp-go{background:#10b981;border-color:#10b981;color:#fff;font-size:18px;font-weight:700}
-        .kp-go:active{background:#059669}
-      `}</style>
 
       {/* ═══ TOP BAR ═══ */}
       <div className="shrink-0 flex items-center justify-between"

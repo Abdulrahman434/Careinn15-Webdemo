@@ -180,11 +180,6 @@ export function DialogFrame({
             }}
           />
         </div>
-        <style>{`
-          @keyframes dialogKitFade { from { opacity: 0; } to { opacity: 1; } }
-          @keyframes dialogKitIn { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: none; } }
-          .dk-footer:empty, .dk-pinned:empty { display: none; }
-        `}</style>
       </div>
     </PinnedContext.Provider>
     </FooterContext.Provider>

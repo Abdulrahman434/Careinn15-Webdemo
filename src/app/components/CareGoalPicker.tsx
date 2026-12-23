@@ -82,11 +82,8 @@ export function CareGoalPicker({
     <div
       dir={dir}
       className="absolute inset-0 flex items-center justify-center"
-      style={{ zIndex: 8600, backgroundColor: t.overlay, backdropFilter: "blur(4px)" }}
+      style={{ zIndex: 8600, backgroundColor: t.overlay, backdropFilter: "blur(4px)", ["--field-hint" as any]: darkMode ? t.textMuted : t.textDisabled }}
     >
-      <style>{`
-        .cg-field::placeholder { color: ${darkMode ? t.textMuted : t.textDisabled}; opacity: 1; }
-      `}</style>
 
       <div
         className="relative flex flex-col"

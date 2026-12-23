@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTheme, TYPE_SCALE, WEIGHT, SHADOW, TEXT_STYLE, SPACE } from "./ThemeContext";
 import { useLocale } from "./i18n";
 import separatorIcon from "../../imports/Asset_2_white.svg";
@@ -23,7 +23,7 @@ const IDLE_PAUSE_MS = 3 * 60 * 1000;
 /** Devices under 2 GB of RAM: how long each headline stays. */
 const FLIP_MS = 5000;
 
-export function NewsTicker({ items, paused = false }: NewsTickerProps = {}) {
+function NewsTickerInner({ items, paused = false }: NewsTickerProps = {}) {
   const { theme } = useTheme();
   const { t, isRTL, fontFamily } = useLocale();
   const lowRam = isLowRamDevice();
@@ -263,3 +263,5 @@ export function NewsTicker({ items, paused = false }: NewsTickerProps = {}) {
     </div>
   );
 }
+
+export const NewsTicker = memo(NewsTickerInner);
